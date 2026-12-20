@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AppFunctionAppMetadata xmlns:appfn="http://schemas.android.com/apk/androidx.appfunctions"
+    appfn:instructions="AudioDeck is a local offline audio player with library search, listening statistics, per-device equalizer profiles, sleep timers, and Car Mode.
+Operational Patterns:
+- Call getEqualizerProfiles before setEqualizerProfile to inspect exact available profile names and the connected audio output device.
+- Call getSleepTimerStatus before starting or canceling a timer when reporting current timer state.
+- Use setSleepTimer with either durationMinutes (time countdown) or songCount (stop after N tracks), never both at the same time.
+- Use openAppScreen with 'home', 'equalizer', 'sleep_timer', or 'car_mode' to obtain a launch PendingIntent for UI navigation.
+Constraints:
+- Library searches operate only on local audio files stored on the device.
+- setSleepTimer requires exactly one positive value between durationMinutes (1-720) and songCount (1-100)."
+    appfn:displayDescription="@string/appfunctions_display_description" />

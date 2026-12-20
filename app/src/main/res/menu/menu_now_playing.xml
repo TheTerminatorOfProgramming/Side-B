@@ -1,6 +1,12 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
 	xmlns:app="http://schemas.android.com/apk/res-auto">
 	<item
+		android:id="@+id/media_route_menu_item"
+		android:title="@string/media_route_menu_title"
+		android:icon="@drawable/media_route_button_disconnected"
+		android:checkable="true"
+		app:showAsAction="never"/>
+	<item
 		android:id="@+id/action_dashboard"
 		android:title="@string/dashboard_title"
 		android:icon="@drawable/ic_dashboard_24dp"
@@ -21,6 +27,11 @@
 		android:icon="@drawable/ic_settings_applications_24dp"
 		app:showAsAction="never"/>
 	<item
+		android:id="@+id/action_use_album_art_colors"
+		android:title="@string/use_album_art_colors_menu_title"
+		android:icon="@drawable/ic_palette_24dp"
+		app:showAsAction="never"/>
+	<item
 		android:id="@+id/action_equalizer"
 		android:title="@string/equalizer_label"
 		android:icon="@drawable/ic_equalizer_24dp"
@@ -34,6 +45,76 @@
 		android:id="@+id/action_skip_to_first_vocal"
 		android:title="@string/action_skip_to_first_vocal"
 		android:icon="@drawable/ic_mic_24dp"
+		app:showAsAction="never"/>
+	<item
+		android:id="@+id/action_lyrics_over_album_art"
+		android:title="@string/lyrics_over_album_art_title"
+		android:icon="@drawable/ic_lyrics_outline_24dp"
+		android:checkable="true"
+		app:showAsAction="never"/>
+	<item
+		android:id="@+id/action_show_trivia_button"
+		android:title="@string/show_trivia_button_title"
+		android:icon="@drawable/ic_lightbulb_24dp"
+		android:checkable="true"
+		app:showAsAction="never"/>
+	<item
+		android:id="@+id/action_queue_settings"
+		android:title="@string/menu_queue_settings"
+		android:icon="@drawable/ic_queue_music_24dp"
+		app:showAsAction="never">
+		<menu>
+			<item
+				android:id="@+id/action_queue_position"
+				android:title="@string/queue_position_title"
+				android:icon="@drawable/ic_dock_right_24dp"
+				app:showAsAction="never">
+				<menu>
+					<group android:checkableBehavior="single">
+						<item
+							android:id="@+id/action_side_queue_on_top"
+							android:title="@string/side_queue_on_top_title"
+							android:icon="@drawable/ic_dock_top_24dp"/>
+						<item
+							android:id="@+id/action_side_queue_on_right"
+							android:title="@string/side_queue_on_right_title"
+							android:icon="@drawable/ic_dock_right_24dp"/>
+						<item
+							android:id="@+id/action_side_queue_on_bottom"
+							android:title="@string/side_queue_on_bottom_title"
+							android:icon="@drawable/ic_dock_bottom_24dp"/>
+						<item
+							android:id="@+id/action_side_queue_on_left"
+							android:title="@string/side_queue_on_left_title"
+							android:icon="@drawable/ic_dock_left_24dp"/>
+					</group>
+				</menu>
+			</item>
+			<item
+				android:id="@+id/action_always_show_queue"
+				android:title="@string/action_always_show_queue"
+				android:icon="@drawable/ic_queue_music_24dp"
+				android:checkable="true"
+				app:showAsAction="never"/>
+			<item
+				android:id="@+id/action_queue_header_at_bottom"
+				android:title="@string/action_queue_header_at_bottom"
+				android:icon="@drawable/ic_dock_bottom_24dp"
+				android:checkable="true"
+				app:showAsAction="never"/>
+			<item
+				android:id="@+id/action_play_on_queue_selection"
+				android:title="@string/play_on_queue_selection_title"
+				android:icon="@drawable/ic_play_circle_24dp"
+				android:checkable="true"
+				app:showAsAction="never"/>
+		</menu>
+	</item>
+	<item
+		android:id="@+id/action_ab_loop"
+		android:title="@string/action_ab_loop_set_a"
+		android:icon="@drawable/ic_repeat_24dp"
+		android:checkable="true"
 		app:showAsAction="never"/>
 	<item
 		android:id="@+id/action_add_to_playlist"

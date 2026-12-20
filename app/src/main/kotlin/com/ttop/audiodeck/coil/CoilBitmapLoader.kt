@@ -11,6 +11,7 @@ import androidx.media3.common.util.Util
 import coil3.SingletonImageLoader
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
+import coil3.request.allowHardware
 import coil3.toBitmap
 import com.google.common.util.concurrent.ListenableFuture
 
@@ -44,6 +45,7 @@ class CoilBitmapLoader(
                             completer.set(it.toBitmap())
                         }
                     )
+                    .allowHardware(false)
                     .memoryCachePolicy(CachePolicy.DISABLED)
                     .size(MAX_BITMAP_SIZE)
                     .build()

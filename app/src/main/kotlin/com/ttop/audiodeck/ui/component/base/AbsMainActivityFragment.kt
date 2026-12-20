@@ -27,7 +27,6 @@ import androidx.annotation.LayoutRes
 import androidx.annotation.MenuRes
 import androidx.core.view.MenuHost
 import androidx.core.view.MenuProvider
-import androidx.core.view.isGone
 import androidx.core.view.updateLayoutParams
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
@@ -63,10 +62,14 @@ abstract class AbsMainActivityFragment @JvmOverloads constructor(@LayoutRes layo
     protected val mainActivity: MainActivity
         get() = requireActivity() as MainActivity
 
+    protected open val registerActivityMenuProvider: Boolean = true
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        val menuHost: MenuHost = requireActivity()
-        menuHost.addMenuProvider(this, viewLifecycleOwner, Lifecycle.State.STARTED)
+        if (registerActivityMenuProvider) {
+            val menuHost: MenuHost = requireActivity()
+            menuHost.addMenuProvider(this, viewLifecycleOwner, Lifecycle.State.STARTED)
+        }
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 mediaEventBus.eventFlow.collect {
@@ -89,7 +92,7 @@ abstract class AbsMainActivityFragment @JvmOverloads constructor(@LayoutRes layo
 
     protected fun applyWindowInsetsFromView(view: View) {
         view.applyWindowInsets(
-            left = isLandscape() && mainActivity.navigationView.isGone, right = true, bottom = true
+            left = isLandscape() && !mainActivity.isBottomNavVisible, right = true, bottom = true
         )
     }
 

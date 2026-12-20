@@ -31,6 +31,8 @@ class MediaControllerOwner(
 
     private var controllerFuture: ListenableFuture<MediaController>? = null
     private var controller: MediaController? = null
+    private val playerListenerObservers =
+        LinkedHashMap<Pair<Player.Listener, Lifecycle>, DefaultLifecycleObserver>()
 
     private val _isConnected = MutableStateFlow(Event(false))
     val isConnected = _isConnected.asStateFlow()
@@ -56,12 +58,20 @@ class MediaControllerOwner(
 
     fun addPlayerListener(listener: Player.Listener, lifecycle: Lifecycle) {
         if (state < State.Disconnected && lifecycle.currentState.isAtLeast(Lifecycle.State.CREATED)) {
-            controller?.addListener(listener)
-            lifecycle.addObserver(object : DefaultLifecycleObserver {
-                override fun onDestroy(owner: LifecycleOwner) {
-                    controller?.removeListener(listener)
+            val activeController = controller ?: return
+            activeController.removeListener(listener)
+            activeController.addListener(listener)
+            val key = listener to lifecycle
+            if (!playerListenerObservers.containsKey(key)) {
+                val observer = object : DefaultLifecycleObserver {
+                    override fun onDestroy(owner: LifecycleOwner) {
+                        controller?.removeListener(listener)
+                        playerListenerObservers.remove(key)
+                    }
                 }
-            })
+                playerListenerObservers[key] = observer
+                lifecycle.addObserver(observer)
+            }
         }
     }
 
@@ -72,24 +82,28 @@ class MediaControllerOwner(
         if (!movedToConnectingState) return
 
         val sessionToken = SessionToken(context, ComponentName(context, PlaybackService::class.java))
-        controllerFuture = MediaController.Builder(context, sessionToken)
+        val future = MediaController.Builder(context, sessionToken)
             .setListener(this)
             .buildAsync()
+        controllerFuture = future
 
-        controllerFuture?.addListener({
+        future.addListener({
             try {
-                val instance = controllerFuture?.get()
-                if (instance != null) {
-                    if (currentState.compareAndSet(State.Connecting, State.Connected)) {
-                        controller = instance
-                        _isConnected.value = Event(true)
-                    } else {
-                        instance.release()
-                    }
+                val instance = future.get()
+                if (controllerFuture === future &&
+                    currentState.compareAndSet(State.Connecting, State.Connected)
+                ) {
+                    controller = instance
+                    _isConnected.value = Event(true)
+                } else {
+                    instance.release()
                 }
             } catch (e: Exception) {
                 Log.e("MediaControllerOwner", "Error connecting to the MediaSession", e)
-                currentState.store(State.Disconnected)
+                if (controllerFuture === future) {
+                    controllerFuture = null
+                    currentState.store(State.Disconnected)
+                }
             }
         }, ContextCompat.getMainExecutor(context))
     }
@@ -97,21 +111,42 @@ class MediaControllerOwner(
     override fun onStop(owner: LifecycleOwner) {
         val oldState = currentState.exchange(State.Disconnected)
         if (oldState < State.Disconnected) {
+            val activeController = controller
             if (isTransient) {
-                controller?.stop()
-                controller?.clearMediaItems()
+                activeController?.stop()
+                activeController?.clearMediaItems()
             }
+            if (activeController != null) {
+                playerListenerObservers.keys.forEach { (playerListener, _) ->
+                    activeController.removeListener(playerListener)
+                }
+            }
+            controller = null
             controllerFuture?.let { MediaController.releaseFuture(it) }
             controllerFuture = null
         }
     }
 
     override fun onDestroy(owner: LifecycleOwner) {
+        playerListenerObservers.forEach { (key, observer) ->
+            key.second.removeObserver(observer)
+        }
+        playerListenerObservers.clear()
         listener = null
     }
 
     override fun onDisconnected(controller: MediaController) {
-        if (state != State.Disconnected) return
+        val current = this.controller
+        if (current != null && current !== controller) {
+            return
+        }
+        if (current === controller) {
+            this.controller = null
+            controllerFuture = null
+            currentState.store(State.Disconnected)
+        } else if (state == State.Connecting) {
+            return
+        }
 
         _isConnected.value = Event(false)
         listener?.onDisconnected(controller)

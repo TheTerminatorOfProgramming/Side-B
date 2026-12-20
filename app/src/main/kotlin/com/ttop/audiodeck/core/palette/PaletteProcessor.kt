@@ -47,21 +47,29 @@ object PaletteProcessor {
         bitmap: Bitmap,
         colorAccuracy: Boolean = true
     ): PaletteColor = withContext(Dispatchers.Default) {
+        var softwareBitmap: Bitmap? = null
+        var workingBitmap: Bitmap? = null
         try {
             if (bitmap.isRecycled) {
                 return@withContext PaletteColor.errorColor(context)
             }
 
+            val readableBitmap = if (bitmap.config == Bitmap.Config.HARDWARE) {
+                bitmap.copy(Bitmap.Config.ARGB_8888, false)?.also { softwareBitmap = it }
+                    ?: return@withContext PaletteColor.errorColor(context)
+            } else {
+                bitmap
+            }
+
             val requestedSize = if (colorAccuracy) 64 else 16
-            val workingBitmap =
-                if (bitmap.width > requestedSize || bitmap.height > requestedSize)
-                    bitmap.scale(requestedSize, requestedSize)
-                else bitmap
+            workingBitmap =
+                if (readableBitmap.width > requestedSize || readableBitmap.height > requestedSize)
+                    readableBitmap.scale(requestedSize, requestedSize)
+                else readableBitmap
 
             val bitmapWidth = workingBitmap.width
             val bitmapHeight = workingBitmap.height
             if (bitmapWidth <= 0 || bitmapHeight <= 0) {
-                if (workingBitmap !== bitmap) workingBitmap.recycle()
                 return@withContext PaletteColor.errorColor(context)
             }
 
@@ -113,21 +121,54 @@ object PaletteProcessor {
             }
 
             val foregroundColors = ensureColors(backgroundColor, foregroundColor)
-
-            if (workingBitmap !== bitmap) {
-                workingBitmap.recycle()
-            }
+            val topEdgeColor = extractTopEdgeColor(workingBitmap, backgroundColor)
 
             PaletteColor(
                 backgroundColor = backgroundColor,
                 primaryColor = vibrantColor,
                 primaryTextColor = foregroundColors.first,
-                secondaryTextColor = foregroundColors.second
+                secondaryTextColor = foregroundColors.second,
+                topEdgeColor = topEdgeColor
             )
         } catch (t: Throwable) {
             Log.e("PaletteProcessor", "Failed to extract palette colors from bitmap", t)
             PaletteColor.errorColor(context)
+        } finally {
+            val working = workingBitmap
+            val copied = softwareBitmap
+            if (working != null && working !== bitmap && working !== copied && !working.isRecycled) {
+                working.recycle()
+            }
+            if (copied != null && copied !== bitmap && !copied.isRecycled) {
+                copied.recycle()
+            }
         }
+    }
+
+    private fun extractTopEdgeColor(bitmap: Bitmap, fallbackColor: Int): Int {
+        val width = bitmap.width
+        val height = bitmap.height
+        val stripHeight = (height * 0.15f).toInt().coerceIn(1, height)
+        val pixels = IntArray(width * stripHeight)
+        bitmap.getPixels(pixels, 0, width, 0, 0, width, stripHeight)
+        var rSum = 0L
+        var gSum = 0L
+        var bSum = 0L
+        var count = 0
+        for (pixel in pixels) {
+            if (Color.alpha(pixel) >= 128) {
+                rSum += Color.red(pixel)
+                gSum += Color.green(pixel)
+                bSum += Color.blue(pixel)
+                count++
+            }
+        }
+        if (count == 0) return fallbackColor
+        return Color.rgb(
+            (rSum / count).toInt(),
+            (gSum / count).toInt(),
+            (bSum / count).toInt()
+        )
     }
 
     private fun findBackgroundColorAndFilter(palette: Palette): Pair<Int, FloatArray?> {

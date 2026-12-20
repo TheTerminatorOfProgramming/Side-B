@@ -16,8 +16,6 @@ package com.ttop.audiodeck.ui.screen.equalizer
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-import android.app.Activity
-import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.media.audiofx.AudioEffect
@@ -27,6 +25,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.audio.AudioOutputObserver
+import com.ttop.audiodeck.core.model.audiodevice.AudioDevice
 import com.ttop.audiodeck.core.model.audiodevice.AudioDeviceType
 import com.ttop.audiodeck.core.model.equalizer.CompressorState
 import com.ttop.audiodeck.core.model.equalizer.EqEngineMode
@@ -35,12 +34,16 @@ import com.ttop.audiodeck.core.model.equalizer.LimiterState
 import com.ttop.audiodeck.core.model.equalizer.autoeq.AutoEqProfile
 import com.ttop.audiodeck.core.model.equalizer.autoeq.AutoEqSyncState
 import com.ttop.audiodeck.data.local.MediaStoreWriter
+import com.ttop.audiodeck.data.local.ReplayGainTagExtractor
 import com.ttop.audiodeck.data.local.room.AutoEqEntity
+import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.data.model.replaygain.ReplayGainMode
+import com.ttop.audiodeck.data.repository.SongRepository
 import com.ttop.audiodeck.extensions.MIME_TYPE_APPLICATION
 import com.ttop.audiodeck.extensions.files.getFileProviderUri
 import com.ttop.audiodeck.extensions.resolveActivity
-import com.ttop.audiodeck.extensions.showToast
+import com.ttop.audiodeck.playback.ReplayGainScanState
+import com.ttop.audiodeck.playback.ReplayGainScanner
 import com.ttop.audiodeck.playback.equalizer.EqualizerManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -52,6 +55,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
@@ -67,7 +71,8 @@ import kotlin.time.Duration.Companion.milliseconds
 class EqualizerViewModel(
     private val equalizerManager: EqualizerManager,
     private val audioOutputObserver: AudioOutputObserver,
-    private val mediaStoreWriter: MediaStoreWriter
+    private val mediaStoreWriter: MediaStoreWriter,
+    private val songRepository: SongRepository
 ) : ViewModel() {
 
     val equalizerSettings = equalizerManager.equalizerSettings
@@ -75,19 +80,26 @@ class EqualizerViewModel(
 
     val audioDevice = audioOutputObserver.audioDevice
     val bitPerfectState = audioOutputObserver.bitPerfectState
+    val knownAudioDevices = equalizerManager.knownAudioDevices
+    val deviceAudioSettings = equalizerManager.deviceAudioSettings
 
     val eqProfiles = equalizerSettings.map { settings ->
         val presets = settings.profiles.filter { !it.isAutoEq }
         val autoEqs = settings.profiles.filter { it.isAutoEq }
         presets + settings.customProfile + autoEqs
-    }
+    }.distinctUntilChanged()
 
     val eqBands = equalizerSettings.map {
         it.bandCapabilities.getBands(it.currentProfile, it.eqState.preferredBandCount)
-    }
+    }.distinctUntilChanged()
 
     private val _autoEqSyncState = MutableStateFlow<AutoEqSyncState>(AutoEqSyncState.Idle)
     val autoEqSyncState: StateFlow<AutoEqSyncState> = _autoEqSyncState.asStateFlow()
+
+    private val _replayGainScanState = MutableStateFlow(ReplayGainScanState())
+    val replayGainScanState: StateFlow<ReplayGainScanState> = _replayGainScanState.asStateFlow()
+    private var replayGainScanJob: Job? = null
+    private var pendingReplayGainSongs: List<Song> = emptyList()
 
     private val _autoEqSearchQuery = MutableStateFlow("")
     private var autoEqSyncJob: Job? = null
@@ -165,6 +177,10 @@ class EqualizerViewModel(
         equalizerManager.setCustomProfileBandGain(band, gain)
     }
 
+    fun flattenEqualizerBands() = viewModelScope.launch {
+        equalizerManager.flattenEqualizerBands()
+    }
+
     fun setEnableBitPerfect(enabled: Boolean) = viewModelScope.launch {
         equalizerManager.setEnableBitPerfect(enabled)
     }
@@ -222,6 +238,117 @@ class EqualizerViewModel(
                 )
             )
         }
+
+    fun prepareReplayGainScan(context: Context) {
+        if (_replayGainScanState.value.isScanning || _replayGainScanState.value.isPreparing) return
+        replayGainScanJob?.cancel()
+        replayGainScanJob = viewModelScope.launch(Dispatchers.IO) {
+            _replayGainScanState.value = ReplayGainScanState(
+                isPreparing = true,
+                statusMessage = context.getString(R.string.rg_scan_preparing)
+            )
+            val allSongs = songRepository.songs()
+            val untagged = allSongs.filter { song ->
+                val rg = ReplayGainTagExtractor.getReplayGain(song)
+                rg.trackGain == 0f && rg.albumGain == 0f
+            }
+            if (untagged.isEmpty()) {
+                _replayGainScanState.value = ReplayGainScanState(
+                    statusMessage = context.getString(R.string.rg_scan_all_tagged)
+                )
+                return@launch
+            }
+            val (needsMediaStorePermission, directlyWritable) = untagged.partition { song ->
+                song.uri.authority == android.provider.MediaStore.AUTHORITY &&
+                    context.checkUriPermission(
+                        song.uri,
+                        android.os.Process.myPid(),
+                        android.os.Process.myUid(),
+                        Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                    ) != android.content.pm.PackageManager.PERMISSION_GRANTED
+            }
+            if (needsMediaStorePermission.isEmpty()) {
+                // All tracks are already writable (SAF or previously granted MediaStore URIs)
+                pendingReplayGainSongs = directlyWritable
+                onReplayGainWritePermissionResult(context, granted = true)
+            } else {
+                // Limit each MediaStore write permission batch to 200 tracks to keep the system dialog responsive
+                val mediaStoreBatch = needsMediaStorePermission.take(200)
+                val batch = directlyWritable + mediaStoreBatch
+                pendingReplayGainSongs = batch
+                _replayGainScanState.value = ReplayGainScanState(
+                    isPreparing = false,
+                    totalCount = batch.size,
+                    pendingWriteUris = mediaStoreBatch.map { it.uri }
+                )
+            }
+        }
+    }
+
+    fun onReplayGainWritePermissionResult(context: Context, granted: Boolean) {
+        val songs = pendingReplayGainSongs
+        if (!granted || songs.isEmpty()) {
+            pendingReplayGainSongs = emptyList()
+            _replayGainScanState.value = ReplayGainScanState(
+                statusMessage = if (!granted) context.getString(R.string.rg_scan_permission_required) else null
+            )
+            return
+        }
+        replayGainScanJob?.cancel()
+        replayGainScanJob = viewModelScope.launch(Dispatchers.IO) {
+            var tagged = 0
+            var skipped = 0
+            try {
+                for ((index, song) in songs.withIndex()) {
+                    _replayGainScanState.value = ReplayGainScanState(
+                        isScanning = true,
+                        currentIndex = index + 1,
+                        totalCount = songs.size,
+                        currentTitle = song.title,
+                        taggedCount = tagged,
+                        skippedCount = skipped
+                    )
+                    val gain = ReplayGainScanner.scanSong(context.applicationContext, song.uri)
+                    if (
+                        gain != null &&
+                        ReplayGainScanner.writeReplayGainTags(
+                            context = context.applicationContext,
+                            uri = song.uri,
+                            gain = gain,
+                            fileName = song.data
+                        )
+                    ) {
+                        tagged++
+                    } else {
+                        skipped++
+                    }
+                }
+                pendingReplayGainSongs = emptyList()
+                _replayGainScanState.value = ReplayGainScanState(
+                    isScanning = false,
+                    currentIndex = songs.size,
+                    totalCount = songs.size,
+                    taggedCount = tagged,
+                    skippedCount = skipped,
+                    statusMessage = context.getString(R.string.rg_scan_complete, tagged, skipped)
+                )
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                pendingReplayGainSongs = emptyList()
+                _replayGainScanState.value = ReplayGainScanState(
+                    statusMessage = context.getString(R.string.rg_scan_cancelled)
+                )
+                throw e
+            }
+        }
+    }
+
+    fun cancelReplayGainScan(context: Context) {
+        replayGainScanJob?.cancel()
+        pendingReplayGainSongs = emptyList()
+        _replayGainScanState.value = ReplayGainScanState(
+            statusMessage = context.getString(R.string.rg_scan_cancelled)
+        )
+    }
 
     fun setCompressor(
         enabled: Boolean = equalizerSettings.value.compressor.enabled,
@@ -334,12 +461,17 @@ class EqualizerViewModel(
     fun saveProfile(
         profileName: String,
         canReplace: Boolean,
-        associatedDevices: Set<AudioDeviceType>
+        associatedDevices: Set<AudioDeviceType>,
+        associatedDeviceKeys: Set<String> = emptySet()
     ) = viewModelScope.launch(Dispatchers.IO) {
         val result = if (!canReplace && !equalizerManager.isProfileNameAvailable(profileName)) {
             EqualizerUiEvent.Action(false, R.string.that_name_is_already_in_use, canDismiss = false)
         } else {
-            val newProfile = equalizerManager.getNewProfileFromCustom(profileName, associatedDevices)
+            val newProfile = equalizerManager.getNewProfileFromCustom(
+                profileName = profileName,
+                associatedDevices = associatedDevices,
+                associatedDeviceKeys = associatedDeviceKeys
+            )
             if (equalizerManager.addProfile(newProfile, canReplace, useProfile = true)) {
                 EqualizerUiEvent.Action(true, R.string.profile_saved_successfully)
             } else {
@@ -352,12 +484,13 @@ class EqualizerViewModel(
     fun editProfile(
         profile: EqProfile,
         newName: String?,
-        newAssociations: Set<AudioDeviceType>
+        newAssociations: Set<AudioDeviceType>,
+        newDeviceKeys: Set<String> = profile.associatedDeviceKeys
     ) = viewModelScope.launch(Dispatchers.IO) {
         val result = if (newName.isNullOrBlank()) {
             EqualizerUiEvent.Action(false, canDismiss = false)
         } else {
-            if (equalizerManager.editProfile(profile, newName, newAssociations.toSet())) {
+            if (equalizerManager.editProfile(profile, newName, newAssociations.toSet(), newDeviceKeys.toSet())) {
                 EqualizerUiEvent.Action(true, R.string.profile_saved_successfully)
             } else {
                 EqualizerUiEvent.Action(false, R.string.the_profile_could_not_be_saved)
@@ -365,6 +498,39 @@ class EqualizerViewModel(
         }
         _uiEvent.send(result)
     }
+
+    fun bindProfileToCurrentDevice(profile: EqProfile, device: AudioDevice) =
+        viewModelScope.launch(Dispatchers.IO) {
+            equalizerManager.bindProfileToDevice(profile, device)
+        }
+
+    fun unbindCurrentDevice(deviceKey: String) =
+        viewModelScope.launch(Dispatchers.IO) {
+            equalizerManager.unbindDeviceFromAllProfiles(deviceKey)
+        }
+
+    fun setDevicePreferredVolume(device: AudioDevice, rememberVolume: Boolean) =
+        viewModelScope.launch(Dispatchers.IO) {
+            val key = device.specificDeviceKey ?: return@launch
+            val existing = equalizerManager.deviceAudioSettings.value[key]
+            val volumeToSave = if (rememberVolume) soundSettings.value.volume.currentVolume else null
+            equalizerManager.saveDeviceAudioSettings(
+                device = device,
+                preferredVolume = volumeToSave,
+                bitPerfectEnabled = existing?.bitPerfectEnabled
+            )
+        }
+
+    fun setDeviceBitPerfect(device: AudioDevice, autoBitPerfect: Boolean) =
+        viewModelScope.launch(Dispatchers.IO) {
+            val key = device.specificDeviceKey ?: return@launch
+            val existing = equalizerManager.deviceAudioSettings.value[key]
+            equalizerManager.saveDeviceAudioSettings(
+                device = device,
+                preferredVolume = existing?.preferredVolume,
+                bitPerfectEnabled = if (autoBitPerfect) true else null
+            )
+        }
 
     fun deleteProfile(
         context: Context,
@@ -495,6 +661,12 @@ class EqualizerViewModel(
             if (exportsDir == null || (!exportsDir.exists() && !exportsDir.mkdirs())) {
                 EqualizerUiEvent.ExportResult(false, R.string.an_unexpected_error_occurred)
             } else {
+                val cutoffMs = System.currentTimeMillis() - EXPORT_CACHE_TTL_MS
+                exportsDir.listFiles()?.forEach { file ->
+                    if (file.lastModified() < cutoffMs) {
+                        file.delete()
+                    }
+                }
                 val name = equalizerManager.getNewExportName()
                 val result = runCatching {
                     File(exportsDir, name)
@@ -531,19 +703,16 @@ class EqualizerViewModel(
         return context.packageManager.resolveActivity(intent) != null
     }
 
-    fun openSystemEqualizer(context: Context) {
+    fun createSystemEqualizerIntent(): Intent? {
         val sessionId = this.equalizerManager.eqSession.id
-        if (sessionId != AudioEffect.ERROR_BAD_VALUE) {
-            try {
-                val equalizer = Intent(AudioEffect.ACTION_DISPLAY_AUDIO_EFFECT_CONTROL_PANEL)
-                equalizer.putExtra(AudioEffect.EXTRA_AUDIO_SESSION, sessionId)
-                equalizer.putExtra(AudioEffect.EXTRA_CONTENT_TYPE, AudioEffect.CONTENT_TYPE_MUSIC)
-                (context as? Activity)?.startActivityForResult(equalizer, 500)
-            } catch (_: ActivityNotFoundException) {
-                context.showToast(R.string.no_equalizer)
-            }
-        } else {
-            context.showToast(R.string.no_audio_ID)
+        if (sessionId == AudioEffect.ERROR_BAD_VALUE) return null
+        return Intent(AudioEffect.ACTION_DISPLAY_AUDIO_EFFECT_CONTROL_PANEL).apply {
+            putExtra(AudioEffect.EXTRA_AUDIO_SESSION, sessionId)
+            putExtra(AudioEffect.EXTRA_CONTENT_TYPE, AudioEffect.CONTENT_TYPE_MUSIC)
         }
+    }
+
+    companion object {
+        private const val EXPORT_CACHE_TTL_MS = 24L * 60L * 60L * 1000L
     }
 }

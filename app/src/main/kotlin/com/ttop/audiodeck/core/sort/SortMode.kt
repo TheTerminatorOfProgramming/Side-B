@@ -374,9 +374,11 @@ sealed class PlaylistSortMode(
     )
 
     fun List<PlaylistWithSongs>.sorted(): List<PlaylistWithSongs> {
+        val byName: Comparator<PlaylistWithSongs> =
+            compareBy(collator) { it.playlistEntity.playlistName.normalize() }
         val playlists = when (selectedKey) {
-            SortKey.Name -> sortedWith(compareBy { it.playlistEntity.playlistName })
-            SortKey.SongCount -> sortedWith(compareBy { it.songCount })
+            SortKey.Name -> sortedWith(byName)
+            SortKey.SongCount -> sortedWithTiebreak(byName) { it.songCount }
             else -> this
         }
         return if (selectedDescending) playlists.reversed() else playlists

@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import coil3.SingletonImageLoader
 import coil3.request.ImageRequest
+import coil3.request.allowHardware
 import coil3.size.Scale
 import coil3.toBitmap
 import com.ttop.audiodeck.core.appwidgets.config.SongSource
@@ -117,6 +118,7 @@ internal object WidgetDataSource : KoinComponent {
         val result = SingletonImageLoader.get(context).execute(
             ImageRequest.Builder(context)
                 .data(song)
+                .allowHardware(false)
                 .scale(Scale.FILL)
                 .size(size)
                 .build()

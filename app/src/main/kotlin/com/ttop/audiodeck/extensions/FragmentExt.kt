@@ -20,13 +20,16 @@ package com.ttop.audiodeck.extensions
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Bundle
+import android.os.Parcelable
 import android.view.View
 import android.widget.Toast
 import androidx.annotation.IdRes
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.Toolbar
+import androidx.core.os.BundleCompat
 import androidx.core.view.doOnPreDraw
+import java.io.Serializable
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.Lifecycle
@@ -84,10 +87,35 @@ fun Fragment.showToast(textId: Int, duration: Int = Toast.LENGTH_SHORT) = contex
 
 fun Fragment.showToast(text: String?, duration: Int = Toast.LENGTH_SHORT) = context?.showToast(text, duration)
 
-@Suppress("DEPRECATION")
 inline fun <reified T : Any> Fragment.extraNotNull(key: String, default: T? = null) = lazy {
-    val value = arguments?.get(key)
+    val args = arguments
+    val value: Any? = when {
+        args == null || !args.containsKey(key) -> null
+        T::class == String::class -> args.getString(key)
+        T::class == Int::class -> args.getInt(key)
+        T::class == Long::class -> args.getLong(key)
+        T::class == Boolean::class -> args.getBoolean(key)
+        T::class == Float::class -> args.getFloat(key)
+        T::class == Double::class -> args.getDouble(key)
+        Parcelable::class.java.isAssignableFrom(T::class.java) -> {
+            @Suppress("UNCHECKED_CAST")
+            BundleCompat.getParcelable(args, key, T::class.java as Class<Parcelable>)
+        }
+        Serializable::class.java.isAssignableFrom(T::class.java) -> {
+            @Suppress("UNCHECKED_CAST")
+            BundleCompat.getSerializable(args, key, T::class.java as Class<Serializable>)
+        }
+        else -> null
+    }
     requireNotNull(value as? T ?: default) { key }
+}
+
+inline fun <reified T : Parcelable> Fragment.parcelableListExtra(
+    key: String,
+    default: List<T>? = null
+) = lazy {
+    val value = arguments?.let { BundleCompat.getParcelableArrayList(it, key, T::class.java) }
+    requireNotNull(value ?: default) { key }
 }
 
 fun NavHostFragment.currentFragment(): Fragment? =

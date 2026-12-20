@@ -16,9 +16,9 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -43,8 +43,8 @@ fun WebSearchBottomSheet(
     song: Song?,
     context: Context
 ) {
-    val playerColorScheme by playerViewModel.colorSchemeFlow.collectAsState(
-        initial = PlayerColorScheme.themeColorScheme(LocalContext.current)
+    val playerColorScheme by playerViewModel.colorSchemeFlow.collectAsStateWithLifecycle(
+        initialValue = PlayerColorScheme.themeColorScheme(LocalContext.current)
     )
 
     val engines = WebSearchEngine.entries.toTypedArray()

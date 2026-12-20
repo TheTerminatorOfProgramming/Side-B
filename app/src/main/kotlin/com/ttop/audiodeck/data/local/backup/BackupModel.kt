@@ -22,7 +22,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 @Serializable
-enum class BackupContent { Settings, Lyrics, PlayInfo, ArtistImages, Playlists }
+enum class BackupContent { Settings, Equalizer, Lyrics, PlayInfo, ArtistImages, Playlists }
 
 @Serializable
 data class PlayInfoBackup(
@@ -42,6 +42,16 @@ data class PlayInfoContent(
     val skips: Int,
     @SerialName("last_played")
     val lastPlayed: Long
+)
+
+@Serializable
+data class LyricsBackupEntry(
+    val id: Long,
+    val lyrics: String? = null,
+    val provider: String? = null,
+    val instrumental: Boolean = false,
+    val offset: Long = 0,
+    val path: String? = null
 )
 
 @Serializable

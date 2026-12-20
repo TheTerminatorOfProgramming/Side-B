@@ -47,8 +47,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -87,6 +87,7 @@ import com.ttop.audiodeck.ui.screen.lyrics.LyricsEditorFragmentArgs
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.ui.screen.tageditor.SongTagEditorActivity
 import com.ttop.audiodeck.ui.theme.AudioDeckTheme
+import com.ttop.audiodeck.util.Preferences
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
 import kotlin.getValue
 
@@ -157,10 +158,10 @@ class SongDetailFragment : BottomSheetDialogFragment() {
     ) {
         val context = LocalContext.current
         val haptics = LocalHapticFeedback.current
-        val uiState by viewModel.songInfoUiState.collectAsState()
+        val uiState by viewModel.songInfoUiState.collectAsStateWithLifecycle()
 
-        val playerColorScheme by playerViewModel.colorSchemeFlow.collectAsState(
-            initial = PlayerColorScheme.themeColorScheme(LocalContext.current)
+        val playerColorScheme by playerViewModel.colorSchemeFlow.collectAsStateWithLifecycle(
+            initialValue = PlayerColorScheme.themeColorScheme(LocalContext.current)
         )
 
         LaunchedEffect(Unit) {
@@ -207,46 +208,48 @@ class SongDetailFragment : BottomSheetDialogFragment() {
                     )
                 }
 
-                item {
-                    // Related actions
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        FilledTonalButton(
-                            onClick = onLyricsEditorClick,
-                            enabled = uiState.isLoading.not(),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = if (isFromPlayer) playerColorScheme.primary else Color(LocalContext.current.primaryColor()),
-                                contentColor = if (isFromPlayer) playerColorScheme.surface else Color(LocalContext.current.surfaceColor())
-                            ),
-                            modifier = Modifier.weight(1f)
+                if (!Preferences.isLimitedExperience) {
+                    item {
+                        // Related actions
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_lyrics_outline_24dp),
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Spacer(Modifier.width(8.dp))
-                            Text(stringResource(R.string.action_lyrics_editor))
-                        }
+                            FilledTonalButton(
+                                onClick = onLyricsEditorClick,
+                                enabled = uiState.isLoading.not(),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = if (isFromPlayer) playerColorScheme.primary else Color(LocalContext.current.primaryColor()),
+                                    contentColor = if (isFromPlayer) playerColorScheme.surface else Color(LocalContext.current.surfaceColor())
+                                ),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_lyrics_outline_24dp),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(Modifier.width(8.dp))
+                                Text(stringResource(R.string.action_lyrics_editor))
+                            }
 
-                        Button(
-                            onClick = onTagEditorClick,
-                            enabled = uiState.isLoading.not(),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = if (isFromPlayer) playerColorScheme.primary else Color(LocalContext.current.primaryColor()),
-                                contentColor = if (isFromPlayer) playerColorScheme.surface else Color(LocalContext.current.surfaceColor())
-                            ),
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_edit_24dp),
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Spacer(Modifier.width(8.dp))
-                            Text(stringResource(R.string.action_tag_editor))
+                            Button(
+                                onClick = onTagEditorClick,
+                                enabled = uiState.isLoading.not(),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = if (isFromPlayer) playerColorScheme.primary else Color(LocalContext.current.primaryColor()),
+                                    contentColor = if (isFromPlayer) playerColorScheme.surface else Color(LocalContext.current.surfaceColor())
+                                ),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_edit_24dp),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(Modifier.width(8.dp))
+                                Text(stringResource(R.string.action_tag_editor))
+                            }
                         }
                     }
                 }

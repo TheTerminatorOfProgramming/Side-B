@@ -18,63 +18,277 @@
 package com.ttop.audiodeck.ui.screen.library.albums
 
 import android.os.Bundle
+import android.view.LayoutInflater
 import android.view.Menu
-import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
-import androidx.core.content.edit
+import android.view.ViewGroup
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.livedata.observeAsState
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.fragment.findNavController
-import androidx.recyclerview.widget.GridLayoutManager
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.core.model.GridViewType
+import com.ttop.audiodeck.coil.DEFAULT_ALBUM_IMAGE
 import com.ttop.audiodeck.core.model.sort.SortKey
 import com.ttop.audiodeck.core.sort.AlbumSortMode
 import com.ttop.audiodeck.core.sort.SongSortMode
 import com.ttop.audiodeck.data.model.Album
-import com.ttop.audiodeck.extensions.isDeviceFoldable
 import com.ttop.audiodeck.extensions.isTablet
+import com.ttop.audiodeck.extensions.media.asSectionName
+import com.ttop.audiodeck.extensions.media.displayArtistName
+import com.ttop.audiodeck.extensions.media.songCountStr
 import com.ttop.audiodeck.extensions.navigation.albumDetailArgs
-import com.ttop.audiodeck.extensions.navigation.asFragmentExtras
+import com.ttop.audiodeck.extensions.resources.performHapticFeedback
+import com.ttop.audiodeck.extensions.resources.primaryColor
+import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.extensions.showToast
-import com.ttop.audiodeck.ui.IAlbumCallback
-import com.ttop.audiodeck.ui.adapters.album.AlbumAdapter
-import com.ttop.audiodeck.ui.component.base.AbsRecyclerViewCustomGridSizeFragment
+import com.ttop.audiodeck.ui.component.base.AbsLibraryTabFragment
+import com.ttop.audiodeck.ui.component.base.MasterDetailHandoff
+import com.ttop.audiodeck.ui.component.compose.LibraryItemStyle
+import com.ttop.audiodeck.ui.component.compose.LibraryMediaItem
+import com.ttop.audiodeck.ui.component.compose.LibraryTabScaffold
 import com.ttop.audiodeck.ui.component.menu.onAlbumMenu
 import com.ttop.audiodeck.ui.component.menu.onAlbumsMenu
 import com.ttop.audiodeck.ui.screen.library.ReloadType
+import com.ttop.audiodeck.ui.theme.AudioDeckTheme
 import com.ttop.audiodeck.util.Preferences
 
-class AlbumListFragment : AbsRecyclerViewCustomGridSizeFragment<AlbumAdapter, GridLayoutManager>(),
-    IAlbumCallback {
+class AlbumListFragment : AbsLibraryTabFragment() {
 
-    override val titleRes: Int = R.string.albums_label
-    override val isShuffleVisible: Boolean = true
-    override val emptyMessageRes: Int
-        get() = R.string.no_albums_label
+    override val supportsMasterDetail: Boolean = true
+    override val masterDetailEmptyTextRes: Int = R.string.master_detail_select_album
+    override val tabMenuTitleRes: Int = R.string.albums_label
+    override val emptyMessageRes: Int = R.string.no_albums_label
 
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(view, savedInstanceState)
-        libraryViewModel.getAlbums().observe(viewLifecycleOwner) { albums ->
-            hasObservedData = true
-            adapter?.dataSet = albums
-        }
+    private var sortVersion by mutableIntStateOf(0)
 
-        checkForMargins(recyclerView)
-    }
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?
+    ): View {
+        return ComposeView(requireContext()).apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            setContent {
+                AudioDeckTheme {
+                    val context = LocalContext.current
+                    val isTablet = LocalResources.current.isTablet
+                    val primaryColor = Color(context.primaryColor())
+                    val surfaceColor = Color(context.surfaceColor())
 
-    override fun onShuffleClicked() {
-        super.onShuffleClicked()
-        adapter?.dataSet?.let {
-            playerViewModel.openShuffle(
-                providers = it,
-                mode = Preferences.albumShuffleMode,
-                sortMode = SongSortMode.Dynamic(SortKey.Track)
-            ).observe(viewLifecycleOwner) { success ->
-                if (success) {
-                    showToast(R.string.albums_shuffle)
+                    val albumsState by libraryViewModel.getAlbums().observeAsState()
+                    val queue by playerViewModel.queueFlow.collectAsStateWithLifecycle(
+                        initialValue = playerViewModel.queue
+                    )
+
+                    val hasObserved = albumsState != null
+                    val albums = albumsState.orEmpty()
+                    val currentSortVersion = sortVersion
+
+                    val masterDetailActive = isMasterDetailActive
+                    val gridColumns = currentGridSize
+                    val itemStyle = LibraryItemStyle.ListRow
+
+                    LaunchedEffect(albumsState, masterDetailActive, detailContainerVersion) {
+                        if (masterDetailActive && albumsState != null) {
+                            val selectedKey = selectedDetailKeyState
+                            if (selectedKey != null) {
+                                val currentSelected = albums.firstOrNull {
+                                    albumDetailKey(it) == selectedKey
+                                }
+                                if (currentSelected == null) {
+                                    clearDetailFragment()
+                                } else {
+                                    showAlbumDetail(currentSelected)
+                                }
+                            }
+                        }
+                    }
+
+                    val sortKey = remember(currentSortVersion) { AlbumSortMode.AllAlbums.selectedKey }
+                    val sectionLabels = remember(albums, sortKey, sortPrefsVersion) {
+                        albums.map { album ->
+                            when (sortKey) {
+                                SortKey.Artist -> album.displayArtistName().asSectionName(AlbumSortMode.AllAlbums)
+                                else -> album.name.asSectionName(AlbumSortMode.AllAlbums)
+                            }
+                        }
+                    }
+
+                    var selectedIds by remember { mutableStateOf(emptySet<Long>()) }
+                    LaunchedEffect(clearSelectionTrigger) {
+                        if (clearSelectionTrigger > 0) selectedIds = emptySet()
+                    }
+                    LaunchedEffect(albums) {
+                        if (selectedIds.isNotEmpty()) {
+                            val valid = albums.mapTo(HashSet(albums.size)) { it.id }
+                            selectedIds = selectedIds.intersect(valid)
+                        }
+                    }
+
+                    val inSelectionMode = selectedIds.isNotEmpty()
+                    val selectedAlbums = remember(albums, selectedIds) {
+                        if (selectedIds.isEmpty()) emptyList() else albums.filter { it.id in selectedIds }
+                    }
+                    val selectionTitle = when (selectedAlbums.size) {
+                        0 -> ""
+                        1 -> selectedAlbums.first().name
+                        else -> stringResource(R.string.x_selected, selectedAlbums.size)
+                    }
+
+                    LibraryTabScaffold(
+                        hasObservedData = hasObserved,
+                        itemCount = albums.size,
+                        sectionLabels = sectionLabels,
+                        isYearIndexBar = false,
+                        gridColumns = gridColumns,
+                        itemStyle = itemStyle,
+                        emptyMessage = stringResource(emptyMessageRes),
+                        isTablet = isTablet,
+                        isMasterDetailActive = masterDetailActive,
+                        masterDetailEmptyText = stringResource(masterDetailEmptyTextRes),
+                        selectedDetailKey = selectedDetailKeyState,
+                        hasQueue = queue.isNotEmpty(),
+                        navRailExpanded = navRailExpandedState,
+                        selectedCount = selectedAlbums.size,
+                        selectionTitle = selectionTitle,
+                        allSelected = albums.isNotEmpty() && selectedIds.size == albums.size,
+                        scrollToTopTrigger = scrollToTopTrigger,
+                        onClearSelection = { selectedIds = emptySet() },
+                        onToggleSelectAll = {
+                            selectedIds = if (selectedIds.size == albums.size) {
+                                emptySet()
+                            } else {
+                                albums.mapTo(LinkedHashSet(albums.size)) { it.id }
+                            }
+                        },
+                        onSelectionMenuClick = {
+                            showHostSelectionMenu(
+                                menuRes = R.menu.menu_media_selection,
+                                onMenuItemSelected = { host, item ->
+                                    selectedAlbums.onAlbumsMenu(host, item)
+                                }
+                            )
+                        },
+                        onMenuFabClick = { showTabMenu() },
+                        onDetailContainerAttached = { onDetailContainerAttached(it) }
+                    ) {
+                        items(
+                            items = albums,
+                            key = { album -> album.id }
+                        ) { album ->
+                            val isChecked = album.id in selectedIds
+                            val isMasterSelected = masterDetailActive &&
+                                selectedDetailKeyState == albumDetailKey(album)
+
+                            LibraryMediaItem(
+                                cacheKey = "album_${album.id}",
+                                model = album,
+                                placeholderIcon = DEFAULT_ALBUM_IMAGE,
+                                title = album.name,
+                                subtitle = album.displayArtistName(),
+                                subtitle2 = album.songCountStr(context),
+                                style = itemStyle,
+                                isTablet = isTablet,
+                                isChecked = isChecked,
+                                isMasterSelected = isMasterSelected,
+                                showMenuButton = true,
+                                primaryColor = primaryColor,
+                                surfaceColor = surfaceColor,
+                                onClick = {
+                                    if (inSelectionMode) {
+                                        selectedIds = if (isChecked) {
+                                            selectedIds - album.id
+                                        } else {
+                                            selectedIds + album.id
+                                        }
+                                    } else {
+                                        openAlbum(album)
+                                    }
+                                },
+                                onLongClick = {
+                                    selectedIds = if (isChecked) {
+                                        selectedIds - album.id
+                                    } else {
+                                        selectedIds + album.id
+                                    }
+                                },
+                                onMenuClick = {
+                                    showHostItemMenu(
+                                        menuRes = R.menu.menu_item_album,
+                                        onMenuItemSelected = { host, item ->
+                                            album.onAlbumMenu(host, item)
+                                        }
+                                    )
+                                }
+                            )
+                        }
+                    }
                 }
             }
         }
+    }
+
+    override fun resolveDetailKeyFromHandoff(handoff: MasterDetailHandoff): String? {
+        if (handoff.detailDestinationId != R.id.nav_album_detail) return null
+        val albumId = AlbumDetailFragmentArgs.fromBundle(handoff.arguments).albumId
+        return "album_$albumId"
+    }
+
+    private fun albumDetailKey(album: Album) = "album_${album.id}"
+
+    private fun showAlbumDetail(album: Album) {
+        val detailFragment = AlbumDetailFragment().apply {
+            arguments = albumDetailArgs(album.id)
+        }
+        showDetailFragment(detailFragment, albumDetailKey(album))
+    }
+
+    fun openAlbum(album: Album) {
+        if (isMasterDetailActive) {
+            view?.performHapticFeedback()
+            showAlbumDetail(album)
+            return
+        }
+        findNavController().navigate(R.id.nav_album_detail, albumDetailArgs(album.id))
+    }
+
+    override fun onShuffleClicked() {
+        val albums = libraryViewModel.getAlbums().value ?: return
+        playerViewModel.openShuffle(
+            providers = albums,
+            mode = Preferences.albumShuffleMode,
+            sortMode = SongSortMode.Dynamic(SortKey.Track)
+        ).observe(viewLifecycleOwner) { success ->
+            if (success) {
+                showToast(R.string.albums_shuffle)
+            }
+        }
+    }
+
+    override fun onPrepareTabMenu(menu: Menu) {
+        AlbumSortMode.AllAlbums.createMenu(menu)
+    }
+
+    override fun onTabMenuItemSelected(item: MenuItem): Boolean {
+        if (AlbumSortMode.AllAlbums.sortItemSelected(item)) {
+            sortVersion++
+            libraryViewModel.forceReload(ReloadType.Albums)
+            return true
+        }
+        return false
     }
 
     override fun onResume() {
@@ -82,140 +296,8 @@ class AlbumListFragment : AbsRecyclerViewCustomGridSizeFragment<AlbumAdapter, Gr
         libraryViewModel.forceReload(ReloadType.Albums)
     }
 
-    override fun onPause() {
-        super.onPause()
-        adapter?.actionMode?.finish()
-    }
-
-    override fun createLayoutManager(): GridLayoutManager {
-        return GridLayoutManager(activity, gridSize)
-    }
-
-    override fun createAdapter(): AlbumAdapter {
-        val itemLayoutRes = itemLayoutRes
-        notifyLayoutResChanged(itemLayoutRes)
-
-        val dataSet: List<Album> = adapter?.dataSet ?: ArrayList()
-        return AlbumAdapter(
-            activity = mainActivity,
-            dataSet = dataSet,
-            itemLayoutRes = itemLayoutRes,
-            sortMode = AlbumSortMode.AllAlbums,
-            callback = this,
-            recyclerView = recyclerView,
-            margin = 200
-        )
-    }
-
-    override fun albumClick(album: Album, sharedElements: Array<Pair<View, String>>?) {
-        findNavController().navigate(
-            R.id.nav_album_detail,
-            albumDetailArgs(album.id),
-            null,
-            sharedElements.asFragmentExtras()
-        )
-    }
-
-    override fun albumMenuItemClick(
-        album: Album,
-        menuItem: MenuItem,
-        sharedElements: Array<Pair<View, String>>?
-    ): Boolean {
-        return album.onAlbumMenu(this, menuItem)
-    }
-
-    override fun albumsMenuItemClick(albums: List<Album>, menuItem: MenuItem) {
-        albums.onAlbumsMenu(this, menuItem)
-    }
-
-    override fun getSavedViewType(): GridViewType {
-        return if (isDeviceFoldable()) {
-            if (resources.isTablet) {
-                GridViewType.entries.firstOrNull {
-                    it.name == sharedPreferences.getString(VIEW_TYPE_FOLDABLE, null)
-                } ?: GridViewType.Normal
-            } else {
-                GridViewType.entries.firstOrNull {
-                    it.name == sharedPreferences.getString(VIEW_TYPE, null)
-                } ?: GridViewType.Normal
-            }
-        } else {
-            GridViewType.entries.firstOrNull {
-                it.name == sharedPreferences.getString(VIEW_TYPE, null)
-            } ?: GridViewType.Normal
-        }
-    }
-
-    override fun saveViewType(viewType: GridViewType) {
-        if (isDeviceFoldable()) {
-            if (resources.isTablet) {
-                sharedPreferences.edit { putString(VIEW_TYPE_FOLDABLE, viewType.name) }
-            }else {
-                sharedPreferences.edit { putString(VIEW_TYPE, viewType.name) }
-            }
-        }else {
-            sharedPreferences.edit { putString(VIEW_TYPE, viewType.name) }
-        }
-    }
-
-    override fun getSavedGridSize(): Int {
-        return if (isDeviceFoldable()) {
-            if (resources.isTablet) {
-                sharedPreferences.getInt(GRID_SIZE_FOLDABLE, defaultGridSize)
-            }else {
-                sharedPreferences.getInt(GRID_SIZE, defaultGridSize)
-            }
-        }else {
-            sharedPreferences.getInt(GRID_SIZE, defaultGridSize)
-        }
-    }
-
-    override fun saveGridSize(newGridSize: Int) {
-        if (isDeviceFoldable()) {
-            if (resources.isTablet) {
-                sharedPreferences.edit {
-                    putInt(GRID_SIZE_FOLDABLE, newGridSize)
-                }
-            }else {
-                sharedPreferences.edit {
-                    putInt(GRID_SIZE, newGridSize)
-                }
-            }
-        }else {
-            sharedPreferences.edit {
-                putInt(GRID_SIZE, newGridSize)
-            }
-        }
-    }
-
-    override fun onGridSizeChanged(isLand: Boolean, gridColumns: Int) {
-        layoutManager?.spanCount = gridColumns
-        adapter?.notifyDataSetChanged()
-    }
-
-    override fun onCreateMenu(menu: Menu, inflater: MenuInflater) {
-        super.onCreateMenu(menu, inflater)
-        AlbumSortMode.AllAlbums.createMenu(menu)
-    }
-
-    override fun onMenuItemSelected(item: MenuItem): Boolean {
-        if (AlbumSortMode.AllAlbums.sortItemSelected(item)) {
-            libraryViewModel.forceReload(ReloadType.Albums)
-            return true
-        }
-        return super.onMenuItemSelected(item)
-    }
-
     override fun onMediaContentChanged() {
         super.onMediaContentChanged()
         libraryViewModel.forceReload(ReloadType.Albums)
-    }
-
-    companion object {
-        private const val VIEW_TYPE = "albums_view_type"
-        private const val VIEW_TYPE_FOLDABLE = "albums_view_type_foldable"
-        private const val GRID_SIZE = "albums_grid_size"
-        private const val GRID_SIZE_FOLDABLE = "albums_grid_size_foldable"
-
     }
 }

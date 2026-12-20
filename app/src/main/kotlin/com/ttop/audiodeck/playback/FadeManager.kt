@@ -30,27 +30,61 @@ import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds
 
 /**
- * Manages smooth Play/Pause Fade In and Fade Out effects.
+ * Manages smooth Play/Pause Fade In and Fade Out effects without ever fading during seeks.
  */
 @OptIn(UnstableApi::class)
 class FadeManager(
-    private val player: AdvancedForwardingPlayer,
-    private val equalizerManager: EqualizerManager,
-    private val scope: CoroutineScope
+    private val player: Player,
+    private val scope: CoroutineScope,
+    private val isPauseFadeEnabled: () -> Boolean,
+    private val getTargetVolume: () -> Float,
+    private val fadeDurationMs: Long = DEFAULT_FADE_DURATION_MS
 ) {
+    constructor(
+        player: AdvancedForwardingPlayer,
+        equalizerManager: EqualizerManager,
+        scope: CoroutineScope
+    ) : this(
+        player = player,
+        scope = scope,
+        isPauseFadeEnabled = { Preferences.enablePauseFade },
+        getTargetVolume = { equalizerManager.soundSettings.value.volume.currentVolume }
+    )
+
     var isFading = false
         private set
 
+    val isFadingOut: Boolean
+        get() = fadeOutJob?.isActive == true
+
     private var fadeInJob: Job? = null
     private var fadeOutJob: Job? = null
-    private var wasPaused = false
+    private var pendingResumeFadeIn = false
+    private var lastPlayWhenReady = player.playWhenReady
+
+    private val targetVolume: Float
+        get() = getTargetVolume().coerceIn(0f, 1f)
+
+    private fun cancelFadesAndRestoreVolume(restoreAlways: Boolean = false) {
+        val hadActiveFade = isFading ||
+            pendingResumeFadeIn ||
+            fadeInJob?.isActive == true ||
+            fadeOutJob?.isActive == true
+        fadeInJob?.cancel()
+        fadeOutJob?.cancel()
+        fadeInJob = null
+        fadeOutJob = null
+        pendingResumeFadeIn = false
+        isFading = false
+        if (hadActiveFade || restoreAlways) {
+            player.volume = targetVolume
+        }
+    }
 
     private val playerListener = object : Player.Listener {
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-            fadeInJob?.cancel()
-            fadeOutJob?.cancel()
-            isFading = false
-            wasPaused = false
+            cancelFadesAndRestoreVolume()
+            lastPlayWhenReady = player.playWhenReady
         }
 
         override fun onPositionDiscontinuity(
@@ -58,21 +92,56 @@ class FadeManager(
             newPosition: Player.PositionInfo,
             reason: Int
         ) {
-            fadeInJob?.cancel()
-            fadeOutJob?.cancel()
-            isFading = false
-            wasPaused = false
+            if (reason == Player.DISCONTINUITY_REASON_SEEK ||
+                reason == Player.DISCONTINUITY_REASON_SEEK_ADJUSTMENT
+            ) {
+                onSeekRequested()
+            } else {
+                cancelFadesAndRestoreVolume()
+            }
+        }
+
+        override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+            val wasPlayWhenReady = lastPlayWhenReady
+            lastPlayWhenReady = playWhenReady
+
+            if (playWhenReady && !wasPlayWhenReady) {
+                if (isPauseFadeEnabled()) {
+                    val isResumeReason = reason == Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST ||
+                        reason == Player.PLAY_WHEN_READY_CHANGE_REASON_REMOTE
+                    if (isResumeReason && !pendingResumeFadeIn && fadeInJob?.isActive != true) {
+                        pendingResumeFadeIn = true
+                        isFading = true
+                        player.volume = 0f
+                    }
+                    if (pendingResumeFadeIn && player.isPlaying) {
+                        pendingResumeFadeIn = false
+                        triggerPauseFadeIn(startVolume = 0f)
+                    }
+                }
+            } else if (!playWhenReady && fadeOutJob?.isActive != true) {
+                if (pendingResumeFadeIn || fadeInJob?.isActive == true) {
+                    cancelFadesAndRestoreVolume()
+                }
+            }
         }
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             if (isPlaying) {
-                if (Preferences.enableExperimentalSettings && Preferences.enablePauseFade && wasPaused) {
-                    player.volume = 0f
-                    triggerPauseFadeIn()
+                if (pendingResumeFadeIn && isPauseFadeEnabled()) {
+                    pendingResumeFadeIn = false
+                    triggerPauseFadeIn(startVolume = 0f)
+                } else if (isFading && fadeInJob?.isActive != true && fadeOutJob?.isActive != true) {
+                    cancelFadesAndRestoreVolume()
                 }
-                wasPaused = false
             } else {
-                wasPaused = true
+                // Ignore transient isPlaying=false transitions while playWhenReady is still true
+                // (e.g., buffering during a seek) so seeking never triggers a fade-in.
+                if (!player.playWhenReady && fadeOutJob?.isActive != true && !pendingResumeFadeIn) {
+                    if (fadeInJob?.isActive == true) {
+                        cancelFadesAndRestoreVolume()
+                    }
+                }
             }
         }
     }
@@ -81,68 +150,136 @@ class FadeManager(
         player.addListener(playerListener)
     }
 
-    fun prepareFadeInBeforePlay() {
-        if (!Preferences.enableExperimentalSettings || !Preferences.enablePauseFade) return
-        fadeInJob?.cancel()
-        fadeOutJob?.cancel()
-        isFading = true
-        player.volume = 0f
+    /**
+     * Cancels any in-progress fade and immediately restores target volume so seeking never fades.
+     */
+    fun onSeekRequested() {
+        cancelFadesAndRestoreVolume()
     }
 
-    fun triggerPauseFadeIn() {
-        if (!Preferences.enableExperimentalSettings || !Preferences.enablePauseFade) return
+    fun prepareFadeInBeforePlay() {
+        if (!isPauseFadeEnabled()) return
+
+        val wasFadingOut = fadeOutJob?.isActive == true
+        val currentVol = player.volume.coerceIn(0f, targetVolume)
         fadeInJob?.cancel()
         fadeOutJob?.cancel()
+        fadeInJob = null
+        fadeOutJob = null
 
-        fadeInJob = scope.launch {
+        if (wasFadingOut && player.isPlaying) {
+            // Reversing an active pause fade-out before playback actually paused:
+            // fade back up smoothly from the current attenuated volume.
+            pendingResumeFadeIn = false
+            triggerPauseFadeIn(startVolume = currentVol)
+        } else if (!player.playWhenReady || !player.isPlaying) {
+            pendingResumeFadeIn = true
             isFading = true
-            val targetVolume = equalizerManager.soundSettings.value.volume.currentVolume
             player.volume = 0f
-            val duration = 1000L // 1 second symmetrical fade in
-            val steps = 30
-            val interval = duration / steps
-            var progress = 0f
-            val delta = 1f / steps
-
-            while (progress < 1f && isFading) {
-                progress = (progress + delta).coerceAtMost(1f)
-                val vol = (progress * targetVolume).coerceIn(0f, targetVolume)
-                player.volume = vol
-                delay(interval.milliseconds)
-            }
-            player.volume = targetVolume
-            isFading = false
-            fadeInJob = null
         }
     }
 
-    fun fadeAndPause(onComplete: () -> Unit) {
-        if (!Preferences.enableExperimentalSettings || !Preferences.enablePauseFade) {
-            onComplete()
+    fun triggerPauseFadeIn(startVolume: Float = 0f) {
+        if (!isPauseFadeEnabled()) {
+            cancelFadesAndRestoreVolume()
             return
         }
         fadeInJob?.cancel()
         fadeOutJob?.cancel()
+        fadeOutJob = null
+
+        fadeInJob = scope.launch {
+            isFading = true
+            val destinationVolume = targetVolume
+            val clampedStart = startVolume.coerceIn(0f, destinationVolume)
+            player.volume = clampedStart
+            val interval = (fadeDurationMs / FADE_STEPS).coerceAtLeast(1L)
+            val startMark = kotlin.time.TimeSource.Monotonic.markNow()
+
+            try {
+                while (isFading) {
+                    delay(interval.milliseconds)
+                    val elapsedMs = startMark.elapsedNow().inWholeMilliseconds
+                    val progress = if (fadeDurationMs <= 0L) {
+                        1f
+                    } else {
+                        (elapsedMs.toFloat() / fadeDurationMs.toFloat()).coerceIn(0f, 1f)
+                    }
+                    val vol = (clampedStart + (destinationVolume - clampedStart) * progress)
+                        .coerceIn(0f, destinationVolume)
+                    player.volume = vol
+                    if (progress >= 1f) break
+                }
+                if (isFading) {
+                    player.volume = targetVolume
+                }
+            } finally {
+                if (fadeInJob === coroutineContext[Job]) {
+                    fadeInJob = null
+                    if (fadeOutJob?.isActive != true && !pendingResumeFadeIn) {
+                        isFading = false
+                    }
+                }
+            }
+        }
+    }
+
+    fun fadeAndPause(onComplete: () -> Unit) {
+        if (!isPauseFadeEnabled()) {
+            cancelFadesAndRestoreVolume()
+            onComplete()
+            return
+        }
+        if (fadeOutJob?.isActive == true) {
+            return
+        }
+        fadeInJob?.cancel()
+        fadeInJob = null
+        pendingResumeFadeIn = false
+
+        val initialVolume = player.volume.coerceIn(0f, targetVolume).let { current ->
+            if (current <= 0.01f) targetVolume else current
+        }
 
         fadeOutJob = scope.launch {
             isFading = true
-            val startVolume = equalizerManager.soundSettings.value.volume.currentVolume
-            val duration = 1000L // 1 second symmetrical fade out
-            val steps = 30
-            val interval = duration / steps
-            var progress = 0f
-            val delta = 1f / steps
+            val interval = (fadeDurationMs / FADE_STEPS).coerceAtLeast(1L)
+            val startMark = kotlin.time.TimeSource.Monotonic.markNow()
+            var completed = false
 
-            while (progress < 1f && isFading) {
-                progress = (progress + delta).coerceAtMost(1f)
-                val vol = ((1f - progress) * startVolume).coerceIn(0f, startVolume)
-                player.volume = vol
-                delay(interval.milliseconds)
+            try {
+                while (isFading) {
+                    val elapsedMs = startMark.elapsedNow().inWholeMilliseconds
+                    val progress = if (fadeDurationMs <= 0L) {
+                        1f
+                    } else {
+                        (elapsedMs.toFloat() / fadeDurationMs.toFloat()).coerceIn(0f, 1f)
+                    }
+                    val vol = ((1f - progress) * initialVolume).coerceIn(0f, initialVolume)
+                    player.volume = vol
+                    if (progress >= 1f) break
+                    delay(interval.milliseconds)
+                }
+                player.volume = 0f
+                completed = true
+            } finally {
+                val isCurrentJob = fadeOutJob === coroutineContext[Job]
+                if (isCurrentJob) {
+                    fadeOutJob = null
+                    if (fadeInJob?.isActive != true && !pendingResumeFadeIn) {
+                        isFading = false
+                    }
+                }
+                if (completed) {
+                    lastPlayWhenReady = false
+                    onComplete()
+                    // Restore volume once paused so playback never resumes muted if pause-fade
+                    // is later disabled, unless a resume fade-in has already been armed.
+                    if (!pendingResumeFadeIn && !isFading) {
+                        player.volume = targetVolume
+                    }
+                }
             }
-            player.volume = 0f
-            isFading = false
-            fadeOutJob = null
-            onComplete()
         }
     }
 
@@ -150,6 +287,14 @@ class FadeManager(
         player.removeListener(playerListener)
         fadeInJob?.cancel()
         fadeOutJob?.cancel()
+        fadeInJob = null
+        fadeOutJob = null
+        pendingResumeFadeIn = false
         isFading = false
+    }
+
+    companion object {
+        private const val DEFAULT_FADE_DURATION_MS = 1000L
+        private const val FADE_STEPS = 30
     }
 }

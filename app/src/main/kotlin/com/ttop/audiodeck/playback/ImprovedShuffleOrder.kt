@@ -124,16 +124,34 @@ class ImprovedShuffleOrder private constructor(
     }
 
     override fun cloneAndMove(indexFrom: Int, indexToExclusive: Int, newIndexFrom: Int): ShuffleOrder {
-        if (length == 0 || (indexToExclusive - indexFrom) <= 0)
+        val count = indexToExclusive - indexFrom
+        if (length == 0 || count <= 0 || indexFrom < 0 || indexToExclusive > length)
             return this
 
-        // TODO could this logic be improved?
-        val newShuffled = shuffled.toMutableList()
-        newShuffled.remove(indexFrom)
-        newShuffled.replaceAll { if (it > indexFrom) it - 1 else it }
-        newShuffled.replaceAll { if (it >= newIndexFrom) it + 1 else it }
-        newShuffled.add(indexInShuffled[newIndexFrom], newIndexFrom)
-        return ImprovedShuffleOrder(newShuffled.toIntArray(), random)
+        val clampedNewIndexFrom = newIndexFrom.coerceIn(0, length - count)
+        if (clampedNewIndexFrom == indexFrom)
+            return this
+
+        val remaining = ArrayList<Int>(length)
+        for (value in shuffled) {
+            if (value !in indexFrom until indexToExclusive) {
+                val afterRemove = if (value >= indexToExclusive) value - count else value
+                val afterInsert = if (afterRemove >= clampedNewIndexFrom) afterRemove + count else afterRemove
+                remaining.add(afterInsert)
+            }
+        }
+
+        val targetShuffleSlot =
+            if (newIndexFrom in indexInShuffled.indices) {
+                indexInShuffled[newIndexFrom].coerceIn(0, remaining.size)
+            } else {
+                remaining.size
+            }
+
+        for (offset in 0 until count) {
+            remaining.add(targetShuffleSlot + offset, clampedNewIndexFrom + offset)
+        }
+        return ImprovedShuffleOrder(remaining.toIntArray(), Random(random.nextLong()))
     }
 
     override fun cloneAndClear(): ShuffleOrder {

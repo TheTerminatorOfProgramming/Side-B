@@ -5,6 +5,10 @@
         <item quantity="one">Album</item>
         <item quantity="other">Albums</item>
     </plurals>
+    <plurals name="singles">
+        <item quantity="one">Single</item>
+        <item quantity="other">Singles</item>
+    </plurals>
     <plurals name="tracks">
         <item quantity="one">Track</item>
         <item quantity="other">Tracks</item>
@@ -25,6 +29,10 @@
         <item quantity="one">%d playlist selected</item>
         <item quantity="other">%d playlists selected</item>
     </plurals>
+    <plurals name="x_singles">
+        <item quantity="one">%d single</item>
+        <item quantity="other">%d singles</item>
+    </plurals>
     <plurals name="x_tracks">
         <item quantity="one">%d track</item>
         <item quantity="other">%d tracks</item>
@@ -44,7 +52,18 @@
     <string name="audio_device_usb_headset">USB Headset</string>
 
     <!-- Home -->
+    <string name="home_continue_listening">Continue listening</string>
+    <string name="home_greeting_afternoon">Good afternoon</string>
+    <string name="home_greeting_evening">Good evening</string>
+    <string name="home_greeting_morning">Good morning</string>
+    <string name="home_jump_back_in">Jump back in</string>
     <string name="home_label">Home</string>
+    <string name="home_open_player">Open player</string>
+    <string name="home_ready_to_listen">Your music, ready</string>
+    <string name="home_see_all">See all</string>
+    <string name="home_smart_mixes">Smart mixes</string>
+    <string name="onboard_home_screen_summary">Show a Home tab with quick access to recent tracks, top picks, and smart playlists</string>
+    <string name="onboard_home_screen_title">Home Screen</string>
     <string name="recent_albums">Recent albums</string>
     <string name="recent_artists">Recent artists</string>
     <string name="top_albums">Top albums</string>
@@ -93,8 +112,10 @@
     <string name="compressor_label">Compressor</string>
     <string name="continue_action">Continue</string>
     <string name="custom">Custom</string>
+    <string name="delete_profile_content_description">Delete profile %s</string>
     <string name="delete_profile_label">Delete profile</string>
     <string name="delete_profile_x">Delete profile \"%s\"?</string>
+    <string name="edit_profile_content_description">Edit profile %s</string>
     <string name="edit_profile_label">Edit profile</string>
     <string name="empty_queue">No queued tracks</string>
     <string name="empty_queue_shuffle">Tap to create a new shuffled queue</string>
@@ -121,6 +142,8 @@
     <string name="eq_threshold">Threshold</string>
     <string name="equalizer_label">Equalizer</string>
     <string name="export_profiles">Export profiles</string>
+    <string name="file_picker_not_found">File picker not found</string>
+    <string name="flatten_eq_bands">Flatten bands</string>
     <string name="graphic_eq_band_count">%d-band</string>
     <string name="graphic_eq_label">Graphic EQ</string>
     <string name="import_autoeq_profile">Import AutoEq profile</string>
@@ -172,7 +195,6 @@
     <string name="volume_label">Volume</string>
 
     <!-- Lyrics viewer -->
-    <string name="action_lyrics_delay">Lyrics delay</string>
     <string name="action_show_lyrics">Show lyrics</string>
     <string name="choose_lyrics">Choose the type of lyrics</string>
     <string name="download_lyrics">Download lyrics</string>
@@ -186,6 +208,7 @@
     <string name="synced_lyrics">Synced</string>
     <string name="there_are_no_changes_to_save">There are no changes to save</string>
     <string name="write_lyrics_here">Write lyrics here</string>
+    <string name="action_lyrics_delay">Lyrics delay</string>
 
     <!-- Sleep timer -->
     <string name="action_sleep_timer">Sleep timer</string>
@@ -207,9 +230,7 @@
 
     <!-- App shortcuts -->
     <string name="app_shortcut_favorites_short">Favorites</string>
-    <string name="app_shortcut_last_added_short">Last Added</string>
     <string name="app_shortcut_shuffle_all_short">Shuffle</string>
-    <string name="app_shortcut_top_tracks_short">Top Tracks</string>
 
     <!-- About page -->
     <string name="onboard">Onboard</string>
@@ -222,35 +243,39 @@
 
     <!--Settings -->
     <string name="advanced_title">Advanced</string>
-    <string name="experimental_summary">All options listed in this section are in BETA and need further testing</string>
+    <string name="connectivity_title">Connectivity</string>
+    <string name="experimental_summary">Features here are experimental and still in development. They may change or behave unexpectedly.</string>
     <string name="experimental_title">Experimental</string>
     <string name="library_title">Library &amp; UI</string>
     <string name="lyrics_preferences_title">Lyrics</string>
     <string name="lyrics_providers_title">Lyrics Providers</string>
     <string name="network_title">Network</string>
+    <string name="no_matching_settings">No matching settings</string>
     <string name="now_playing_title">Now Playing</string>
     <string name="playback_title">Playback</string>
     <string name="settings_title">Settings</string>
-    <string name="update_title">Updates</string>
 
     <!-- Preference headers -->
     <string name="help_header">Help</string>
-    <string name="images_header">Images</string>
     <string name="lastfm_title">Last.fm</string>
 
     <!-- Interface preferences -->
-    <string name="general_theme_title">Theme</string>
-    <string name="custom_primary_title">Primary Color</string>
+    <string name="album_art_colors_applied_to_custom_theme">Album Art colors applied to Custom Theme</string>
     <string name="custom_highlight_title">Highlight Color</string>
+    <string name="custom_primary_title">Primary Color</string>
     <string name="custom_surface_title">Surface Color</string>
-    <string name="ignore_articles_when_sorting_summary">Skip leading articles (“the”, “a”, “an”) when ordering items</string>
+    <string name="general_theme_title">Theme</string>
     <string name="ignore_articles_when_sorting_title">Ignore Articles When Sorting</string>
     <string name="library_categories_summary">Configure visibility &amp; order of library categories</string>
     <string name="library_categories_title">Library Categories</string>
+    <string name="use_album_art_colors_for_custom_theme_summary">Copy the current Album Art colors to Custom Theme and switch to it</string>
+    <string name="use_album_art_colors_for_custom_theme_title">Use Colors for Custom Theme</string>
+    <string name="use_album_art_colors_menu_title">Use Art Colors</string>
+    <string name="use_album_art_colors_unavailable_summary">Play a song with album art to extract colors first</string>
 
     <!-- Library preferences -->
-    <string name="remove_library_folder">Do you want to remove this folder from your library folders?</string>
     <string name="clear_library_folders">Do you want to clear all library folders?</string>
+    <string name="remove_library_folder">Do you want to remove this folder from your library folders?</string>
 
     <!-- Network preferences -->
     <string name="delete_downloaded_lyrics_summary">Only lyrics downloaded by AudioDeck. Does not affect lyrics embedded in ID3v2 tags or LRC files</string>
@@ -286,32 +311,24 @@
     <string name="always_show_lyrics_title">Always Show Lyrics</string>
     <string name="display_extra_info_summary">Display extra info about the track, like bitrate, format, sampling rate, etc</string>
     <string name="display_extra_info_title">Display Extra Info</string>
+    <string name="open_player_on_launch_summary">Open the player screen automatically when launching the app</string>
+    <string name="open_player_on_launch_title">Open Player on Launch</string>
     <string name="scrolling_text_summary">Scrolls track titles when too long to fit. May use slightly more battery</string>
     <string name="scrolling_text_title">Enable Scrolling Text</string>
     <string name="select_extra_info_summary">Select the extra info to display in the player panel</string>
     <string name="select_extra_info_title">Extra Info</string>
-    <string name="open_player_on_launch_summary">Open the player screen automatically when launching the app</string>
-    <string name="open_player_on_launch_title">Open Player on Launch</string>
     <string name="unified_nps_summary">Use the same now playing screen for both screens</string>
     <string name="unified_nps_title">Unified Now Playing Screen</string>
 
     <!-- Playback preferences -->
     <string name="album_shuffle_mode_title">Album Shuffle Mode</string>
-    <string name="crossfade_summary">Smoothly fade between audio tracks</string>
-    <string name="crossfade_title">Crossfade</string>
-    <string name="crossfade_duration_summary">Duration of audio crossfade</string>
-    <string name="crossfade_duration_title">Crossfade Duration</string>
-    <string name="pause_fade_title">Play/Pause Fade</string>
-    <string name="pause_fade_summary">Smoothly fade in when resuming and fade out when pausing</string>
-    <string name="play_on_headset_plug_title">Play on Headset Plug</string>
-    <string name="play_on_headset_plug_summary">Automatically start playing music when a wired headset is plugged in</string>
-    <string name="play_on_bluetooth_connect_title">Play on Bluetooth Connect</string>
-    <string name="play_on_bluetooth_connect_summary">Automatically start playing music when a Bluetooth A2DP device connects</string>
-    <string name="preferred_bluetooth_device_title">Preferred Bluetooth Device</string>
-    <string name="preferred_bluetooth_device_summary">Name or address of the specific Bluetooth device to auto-play on (leave empty for any)</string>
     <string name="artist_shuffle_mode_title">Artist Shuffle Mode</string>
     <string name="clear_queue_on_completion_summary">Automatically remove all tracks from the queue after the last track finishes playing</string>
     <string name="clear_queue_on_completion_title">Clear Queue When Playback Finishes</string>
+    <string name="crossfade_duration_summary">Duration of audio crossfade</string>
+    <string name="crossfade_duration_title">Crossfade Duration</string>
+    <string name="crossfade_summary">Smoothly fade between audio tracks</string>
+    <string name="crossfade_title">Crossfade</string>
     <string name="mp3_index_seeking_summary">Loads the entire MP3 file into memory for seeking instead of relying on the Xing header. Use only if seeking fails on some VBR files. Requires app restart</string>
     <string name="mp3_index_seeking_title">MP3 Index Seeking</string>
     <string name="on_clear_queue_remove_all_songs_except_current_summary">Only the currently playing track will remain in the queue</string>
@@ -327,19 +344,30 @@
     <string name="on_song_click_play_whole_list_title">Play Whole List</string>
     <string name="on_song_click_queue_next_summary">The selected track will be added to the next position in the queue</string>
     <string name="on_song_click_queue_next_title">Queue Next</string>
+    <string name="pause_fade_summary">Smoothly fade in when resuming and fade out when pausing</string>
+    <string name="pause_fade_title">Play/Pause Fade</string>
+    <string name="pause_on_zero_volume_summary">Automatically pause playback when media volume is muted and resume when raised</string>
+    <string name="pause_on_zero_volume_title">Pause on Zero Volume</string>
     <string name="play_all_songs_when_searching_summary">When enabled, selecting a searched song queues the entire library. Subject to the "When selecting a song" setting</string>
     <string name="play_all_songs_when_searching_title">Play All Songs When Searching</string>
+    <string name="play_on_bluetooth_connect_summary">Automatically start playing music when a Bluetooth A2DP device connects</string>
+    <string name="play_on_bluetooth_connect_title">Play on Bluetooth Connect</string>
+    <string name="play_on_headset_plug_summary">Automatically start playing music when a wired headset is plugged in</string>
+    <string name="play_on_headset_plug_title">Play on Headset Plug</string>
+    <string name="play_on_queue_selection_title">Always Play When Selecting From Queue</string>
+    <string name="preferred_bluetooth_device_summary">Name or address of the specific Bluetooth device to auto-play on (leave empty for any)</string>
+    <string name="preferred_bluetooth_device_title">Preferred Bluetooth Device</string>
     <string name="queue_next_mode_title">\"Queue Next\" Mode</string>
 
     <!-- Lyrics/Metadata preferences -->
-    <string name="always_skip_to_first_vocal_title">Always skip to first vocal</string>
     <string name="always_skip_to_first_vocal_summary">Automatically skip intro instrumentals and start playing at the first vocal line</string>
+    <string name="always_skip_to_first_vocal_title">Always skip to first vocal</string>
     <string name="detect_instrumental_tracks_summary">Automatically identify instrumental tracks based on their title.</string>
     <string name="detect_instrumental_tracks_title">Detect Instrumental Tracks From Title</string>
     <string name="dialog_bottom_radius_summary">Set the bottom corner radius for the bottom sheets</string>
     <string name="dialog_bottom_radius_title">Bottom Sheet Corner Radius</string>
-    <string name="ignore_media_store_album_covers_summary">This may help to increase images quality but require more memory</string>
-    <string name="ignore_media_store_album_covers_title">Ignore Media Store Covers</string>
+    <string name="lyrics_pinch_to_zoom_summary">Pinch in or out on lyrics to adjust the font size</string>
+    <string name="lyrics_pinch_to_zoom_title">Pinch to Resize Lyrics</string>
     <string name="synced_font_size_summary">Adjust the font size for synced lyrics shown over the album cover</string>
     <string name="synced_font_size_title">Synced Lyrics Font Size</string>
     <string name="treat_all_lyrics_files_as_utf8_summary">Assume that all files use UTF-8 encoding. This optimizes the file parsing process but in some cases could result in unusual characters in track lyrics. It might require an app restart</string>
@@ -403,17 +431,41 @@
     <string name="sign_in_to_x_title">Sign in to %s</string>
 
     <!--App Widgets-->
+    <string name="action_always_show_queue">Always Show Queue</string>
+    <string name="action_queue_header_at_bottom">Queue Header on Bottom</string>
+    <string name="action_auto_fill_from_discogs">Auto-Fill from Discogs</string>
     <string name="app_widget_card">Card</string>
     <string name="app_widget_card_desc">Minimalist &amp; simplified style</string>
     <string name="app_widget_grid">Grid</string>
     <string name="app_widget_grid_desc">Artwork, play &amp; the skip controls in four cells</string>
     <string name="app_widget_library">Library</string>
     <string name="app_widget_library_desc">A grid of covers from a list you choose</string>
-    <string name="app_widget_tracklist">Tracklist</string>
-    <string name="app_widget_tracklist_desc">Player card on top, scrollable tracklist in the middle</string>
-    <string name="preview_sample_song_title">Sample Song Title</string>
     <string name="app_widget_nothing_playing">Nothing playing</string>
     <string name="app_widget_tap_to_play">Tap to open AudioDeck</string>
+    <string name="app_widget_tracklist">Tracklist</string>
+    <string name="app_widget_tracklist_desc">Player card on top, scrollable tracklist in the middle</string>
+    <string name="bottom_buttons_on_top_summary">Position detail screen navigation and menu buttons at the top</string>
+    <string name="bottom_buttons_on_top_title">Move Bottom Buttons to Top</string>
+    <string name="discogs_api_key_cleared">Discogs token cleared</string>
+    <string name="discogs_api_key_saved">Discogs token saved</string>
+    <string name="discogs_api_key_summary_configured">Authorized with Discogs</string>
+    <string name="discogs_api_key_summary_unset">Not authorized (tap to generate token)</string>
+    <string name="discogs_api_key_title">Discogs Authorization</string>
+    <string name="discogs_authorize_button">1. Open Discogs Token Page</string>
+    <string name="discogs_authorize_hint">1. Tap Open Discogs Token Page.\n2. Click "Generate new token" on Discogs.\n3. Copy the token and paste it below.</string>
+    <string name="discogs_no_results">No Discogs releases found</string>
+    <string name="discogs_oauth_token_label">2. Paste Token Here</string>
+    <string name="discogs_search_hint">Enter release title, artist, or catalog number</string>
+    <string name="discogs_search_title">Search Discogs API</string>
+    <string name="enable_discogs_api_summary">Search releases and auto-fill tags using your Discogs personal access token</string>
+    <string name="enable_discogs_api_title">Enable Discogs API</string>
+    <string name="hide_nav_labels_summary">Hide library category titles on the floating navigation</string>
+    <string name="hide_nav_labels_title">Hide Navigation Titles</string>
+    <string name="menu_queue_settings">Queue Settings</string>
+    <string name="preview_sample_song_title">Sample Song Title</string>
+    <string name="search_discogs">Search Discogs</string>
+    <string name="theme_album_art">Album Art</string>
+    <string name="theme_album_art_summary">Dynamically extract primary, surface, and highlight colors from the current track\'s album art</string>
     <string name="widget_action_favourite">Favorite</string>
     <string name="widget_action_repeat">Repeat</string>
     <string name="widget_dynamic_colors_summary">Adapt widget colors to the current track artwork</string>
@@ -424,6 +476,8 @@
     <string name="widget_settings_title">Widget settings</string>
     <string name="widget_show_artist_summary">Display the artist below the track title</string>
     <string name="widget_show_artist_title">Show artist</string>
+    <string name="widget_show_bottom_section_summary">Display the recent songs section at the bottom of the widget</string>
+    <string name="widget_show_bottom_section_title">Show recent section</string>
     <string name="widget_show_controls_summary">Display the playback buttons</string>
     <string name="widget_show_controls_title">Show controls</string>
     <string name="widget_show_navigation_summary">Display a bar to move through the list</string>
@@ -435,12 +489,8 @@
     <string name="widget_source_recent">Recent</string>
     <string name="widget_source_title">Show</string>
     <string name="widget_trailing_action_title">Right button</string>
-    <string name="widget_transparent_background_title">Transparent Background</string>
     <string name="widget_transparent_background_summary">Make the widget background transparent</string>
-    <string name="widget_show_bottom_section_title">Show recent section</string>
-    <string name="navigation_rail_gravity_title">Align Navigation Rail to Top</string>
-    <string name="navigation_rail_gravity_summary">Align navigation rail menu items to the top</string>
-    <string name="widget_show_bottom_section_summary">Display the recent songs section at the bottom of the widget</string>
+    <string name="widget_transparent_background_title">Transparent Background</string>
 
     <!--Other strings-->
     <string name="about_x_title">About %s</string>
@@ -461,10 +511,12 @@
     <string name="action_grid_size">Grid size</string>
     <string name="action_grid_size_land">Grid size (land)</string>
     <string name="action_hierarchy_view">Hierarchy view</string>
+    <string name="action_ignore_articles">Ignore articles</string>
     <string name="action_import_playlist">Import playlist</string>
     <string name="action_lyrics_editor">Lyrics editor</string>
     <string name="action_more">More</string>
     <string name="action_next">Next</string>
+    <string name="action_pause">Pause</string>
     <string name="action_play">Play</string>
     <string name="action_play_pause">Play/Pause</string>
     <string name="action_previous">Previous</string>
@@ -486,10 +538,10 @@
     <string name="action_toggle_playlist_lock">Lock/unlock playlist</string>
     <string name="action_toggle_queue_lock">Lock/unlock queue</string>
     <string name="action_toggle_shuffle">Toggle shuffle mode</string>
-    <string name="action_view_type">View type</string>
     <string name="add_action">Add</string>
     <string name="add_after_playing_track">Add after playing track</string>
     <string name="add_directory">Add directory</string>
+    <string name="add_folder_action">Add folder</string>
     <string name="add_to_label">Add to</string>
     <string name="add_tracks_sequentially">Add tracks sequentially</string>
     <string name="added_title_to_playing_queue">Added 1 title to the playing queue</string>
@@ -517,14 +569,15 @@
     <string name="backup_content_settings">App settings</string>
     <string name="backup_deleted_successfully">Backup deleted successfully</string>
     <string name="backup_failed">Backup failed</string>
-    <string name="backup_folder_selected_successfully">Backup folder selected successfully</string>
     <string name="backup_file_name">File name (optional)</string>
+    <string name="backup_folder_selected_successfully">Backup folder selected successfully</string>
     <string name="backup_recent_list">Recent backups</string>
     <string name="backup_successful">Backup successful!</string>
     <string name="backup_warning_app_ver_newer">This backup was created in a newer version of AudioDeck. Restoring it in this version may result in errors or incomplete data restoration</string>
     <string name="backup_warning_database_ver">Some data from this backup, such as playlists &amp; lyrics, is not compatible &amp; may not be restored</string>
     <string name="backup_warning_legacy_format">This backup format is considered legacy. For now, you can restore it, but we may stop supporting it in the future</string>
     <string name="backup_warning_ver_newer">The backup format is newer than what this version of AudioDeck can handle</string>
+    <string name="bento">Bento</string>
     <string name="bit_perfect_description">Enable direct audio output to USB DAC without system resampling. Requires compatible hardware.\n\nSome features such as the Equalizer, ReplayGain &amp; speed/pitch adjustment will not be available during a Bit-Perfect session</string>
     <string name="bit_perfect_info">Bit-Perfect: %1$s | %2$s</string>
     <string name="bit_perfect_is_active">Bit-perfect is active</string>
@@ -547,23 +600,23 @@
     <string name="channel_surround_6_1">6.1 Surround</string>
     <string name="channel_surround_7_1">7.1 Surround</string>
     <string name="channel_surround_9_1">9.1 Surround</string>
-    <string name="check_radius">Check radius</string>
-    <string name="choose_library_folders_title">Choose Library Folders</string>
+    <string name="choose_folder_action">Choose folder</string>
+    <string name="choose_genre_title">Choose genre</string>
     <string name="choose_library_folders_summary">Select folders on your device to include in your music library</string>
+    <string name="choose_library_folders_title">Choose Library Folders</string>
     <string name="classic">Classic</string>
     <string name="clear_action">Clear</string>
     <string name="clear_queue">Clear queue</string>
     <string name="close_action">Close</string>
     <string name="comment">Comment</string>
-    <string name="controls_guide_title">Basic Controls &amp; Features</string>
-    <string name="controls_guide_subtitle">Learn how to navigate and control AudioDeck</string>
-    <string name="compact">Compact</string>
     <string name="compact_song_view">Compact track view</string>
     <string name="composer">Composer</string>
     <string name="conductor">Conductor</string>
     <string name="configure_action">Configure</string>
     <string name="confirm_delete_backup">Delete this backup?</string>
     <string name="connection_unavailable">Connection unavailable</string>
+    <string name="controls_guide_subtitle">Learn how to navigate and control AudioDeck</string>
+    <string name="controls_guide_title">Basic Controls &amp; Features</string>
     <string name="could_not_delete_backup">Could not delete backup</string>
     <string name="could_not_download_album_cover">Couldn’t download a matching album cover</string>
     <string name="could_not_import_the_playlist_x">Couldn\'t import the playlist \"%s\"</string>
@@ -589,18 +642,21 @@
     <string name="disabled">Disabled</string>
     <string name="disc">Disc</string>
     <string name="disc_total">Total Discs</string>
+    <string name="dock">Dock</string>
     <string name="download_image">Download image</string>
     <string name="empty_label">Empty</string>
     <string name="every_day">Every Day</string>
     <string name="every_fifteen_days">Every Fifteen Days</string>
+    <string name="fade">Fade</string>
     <string name="failed_to_save_playlist">Failed to save playlist</string>
     <string name="favorites_label">Favorites</string>
     <string name="file_label">File</string>
     <string name="file_lyrics">File</string>
+    <string name="folder_playlist_created">Playlist created successfully</string>
+    <string name="folder_playlist_synced">Playlist synced successfully</string>
     <string name="folders_label">Folders</string>
     <string name="follow_system">Auto</string>
     <string name="follow_system_md3">MD3</string>
-    <string name="full">Full</string>
     <string name="gate">Gate</string>
     <string name="generative_ai">Some features were developed with generative AI assistance and thoroughly reviewed for quality.</string>
     <string name="genre">Genre</string>
@@ -609,6 +665,7 @@
     <string name="go_to_current_track">Go to current track</string>
     <string name="go_to_label">Go to</string>
     <string name="grant_access_action">Grant access</string>
+    <string name="grant_all_permissions">Grant All Permissions</string>
     <string name="granted">Granted</string>
     <string name="grid_size_1" translatable="false">1</string>
     <string name="grid_size_2" translatable="false">2</string>
@@ -618,24 +675,62 @@
     <string name="grid_size_6" translatable="false">6</string>
     <string name="grid_size_7" translatable="false">7</string>
     <string name="grid_size_8" translatable="false">8</string>
-    <string name="guide_item_dashboard_desc">Enable Dashboard from the player menu for a large car and bedside clock display.</string>
-    <string name="guide_item_dashboard_title">Dashboard</string>
-    <string name="guide_item_miniplayer_desc">Tap or swipe up the miniplayer at the bottom to expand the immersive full-screen music player.</string>
-    <string name="guide_item_miniplayer_title">Miniplayer &amp; Full Player</string>
-    <string name="guide_item_menu_fab_desc">Use the floating menu button in library screens for sorting, multi-selecting, and options.</string>
-    <string name="guide_item_menu_fab_title">Quick Menu Button</string>
-    <string name="guide_item_queue_desc">Tap the queue button to inspect, manage, or jump to any track in your active queue.</string>
+    <string name="guide_item_bit_perfect_desc">Send bit-exact audio straight to compatible USB DACs with automatic sample-rate and bit-depth matching.</string>
+    <string name="guide_item_bit_perfect_title">Bit-Perfect USB DAC</string>
+    <string name="guide_item_cast_desc">Stream local tracks directly from the player to Chromecast and Cast-enabled speakers.</string>
+    <string name="guide_item_cast_title">Google Cast</string>
+    <string name="guide_item_custom_colors_desc">Dynamically theme AudioDeck from the playing track\'s artwork, or copy those colors into Custom Theme.</string>
+    <string name="guide_item_custom_colors_title">Album Art Theme</string>
+    <string name="guide_item_dashboard_desc">Dedicated driving and desk layouts with synced lyrics, night dim, and Bluetooth or power triggers.</string>
+    <string name="guide_item_dashboard_title">Car &amp; Desk Dashboard</string>
+    <string name="guide_item_device_eq_desc">Customize multi-band EQ, bind per-device AutoEQ profiles, and level volume with ReplayGain.</string>
+    <string name="guide_item_device_eq_title">Equalizer &amp; AutoEQ</string>
+    <string name="guide_item_floating_nav_alphabet_desc">Swipe the floating navigation bar to switch tabs, scrub the capsule Alphabet Bar, and toggle options in persistent menus.</string>
+    <string name="guide_item_floating_nav_alphabet_title">Floating Navigation</string>
+    <string name="guide_item_floating_nav_limited_desc">Swipe across the floating navigation bar to switch tabs and scrub the Alphabet Bar to jump quickly.</string>
+    <string name="guide_item_floating_nav_limited_title">Floating Navigation</string>
+    <string name="guide_item_lyrics_gesture_desc">Centered synced lyrics with customizable gestures, album art overlay, inline editor, and pinch-to-resize.</string>
+    <string name="guide_item_lyrics_gesture_title">Synced Lyrics</string>
+    <string name="guide_item_lyrics_limited_desc">View centered synced lyrics with tap or long-press gestures and pinch-to-resize.</string>
+    <string name="guide_item_lyrics_limited_title">Synced Lyrics</string>
+    <string name="guide_item_miniplayer_desc">Tap or swipe up to expand the player, swipe album art to skip, and double-tap edges to seek.</string>
+    <string name="guide_item_miniplayer_title">Floating Miniplayer</string>
+    <string name="guide_item_music_folders_desc">Automatically indexes your internal Music folder across major lossless and lossy formats, with custom folder selection.</string>
+    <string name="guide_item_music_folders_limited_desc">Automatically scans your internal Music folder on launch, with extra folders configurable in Settings.</string>
+    <string name="guide_item_music_folders_limited_title">Automatic Music Scanner</string>
+    <string name="guide_item_music_folders_title">Custom Library Scanner</string>
+    <string name="guide_item_music_video_desc">Watch matching YouTube music videos directly inside Now Playing with toggleable captions.</string>
+    <string name="guide_item_music_video_title">In-App Music Videos</string>
+    <string name="guide_item_player_styles_desc">Choose from Bento, Card, Classic, Dock, and Fade with live previews and customizable cover shapes.</string>
+    <string name="guide_item_player_styles_title">Player Styles</string>
+    <string name="guide_item_queue_desc">Reorder or jump to any track, and customize queue behavior from Queue Settings in the player menu.</string>
+    <string name="guide_item_queue_limited_desc">Inspect, reorder, or jump to any track in your active queue.</string>
+    <string name="guide_item_queue_limited_title">Playing Queue</string>
     <string name="guide_item_queue_title">Playing Queue</string>
-    <string name="guide_item_lyrics_gesture_title">Lyrics Gesture</string>
-    <string name="guide_item_lyrics_gesture_desc">Customize double-tap or long-press gestures to show or hide lyrics</string>
-    <string name="sync_folder_playlist_title">Sync Folder as Playlist</string>
-    <string name="folder_playlist_created">Playlist created successfully</string>
-    <string name="folder_playlist_synced">Playlist synced successfully</string>
-    <string name="folder_playlist_sync_guide_title">Folder Playlist Sync</string>
-    <string name="folder_playlist_sync_guide_desc">Create a playlist from any folder and keep it automatically synced with new files upon reopening the app</string>
-    <string name="guide_item_nav_rail_gravity_title">Navigation Rail Gravity</string>
-    <string name="guide_item_nav_rail_gravity_desc">Configure navigation rail menu items to align to the top or center in tablet mode</string>
-    <string name="select_backup_folder_required">Please select a backup folder to continue</string>
+    <string name="guide_item_search_desc">Search your entire library one-handed from the bottom bar with category filters.</string>
+    <string name="guide_item_search_title">Search</string>
+    <string name="guide_item_side_queue_desc">Dock a live queue to the Top, Right, Bottom, or Left, or keep it always visible on large screens.</string>
+    <string name="guide_item_side_queue_title">Dockable Side Queue</string>
+    <string name="guide_item_smart_playlists_desc">Auto-curated playlists including Never Played, Most Skipped, Forgotten Favorites, and Lossless tracks.</string>
+    <string name="guide_item_smart_playlists_title">Smart Playlists</string>
+    <string name="guide_item_song_trivia_desc">Explore track stories, liner notes, and fun facts via the lightbulb button in Now Playing.</string>
+    <string name="guide_item_song_trivia_title">Song Trivia</string>
+    <string name="guide_item_tag_editors_desc">Edit song, album, artist, or batch tags and cover art with MusicBrainz and Discogs auto-fill.</string>
+    <string name="guide_item_tag_editors_title">Tag Editor</string>
+    <string name="guide_item_two_pane_desc">Browse library, search, and settings side by side with a collapsible floating navigation rail.</string>
+    <string name="guide_item_two_pane_title">Two-Pane Layout</string>
+    <string name="guide_item_ui_effects_desc">Try Frosted Glass, Liquid Glass, Ambient Glow, Soft Depth, and Brushed Metal across the interface.</string>
+    <string name="guide_item_ui_effects_title">UI Effects</string>
+    <string name="guide_item_waveform_seekbar_desc">Interactive cached audio waveform with scrubbing playhead highlights and haptic feedback.</string>
+    <string name="guide_item_waveform_seekbar_title">Waveform Seekbar</string>
+    <string name="guide_section_experimental">Experimental Features</string>
+    <string name="guide_section_large_screens">Tablets &amp; Foldables</string>
+    <string name="guide_section_library">Library &amp; Editing</string>
+    <string name="guide_section_personalization">Personalization &amp; Audio</string>
+    <string name="guide_section_playback">Playback &amp; Gestures</string>
+    <string name="guide_section_system">System &amp; Connected Devices</string>
+    <string name="hide_search_bar_summary">Hide the search bar from the settings screen</string>
+    <string name="hide_search_bar_title">Hide Search Bar</string>
     <string name="hinge">Hinge</string>
     <string name="history_cleared">History cleared</string>
     <string name="history_label">History</string>
@@ -652,7 +747,6 @@
     <string name="initial_configuration_subtitle">Customize AudioDeck to your liking before you start</string>
     <string name="initial_configuration_title">Initial Configuration</string>
     <string name="invalid_search_params">The search params could not be processed</string>
-    <string name="keyboard">Keyboard</string>
     <string name="label_bit_rate">Bitrate</string>
     <string name="label_channels">Channels</string>
     <string name="label_file_extension">Extension</string>
@@ -669,9 +763,17 @@
     <string name="last_added_label">Last added</string>
     <string name="last_played">Last played</string>
     <string name="length">Length</string>
+    <string name="library_folder_auto_added_badge">Media access</string>
+    <string name="library_folder_direct_access_hint">Grant full folder access for .lrc lyrics, folder art, uncommon formats, and direct tag &amp; ReplayGain writes.</string>
+    <string name="library_folder_grant_full_access">Grant full access</string>
+    <string name="library_folders_empty_summary">No music folders selected yet. Tap Add directory to choose a folder.</string>
+    <string name="library_genres_label">Library genres</string>
     <string name="list_end">List end</string>
     <string name="lyricist">Lyricist</string>
     <string name="lyrics">Lyrics</string>
+    <string name="lyrics_gesture_switch_summary">Use double tap instead of long press to show or hide lyrics</string>
+    <string name="lyrics_gesture_switch_title">Double Tap for Lyrics</string>
+    <string name="lyrics_over_album_art_title">Lyrics Over Album Art</string>
     <string name="menu_label">Menu</string>
     <string name="metadata_label">Metadata</string>
     <string name="monthly">Monthly</string>
@@ -679,13 +781,9 @@
     <string name="musicbrainz_search_message">Search for song metadata on MusicBrainz using the title &amp; artist</string>
     <string name="musicbrainz_search_title">MusicBrainz search</string>
     <string name="musicbrainz_select_recording">Select a recording</string>
+    <string name="never">Never</string>
     <string name="new_playlist_action">New</string>
     <string name="new_playlist_title">New playlist</string>
-    <string name="next_song_x">Next • %1$s</string>
-    <string name="next_song_x_by_artist_x">Next • %1$s by %2$s</string>
-    <string name="next_song_x_by_artist_x_simple">%1$s by %2$s</string>
-    <string name="never">Never</string>
-    <string name="next_song_x_simple">%1$s</string>
     <string name="no">No</string>
     <string name="no_albums_label">No albums</string>
     <string name="no_artists_label">No artists</string>
@@ -694,6 +792,7 @@
     <string name="no_backups_found">No backups found in this folder</string>
     <string name="no_device_playlists">No playlists</string>
     <string name="no_equalizer">No equalizer found</string>
+    <string name="no_genre_for_song">No genre available for this track</string>
     <string name="no_genres_label">No genres</string>
     <string name="no_playlists_create_new">Press the \"New\" button to create a playlist</string>
     <string name="no_playlists_label">No playlists</string>
@@ -707,17 +806,15 @@
     <string name="ordered_albums_shuffle_songs">Ordered albums, shuffle tracks</string>
     <string name="ordered_artists_shuffle_songs">Ordered artists, shuffle tracks</string>
     <string name="parallax">Parallax</string>
-    <string name="permission_bluetooth_title">Nearby Devices</string>
     <string name="permission_bluetooth_description">The app needs nearby devices permission to check for bluetooth devices</string>
-    <string name="permission_external_storage_denied">You must grant permission to access external storage</string>
+    <string name="permission_bluetooth_title">Nearby Devices</string>
     <string name="permission_external_storage_description">The app needs permission to access your device storage for playing music</string>
     <string name="permission_external_storage_title">Storage Access</string>
+    <string name="permission_music_folders_description">Your internal storage Music folder is added automatically. Optionally add more folders if you store music elsewhere.</string>
+    <string name="permission_music_folders_title">Music Folders</string>
     <string name="permission_notifications_summary">This permission lets AudioDeck show playback controls in your notification shade and on the lock screen.</string>
     <string name="permission_notifications_title">Notifications</string>
     <string name="permission_read_images_denied">You must grant permission to read images from this device</string>
-    <string name="permission_read_images_summary">This permission is required for AudioDeck to find album art files in your music folders. If you don\'t plan to use this feature, you can choose not to grant it</string>
-    <string name="permission_read_images_title">Read Images (Optional)</string>
-    <string name="grant_all_permissions">Grant All Permissions</string>
     <string name="permissions_denied">Permissions denied</string>
     <string name="permissions_needed">Permissions needed</string>
     <string name="permissions_subtitle">Grant access to your music files &amp; nearby devices to get the best playback experience</string>
@@ -736,7 +833,6 @@
     <string name="playing_notification_name">Playing notification</string>
     <string name="playing_queue_label">Playing queue</string>
     <string name="playlist_description_hint">Playlist description (optional)</string>
-    <string name="playlist_empty_text">Empty playlist</string>
     <string name="playlist_exists">Playlist %s already exists</string>
     <string name="playlist_label">Playlist</string>
     <string name="playlist_locked">Playlist locked</string>
@@ -749,6 +845,7 @@
     <string name="pop">Pop</string>
     <string name="publisher">Publisher</string>
     <string name="put_after_current_track">Put after current track</string>
+    <string name="recent_searches_title">Recent searches</string>
     <string name="release_years_label">Years</string>
     <string name="remove_action">Remove</string>
     <string name="remove_cover">Remove cover</string>
@@ -765,14 +862,16 @@
     <string name="restore_default">Restore default</string>
     <string name="restore_from_backup">Restore from backup</string>
     <string name="restoring_data">Restoring your data…</string>
-    <string name="saved_playlist_x">Saved playlist %s</string>
+    <string name="saved_playlist_to_x">Saved playlist %1$s to %2$s</string>
     <string name="saved_x_playlists">Saved %1$d playlists</string>
     <string name="saved_x_playlists_failed_to_save_x">Saved %1$d playlists, failed to save %2$d</string>
+    <string name="saved_x_playlists_to_y">Saved %1$d playlists to %2$s</string>
     <string name="saving_changes">Saving changes</string>
     <string name="scan_finished">Scan finished</string>
-    <string name="search_title">Search</string>
+    <string name="scanning_library_progress">Scanning library (%1$d/%2$d)…</string>
     <string name="search_album_x_label">Search album: %s</string>
     <string name="search_artist_x_label">Search artist: %s</string>
+    <string name="search_filter_count">%1$s (%2$d)</string>
     <string name="search_from_x_label">Search from \"%s\"</string>
     <string name="search_hint">Search your library…</string>
     <string name="search_in_folder_x">Search in folder: %s</string>
@@ -780,15 +879,16 @@
     <string name="search_last_added">Search latest music</string>
     <string name="search_list_x_label">Search list: %s</string>
     <string name="search_playlists">Search playlists</string>
+    <string name="search_title">Search</string>
     <string name="search_year_x_label">Search year: %s</string>
     <string name="searching">Searching…</string>
     <string name="select_all_title">Select all</string>
     <string name="select_backup_folder">Select backup folder</string>
+    <string name="select_backup_folder_required">Please select a backup folder to continue</string>
     <string name="select_content_to_backup">Select content to backup:</string>
     <string name="select_content_to_restore">Select content to restore:</string>
     <string name="select_playlists_title">Select playlists</string>
     <string name="select_songs_title">Select tracks</string>
-    <string name="select_storage_title">Select storage</string>
     <string name="set_artist_image">Set Artist image</string>
     <string name="share_backup">Share backup</string>
     <string name="show_album_artists">Only album artists</string>
@@ -799,6 +899,7 @@
     <string name="shuffle_mode">Shuffle mode</string>
     <string name="similar_artists">Similar artists</string>
     <string name="simple">Simple</string>
+    <string name="single_label">Single</string>
     <string name="size">File size</string>
     <string name="skipped">Skipped</string>
     <string name="skipped_to_first_vocal">Skipped to first vocal line</string>
@@ -818,7 +919,9 @@
     <string name="sort_order_year">Year</string>
     <string name="speech_not_supported">Your device doesn\'t support speech input</string>
     <string name="stack">Stack</string>
+    <string name="standard_genres_label">Standard genres</string>
     <string name="start_directory_set">Start directory set to %s</string>
+    <string name="sync_folder_playlist_title">Sync Folder as Playlist</string>
     <string name="there_are_no_importable_playlists">There are no importable playlists</string>
     <string name="this_month">This month</string>
     <string name="title">Title</string>
@@ -836,7 +939,7 @@
     <string name="uncaught_error_title">Oops! That wasn\'t supposed to happen!</string>
     <string name="undo_changes">Undo changes</string>
     <string name="unknown_artist">Unknown Artist</string>
-    <string name="unknown_year">Unknown Year</string>
+    <string name="unknown_genre">Unknown Genre</string>
     <string name="unofficial">Unofficial</string>
     <string name="unplayable_file">Couldn\'t play this track</string>
     <string name="up_next">Up Next</string>
@@ -844,13 +947,9 @@
     <string name="use_device_rotation">Use device rotation setting</string>
     <string name="various_artists">Various Artists</string>
     <string name="vertical_flip">Vertical Flip</string>
-    <string name="view_type_card">Card</string>
-    <string name="view_type_colored_card">Colored card</string>
-    <string name="view_type_normal">Normal</string>
-    <string name="waveform_seekbar_summary">Interactive waveform virtualization for precise track seeking</string>
-    <string name="waveform_seekbar_title">Waveform Seekbar</string>
     <string name="waveform_progress_summary">Real-time waveform progress animation in the miniplayer</string>
     <string name="waveform_progress_title">Waveform Progress Indicator</string>
+    <string name="waveform_seekbar_title">Waveform Seekbar</string>
     <string name="web_search">Web Search</string>
     <string name="weekly">Weekly</string>
     <string name="welcome_to_x">Welcome to %s</string>
@@ -860,10 +959,296 @@
     <string name="you_cannot_select_more_than_7_categories">You can\'t select more than 7 categories</string>
     <string name="you_have_to_select_at_least_two_categories">You have to select at least two categories including settings</string>
     <string name="zoom_out">Zoom Out</string>
-    <string name="hide_search_bar_title">Hide Search Bar</string>
-    <string name="hide_search_bar_summary">Hide the search bar from the settings screen</string>
-    <string name="mini_player_album_colors_title">Mini Player Album Colors</string>
-    <string name="mini_player_album_colors_summary">Use album art colors for the mini player background and controls</string>
-    <string name="lyrics_gesture_switch_title">Double Tap for Lyrics</string>
-    <string name="lyrics_gesture_switch_summary">Use double tap instead of long press to show or hide lyrics</string>
+
+    <!-- Per-Device EQ & Audio Profiles -->
+    <string name="auto_bit_perfect_device">Auto-enable bit-perfect for this device</string>
+    <string name="bind_profile_to_device">Bind to %s</string>
+    <string name="bound_to_profile_label">Auto-switches to %s</string>
+    <string name="connected_device_badge">Connected</string>
+    <string name="device_profile_title">Device Profile</string>
+    <string name="no_bound_profile_label">No specific EQ profile bound</string>
+    <string name="profile_bound_to_device">Bound %1$s to %2$s</string>
+    <string name="profile_unbound_from_device">Unbound profile from %s</string>
+    <string name="remember_device_volume">Remember volume for this device</string>
+    <string name="specific_devices_title">Specific Devices</string>
+    <string name="unbind_profile_from_device">Unbind from %s</string>
+
+    <!-- Google Cast -->
+    <string name="media_route_menu_title">Cast</string>
+
+    <!-- Sleep Timer & Quick Settings Polish -->
+    <string name="qs_tile_car_mode_label">AudioDeck Car Mode</string>
+    <string name="qs_tile_playback_label">AudioDeck Playback</string>
+    <string name="qs_tile_playing">Playing</string>
+    <string name="qs_tile_tap_to_play">Tap to play</string>
+    <string name="sleep_timer_extend_10_mins">+10 min</string>
+    <string name="sleep_timer_extend_1_song">+1 song</string>
+    <string name="sleep_timer_extend_5_mins">+5 min</string>
+    <string name="sleep_timer_extended">Sleep timer extended</string>
+    <string name="sleep_timer_mode_songs">Songs</string>
+    <string name="sleep_timer_mode_time">Time</string>
+    <string name="sleep_timer_one_song">1 song</string>
+    <string name="sleep_timer_one_song_remaining">1 song remaining</string>
+    <string name="sleep_timer_shake_to_extend">Shake to extend (+5 min / +1 song)</string>
+    <string name="sleep_timer_x_songs">%d songs</string>
+    <string name="sleep_timer_x_songs_remaining">%d songs remaining</string>
+
+    <!-- AppFunctions -->
+    <string name="appfunctions_display_description">Search your local music library, inspect listening stats, switch equalizer profiles, manage the sleep timer, and open AudioDeck screens.</string>
+
+    <!-- Multi-Artist Support -->
+    <string name="artist_separators_summary">Choose delimiters used to split multi-artist tags</string>
+    <string name="artist_separators_title">Artist separators</string>
+    <string name="artist_whitelist_hint">e.g. AC/DC\nTyler, The Creator</string>
+    <string name="artist_whitelist_summary">Artist names that should never be split (one per line)</string>
+    <string name="artist_whitelist_title">Artist split exceptions</string>
+    <string name="choose_artist_title">Choose artist</string>
+    <string name="separator_ampersand">Ampersand (&amp;)</string>
+    <string name="separator_and">and</string>
+    <string name="separator_comma">Comma (,)</string>
+    <string name="separator_feat">feat. / ft. / featuring</string>
+    <string name="separator_plus">Plus (+)</string>
+    <string name="separator_semicolon">Semicolon (;)</string>
+    <string name="separator_slash">Slash (/)</string>
+    <string name="separator_with">with</string>
+    <string name="separator_x">Collaboration (x)</string>
+    <string name="split_multi_artists_title">Split multi-artists</string>
+
+    <!-- Dashboard Desk Mode -->
+    <string name="dashboard_desk_lyrics">Show lyrics</string>
+    <string name="dashboard_desk_night_dim">Night dim mode</string>
+    <string name="dashboard_keep_awake">Keep screen awake</string>
+    <string name="dashboard_mode_car">Car</string>
+    <string name="dashboard_mode_desk">Desk</string>
+    <string name="dashboard_sleep_timer_ending">Stopping after track</string>
+    <string name="dashboard_up_next">Up next</string>
+
+    <!-- Backup Expansion -->
+    <string name="backup_content_equalizer">Equalizer &amp; Device Audio Profiles</string>
+
+    <!-- Auto-Launch Dashboard Triggers -->
+    <string name="auto_launch_car_bt_device_summary">Select which Bluetooth device triggers Car Mode</string>
+    <string name="auto_launch_car_bt_device_title">Car Mode Bluetooth Device</string>
+    <string name="auto_launch_car_mode_summary">Open Car Mode automatically when connecting to a Bluetooth device</string>
+    <string name="auto_launch_car_mode_title">Auto-Launch Car Mode</string>
+    <string name="auto_launch_desk_mode_summary">Open Desk Mode automatically when connected to power or a desk dock</string>
+    <string name="auto_launch_desk_mode_title">Auto-Launch Desk Mode</string>
+    <string name="dashboard_trigger_car_notification_text">Tap to open Car Mode</string>
+    <string name="dashboard_trigger_car_notification_title">Bluetooth connected</string>
+    <string name="dashboard_trigger_channel_name">Dashboard Triggers</string>
+    <string name="dashboard_trigger_desk_notification_text">Tap to open Desk Mode</string>
+    <string name="dashboard_trigger_desk_notification_title">Charger connected</string>
+
+    <!-- Master-Detail & Side Queue -->
+    <string name="compact_search_layout_summary">Use the single-pane phone search layout instead of split-pane on tablets and foldables</string>
+    <string name="compact_search_layout_title">Use Phone Layout for Search</string>
+    <string name="master_detail_select_album">Select an album from the left pane</string>
+    <string name="master_detail_select_artist">Select an artist from the left pane</string>
+    <string name="master_detail_select_folder">Select a folder from the left pane</string>
+    <string name="master_detail_select_genre">Select a genre from the left pane</string>
+    <string name="master_detail_select_item">Select an item from the left pane</string>
+    <string name="master_detail_select_playlist">Select a playlist from the left pane</string>
+    <string name="master_detail_select_search_result">Select an item from the left pane</string>
+    <string name="master_detail_select_setting">Select a category from the left pane</string>
+    <string name="master_detail_select_year">Select a release year from the left pane</string>
+    <string name="queue_position_title">Queue Position</string>
+    <string name="side_queue_on_bottom_title">Queue on Bottom</string>
+    <string name="side_queue_on_left_title">Queue on Left Side</string>
+    <string name="side_queue_on_right_title">Queue on Right</string>
+    <string name="side_queue_on_top_title">Queue on Top</string>
+
+    <!-- Color Picker -->
+    <string name="color_picker_apply">Apply</string>
+    <string name="color_picker_choose_color">Choose Color</string>
+    <string name="color_picker_custom_color">Custom Color</string>
+    <string name="color_picker_family_all">All</string>
+    <string name="color_picker_family_blue">Blue</string>
+    <string name="color_picker_family_cyan">Cyan</string>
+    <string name="color_picker_family_green">Green</string>
+    <string name="color_picker_family_neutral">Neutral</string>
+    <string name="color_picker_family_orange">Orange</string>
+    <string name="color_picker_family_pink">Pink</string>
+    <string name="color_picker_family_purple">Purple</string>
+    <string name="color_picker_family_red">Red</string>
+    <string name="color_picker_family_yellow">Yellow</string>
+    <string name="color_picker_no_results">No matching colors</string>
+    <string name="color_picker_search_hint">Search colors or hex…</string>
+    <string name="color_picker_tab_custom">Custom</string>
+    <string name="color_picker_tab_palette">Palette</string>
+
+    <!-- A-B Loop -->
+    <string name="ab_loop_active">Looping %1$s – %2$s</string>
+    <string name="ab_loop_cleared">A–B loop cleared</string>
+    <string name="ab_loop_point_a_set">Loop point A set at %s</string>
+    <string name="action_ab_loop_clear">A–B Loop: Clear</string>
+    <string name="action_ab_loop_set_a">A–B Loop: Set A</string>
+    <string name="action_ab_loop_set_b">A–B Loop: Set B</string>
+
+    <!-- ReplayGain Scanner -->
+    <string name="rg_scan_all_tagged">All tracks already have ReplayGain tags</string>
+    <string name="rg_scan_cancel">Cancel scan</string>
+    <string name="rg_scan_cancelled">ReplayGain scan cancelled</string>
+    <string name="rg_scan_complete">Tagged %1$d tracks (%2$d skipped)</string>
+    <string name="rg_scan_library">Scan untagged tracks</string>
+    <string name="rg_scan_permission_required">Write permission required to save ReplayGain tags</string>
+    <string name="rg_scan_preparing">Checking library tags…</string>
+    <string name="rg_scan_scanning">Scanning %1$d / %2$d: %3$s</string>
+
+    <!-- Lyrics Font Size Live Preview -->
+    <string name="lyrics_font_size_preview_header">Live Preview</string>
+    <string name="lyrics_font_size_reset">Reset</string>
+    <string name="lyrics_font_size_sample_active">Feel the rhythm come alive right here</string>
+    <string name="lyrics_font_size_sample_next">Let the chorus echo through the room</string>
+    <string name="lyrics_font_size_sample_past">Every melody carries a memory</string>
+    <string name="lyrics_font_size_sp_value">%d sp</string>
+    <string name="lyrics_font_size_synced_tab">Synced</string>
+    <string name="lyrics_font_size_title">Lyrics Font Size</string>
+    <string name="lyrics_font_size_unsynced_tab">Unsynced</string>
+
+    <!-- Smart Playlists -->
+    <string name="forgotten_favorites_label">Forgotten Favorites</string>
+    <string name="lossless_audio_label">Lossless &amp; Hi-Res</string>
+    <string name="most_skipped_label">Most Skipped</string>
+    <string name="never_played_label">Never Played</string>
+    <string name="smart_playlist_favorites_desc">Songs you\'ve marked as favorites</string>
+    <string name="smart_playlist_forgotten_favorites_desc">Highly played tracks you haven\'t heard recently</string>
+    <string name="smart_playlist_history_desc">Songs you played recently</string>
+    <string name="smart_playlist_lossless_desc">FLAC, WAV, ALAC, AIFF, and DSD tracks</string>
+    <string name="smart_playlist_most_skipped_desc">Tracks you skip most frequently</string>
+    <string name="smart_playlist_never_played_desc">Songs in your library you haven\'t played yet</string>
+    <string name="smart_playlist_not_recent_desc">Tracks you haven\'t played in a while</string>
+    <string name="smart_playlist_recent_desc">Recently added songs in your library</string>
+    <string name="smart_playlist_top_desc">Your most played songs overall</string>
+    <string name="smart_playlists_subtitle">Automatically curated from your listening history and audio files</string>
+    <string name="smart_playlists_title">Smart Playlists</string>
+
+    <!-- Batch Tag Editor -->
+    <string name="action_batch_tag_editor">Batch tag editor</string>
+    <string name="batch_tag_editor_apply_changes">Apply to %d songs</string>
+    <string name="batch_tag_editor_failed">Could not update tags</string>
+    <string name="batch_tag_editor_keep_mixed">Mixed values — tap checkbox to overwrite</string>
+    <string name="batch_tag_editor_no_changes">Enable at least one field to update</string>
+    <string name="batch_tag_editor_pick_artwork">Choose image</string>
+    <string name="batch_tag_editor_saving">Updating %1$d songs…</string>
+    <string name="batch_tag_editor_subtitle">%d songs selected • Only checked fields are updated</string>
+    <string name="batch_tag_editor_success">Updated %d songs</string>
+    <string name="batch_tag_editor_title">Batch Tag Editor</string>
+    <string name="batch_tag_editor_update_artwork">Replace cover art</string>
+
+    <!-- Dynamic App Shortcuts -->
+    <string name="app_shortcut_dashboard_long">Open Car / Desk Dashboard</string>
+    <string name="app_shortcut_dashboard_short">Dashboard</string>
+    <string name="app_shortcut_playlist_long">Play %s</string>
+    <string name="app_shortcut_resume_long">Resume playback</string>
+    <string name="app_shortcut_resume_short">Resume</string>
+
+    <!-- What's New Changelog -->
+    <string name="whats_new_category_fixed">Fixed</string>
+    <string name="whats_new_category_improved">Improved</string>
+    <string name="whats_new_category_new">New</string>
+    <string name="whats_new_description">See what\'s new and improved in AudioDeck %s</string>
+    <string name="whats_new_experimental_badge">Experimental</string>
+    <string name="whats_new_latest_badge">Latest</string>
+    <string name="whats_new_previous_versions">Previous versions</string>
+    <string name="whats_new_title">What\'s New</string>
+    <string name="whats_new_version_badge">Version %s</string>
+
+    <!-- Music Video (YouTube Data API v3 + IFrame Player) -->
+    <string name="action_music_video">Music video</string>
+    <string name="action_song_trivia">Song trivia</string>
+    <string name="app_notice_badge_critical">Important</string>
+    <string name="app_notice_badge_info">Update</string>
+    <string name="app_notice_badge_resolved">Resolved</string>
+    <string name="app_notice_badge_warning">Known Issue</string>
+    <string name="app_notice_dialog_title">App Update Notice</string>
+    <string name="app_notice_dialog_title_plural">App Update Notices</string>
+    <string name="app_notice_got_it_action">Got it</string>
+    <string name="app_notices_checking">Checking for notices…</string>
+    <string name="app_notices_failed">Could not check for app notices. Please try again later.</string>
+    <string name="app_notices_none">No active notices or known issues right now.</string>
+    <string name="app_notices_summary">Check for live issue updates and announcements</string>
+    <string name="app_notices_title">App Notices &amp; Status</string>
+    <string name="experience_mode_full_badge">All Features</string>
+    <string name="experience_mode_full_bullet_1">All player styles, artwork color schemes, and custom transitions</string>
+    <string name="experience_mode_full_bullet_2">Equalizer, sound settings, lyrics editor, Car &amp; Desk mode, and tag editor</string>
+    <string name="experience_mode_full_bullet_3">Scrobbling, song trivia, music videos, and experimental UI effects</string>
+    <string name="experience_mode_full_summary">Every customization option and power-user feature unlocked.</string>
+    <string name="experience_mode_full_title">Full Experience</string>
+    <string name="experience_mode_limited_badge">Essentials</string>
+    <string name="experience_mode_limited_bullet_1">Classic player with your App Theme colors</string>
+    <string name="experience_mode_limited_bullet_2">Core library browsing, playlists, queue, favorites, lyrics, and sleep timer</string>
+    <string name="experience_mode_limited_bullet_3">No extra clutter from equalizer, scrobbling, tag editor, or experimental tools</string>
+    <string name="experience_mode_limited_summary">A clean, straightforward music player with only the essentials.</string>
+    <string name="experience_mode_limited_title">Limited Experience</string>
+    <string name="experience_mode_title">Experience Mode</string>
+    <string name="music_video_cache_cleared">Music video cache cleared</string>
+    <string name="music_video_captions_loading">Loading captions…</string>
+    <string name="music_video_captions_off">Turn off captions</string>
+    <string name="music_video_captions_on">Turn on captions</string>
+    <string name="music_video_captions_unavailable">No captions available</string>
+    <string name="music_video_clear_cache">Clear video cache</string>
+    <string name="music_video_close_action">Show album art</string>
+    <string name="music_video_embed_error_summary">The uploader may restrict embedded playback (error %d).</string>
+    <string name="music_video_embed_error_title">Unable to play embedded video</string>
+    <string name="music_video_error_disabled_summary">Enable the YouTube Data API v3 in Google Cloud Console for this API key.</string>
+    <string name="music_video_error_disabled_title">YouTube Data API v3 not enabled</string>
+    <string name="music_video_error_generic_summary">Check your internet connection and try again.</string>
+    <string name="music_video_error_generic_title">Couldn\'t load music video</string>
+    <string name="music_video_error_invalid_key_summary">Check your YouTube Data API v3 key in settings and try again.</string>
+    <string name="music_video_error_invalid_key_title">Invalid YouTube API key</string>
+    <string name="music_video_error_no_results_summary">No embeddable music video was found for this track.</string>
+    <string name="music_video_error_no_results_title">No matching music videos found</string>
+    <string name="music_video_error_quota_summary">The daily search quota for this YouTube API key has been reached. You can open YouTube directly or use your own API key.</string>
+    <string name="music_video_error_quota_title">YouTube daily quota reached</string>
+    <string name="music_video_matches_header">Matching videos</string>
+    <string name="music_video_open_youtube">Open in YouTube</string>
+    <string name="music_video_open_youtube_search">Search on YouTube instead</string>
+    <string name="music_video_provider_innertube">InnerTube (Unofficial, no API key)</string>
+    <string name="music_video_provider_official">Official YouTube API (API key)</string>
+    <string name="music_video_provider_title">Music video source</string>
+    <string name="music_video_refresh_action">Refresh search</string>
+    <string name="music_video_searching">Searching YouTube for \"%s\"…</string>
+    <string name="music_video_setting_summary">Enable YouTube music videos in the player</string>
+    <string name="music_video_setting_title">Music videos</string>
+    <string name="music_video_switch_match">Switch video match</string>
+    <string name="music_video_try_next">Try next match</string>
+    <string name="music_video_use_innertube">Use InnerTube</string>
+    <string name="onboard_experience_description">Pick how you want AudioDeck to look and feel. You can always change this later in Settings → Advanced.</string>
+    <string name="onboard_experience_title">Choose Your Experience</string>
+    <string name="open_app">Open app</string>
+    <string name="player_mode_song">Song</string>
+    <string name="player_mode_video">Video</string>
+    <string name="retry_action">Retry</string>
+    <string name="save_action">Save</string>
+    <string name="show_trivia_button_title">Show trivia button</string>
+    <string name="song_trivia_setting_summary">Enable the song trivia feature and player button</string>
+    <string name="song_trivia_setting_title">Song trivia</string>
+    <string name="startup_tab_title">Startup Tab</string>
+    <string name="trivia_empty">No trivia found for this track yet.</string>
+    <string name="trivia_fact_counter">%1$d of %2$d</string>
+    <string name="trivia_loading">Finding trivia…</string>
+    <string name="trivia_next_fact">Another fact</string>
+    <string name="trivia_source_lastfm">Last.fm</string>
+    <string name="trivia_source_musicbrainz">MusicBrainz</string>
+    <string name="trivia_source_track">Track insight</string>
+    <string name="trivia_source_wikipedia">Wikipedia</string>
+    <string name="trivia_title">Song trivia</string>
+    <string name="ui_effect_ambient_glow">Ambient glow</string>
+    <string name="ui_effect_brushed_metal">Brushed metal</string>
+    <string name="ui_effect_frosted_glass">Frosted glass</string>
+    <string name="ui_effect_liquid_glass">Liquid glass</string>
+    <string name="ui_effect_none">None</string>
+    <string name="ui_effect_soft_depth">Soft depth</string>
+    <string name="ui_effect_title">UI effects</string>
+    <string name="youtube_api_key_cleared">Custom YouTube API key cleared</string>
+    <string name="youtube_api_key_get_key">Get API key</string>
+    <string name="youtube_api_key_label">YouTube Data API v3 key</string>
+    <string name="youtube_api_key_override_hint">AudioDeck has a built-in YouTube API key. You can optionally enter your own key below to use your own daily quota.</string>
+    <string name="youtube_api_key_saved">YouTube API key saved</string>
+    <string name="youtube_api_key_setup_summary">Enter a free YouTube Data API v3 key from Google Cloud Console to automatically find and play music videos inside AudioDeck.</string>
+    <string name="youtube_api_key_setup_title">Set up YouTube Music Videos</string>
+    <string name="youtube_api_key_summary_builtin">Using built-in YouTube API key (tap to customize or clear cache)</string>
+    <string name="youtube_api_key_summary_custom">Custom YouTube Data API v3 key configured</string>
+    <string name="youtube_api_key_summary_unset">Configure a YouTube Data API v3 key to watch music videos in-app</string>
+    <string name="youtube_api_key_title">YouTube API key</string>
 </resources>

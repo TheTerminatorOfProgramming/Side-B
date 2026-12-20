@@ -19,12 +19,30 @@ package com.ttop.audiodeck.core.model.audiodevice
 
 import android.content.Context
 import android.os.Build
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
 
 data class AudioDevice(
     val type: AudioDeviceType,
-    private val productName: String?,
+    val productName: String?,
+    val address: String? = null,
     val isPending: Boolean = false
 ) {
+
+    /**
+     * Stable identifier for a specific connected hardware output device (such as a particular
+     * Bluetooth headphone or USB DAC), or null when the output is generic/unknown.
+     */
+    val specificDeviceKey: String?
+        get() {
+            if (!type.isProduct) return null
+            val normalizedAddress = address
+                ?.trim()
+                ?.takeIf { it.isNotEmpty() && it != "00:00:00:00:00:00" }
+            val normalizedName = productName?.trim()?.takeIf { it.isNotEmpty() }
+            val identifier = normalizedAddress ?: normalizedName ?: return null
+            return "${type.name}:$identifier"
+        }
 
     fun getDeviceName(context: Context, renameDeviceOutput: Boolean = true): String {
         if (type.isProduct && !productName.isNullOrEmpty()) {
@@ -36,6 +54,15 @@ data class AudioDevice(
         return context.getString(type.nameRes)
     }
 
+    fun toKnownDevice(context: Context): KnownAudioDevice? {
+        val key = specificDeviceKey ?: return null
+        return KnownAudioDevice(
+            key = key,
+            name = getDeviceName(context, renameDeviceOutput = false),
+            type = type
+        )
+    }
+
     companion object {
         /**
          * Constant describing an unknown audio device.
@@ -43,3 +70,27 @@ data class AudioDevice(
         val Unknown = AudioDevice(AudioDeviceType.Unknown, null)
     }
 }
+
+@Serializable
+data class KnownAudioDevice(
+    @SerialName("key")
+    val key: String,
+    @SerialName("name")
+    val name: String,
+    @SerialName("type")
+    val type: AudioDeviceType
+)
+
+@Serializable
+data class DeviceAudioProfileSettings(
+    @SerialName("device_key")
+    val deviceKey: String,
+    @SerialName("device_name")
+    val deviceName: String,
+    @SerialName("device_type")
+    val deviceType: AudioDeviceType,
+    @SerialName("preferred_volume")
+    val preferredVolume: Float? = null,
+    @SerialName("bit_perfect_enabled")
+    val bitPerfectEnabled: Boolean? = null
+)

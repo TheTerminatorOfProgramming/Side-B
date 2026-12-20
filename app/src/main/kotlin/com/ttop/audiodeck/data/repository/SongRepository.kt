@@ -17,43 +17,46 @@
 
 package com.ttop.audiodeck.data.repository
 
-import android.annotation.SuppressLint
-import android.content.ClipDescription
 import android.content.ContentResolver
 import android.content.Context
-import android.database.Cursor
 import android.media.MediaMetadataRetriever
 import android.net.Uri
-import android.os.Environment
-import android.provider.MediaStore
-import android.provider.MediaStore.Audio.AudioColumns
 import android.provider.OpenableColumns
 import android.util.Log
 import androidx.media3.common.MediaItem
+import com.kyant.taglib.TagLib
 import com.ttop.audiodeck.core.sort.SongSortMode
-import com.ttop.audiodeck.data.local.MediaQueryDispatcher
-import com.ttop.audiodeck.data.local.room.InclExclDao
-import com.ttop.audiodeck.data.local.room.InclExclEntity
+import com.ttop.audiodeck.data.local.MetadataReader
+import com.ttop.audiodeck.data.local.library.AudioFormatSupport
+import com.ttop.audiodeck.data.local.library.CustomLibraryScanner
+import com.ttop.audiodeck.data.local.room.LibraryDao
+import com.ttop.audiodeck.data.mapper.toIndexedSongs
+import com.ttop.audiodeck.data.mapper.toSong
 import com.ttop.audiodeck.data.model.Album
 import com.ttop.audiodeck.data.model.Artist
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.data.model.UnindexedSong
-import com.ttop.audiodeck.extensions.files.getCanonicalPathSafe
-import com.ttop.audiodeck.extensions.utilities.getStringSafe
-import com.ttop.audiodeck.extensions.utilities.mapIfValid
-import com.ttop.audiodeck.extensions.utilities.takeOrDefault
 import com.ttop.audiodeck.playback.resolvedFromFile
-import com.ttop.audiodeck.util.FileUtil
-import okhttp3.internal.toLongOrDefault
-import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 interface SongRepository {
     fun song(songId: Long): Song
-    fun song(cursor: Cursor?): Song
     fun songs(): List<Song>
     fun songs(songIds: List<Long>): List<Song>
     fun songs(query: String): List<Song>
-    fun songs(cursor: Cursor?): List<Song>
+    fun songsByAlbumId(albumId: Long): List<Song>
+    fun songCountsByAlbumIds(albumIds: Collection<Long>): Map<Long, Int>
+    fun songsByArtistId(artistId: Long): List<Song>
+    fun songsByGenreId(genreId: Long): List<Song>
+    fun songsWithGenre(): List<Song>
+    fun songsWithoutGenre(): List<Song>
+    fun songsByYear(year: Int): List<Song>
+    fun songsWithYear(): List<Song>
+    fun songsAddedAfter(cutoffSeconds: Long): List<Song>
+    fun songsByFolderPath(folderPath: String): List<Song>
+    fun songsInFolderPrefix(prefix: String): List<Song>
+    fun songsByFilePaths(paths: List<String>): List<Song>
     suspend fun songsByUri(uri: Uri): List<Song>
     suspend fun songsByMediaItems(mediaItems: List<MediaItem>, ignoreLibrarySettings: Boolean): Pair<List<Song>, List<MediaItem>>
     suspend fun songByMediaItem(mediaItem: MediaItem?, ignoreLibrarySettings: Boolean): Song
@@ -63,107 +66,145 @@ interface SongRepository {
 
 class RealSongRepository(
     private val context: Context,
-    private val inclExclDao: InclExclDao
+    private val libraryDao: LibraryDao,
+    private val libraryScanner: CustomLibraryScanner
 ) : SongRepository {
 
     private val nonIndexedFiles = mutableMapOf<String, UnindexedSong>()
 
     override fun song(songId: Long): Song {
-        return resolveSongById(songId, false)
-    }
-
-    override fun song(cursor: Cursor?): Song {
-        return resolveSongFromCursor(cursor, false)
+        return resolveSongById(songId)
     }
 
     override fun songs(): List<Song> {
-        val songs = songs(makeSongCursor(null, null))
+        val songs = libraryDao.getAllSongs(MIN_DURATION_MS).toIndexedSongs()
         return with(SongSortMode.AllSongs) { songs.sorted() }
     }
 
     override fun songs(songIds: List<Long>): List<Song> {
-        val selection = "${AudioColumns._ID} IN (${songIds.joinToString(",") { "?" }})"
-        val selectionArgs = songIds.map { it.toString() }.toTypedArray()
-        return songs(makeSongCursor(selection, selectionArgs))
+        if (songIds.isEmpty()) return emptyList()
+        return buildList {
+            songIds.chunked(MAX_ITEMS_PER_CHUNK).forEach { chunk ->
+                addAll(libraryDao.getSongsByIds(chunk).toIndexedSongs())
+            }
+        }
     }
 
     override fun songs(query: String): List<Song> {
-        val (selection, arguments) = generateSearchPattern(query)
-        return songs(makeSongCursor(selection, arguments))
+        if (query.isBlank()) return songs()
+        val pattern = "%${CustomLibraryScanner.escapeSqlLikePattern(query)}%"
+        return libraryDao.searchSongs(pattern, MIN_DURATION_MS).toIndexedSongs()
     }
 
-    override fun songs(cursor: Cursor?): List<Song> {
-        return cursor.use {
-            it.mapIfValid { getSongFromCursorImpl(this) }
+    override fun songsByAlbumId(albumId: Long): List<Song> {
+        return libraryDao.getSongsByAlbumId(albumId, MIN_DURATION_MS).toIndexedSongs()
+    }
+
+    override fun songCountsByAlbumIds(albumIds: Collection<Long>): Map<Long, Int> {
+        if (albumIds.isEmpty()) return emptyMap()
+        val uniqueIds = albumIds.distinct()
+        val counts = HashMap<Long, Int>(uniqueIds.size)
+        uniqueIds.chunked(MAX_ITEMS_PER_CHUNK).forEach { chunk ->
+            libraryDao.getSongCountsByAlbumIds(chunk, MIN_DURATION_MS).forEach { entry ->
+                counts[entry.albumId] = entry.songCount
+            }
+        }
+        return counts
+    }
+
+    override fun songsByArtistId(artistId: Long): List<Song> {
+        return libraryDao.getSongsByArtistId(artistId, MIN_DURATION_MS).toIndexedSongs()
+    }
+
+    override fun songsByGenreId(genreId: Long): List<Song> {
+        return libraryDao.getSongsByGenreId(genreId, MIN_DURATION_MS).toIndexedSongs()
+    }
+
+    override fun songsWithGenre(): List<Song> {
+        return libraryDao.getSongsWithGenre(MIN_DURATION_MS).toIndexedSongs()
+    }
+
+    override fun songsWithoutGenre(): List<Song> {
+        return libraryDao.getSongsWithoutGenre(MIN_DURATION_MS).toIndexedSongs()
+    }
+
+    override fun songsByYear(year: Int): List<Song> {
+        return libraryDao.getSongsByYear(year, MIN_DURATION_MS).toIndexedSongs()
+    }
+
+    override fun songsWithYear(): List<Song> {
+        return libraryDao.getSongsWithYear(MIN_DURATION_MS).toIndexedSongs()
+    }
+
+    override fun songsAddedAfter(cutoffSeconds: Long): List<Song> {
+        return libraryDao.getSongsAddedAfter(cutoffSeconds, MIN_DURATION_MS).toIndexedSongs()
+    }
+
+    override fun songsByFolderPath(folderPath: String): List<Song> {
+        return libraryDao.getSongsByFolderPath(folderPath, MIN_DURATION_MS).toIndexedSongs()
+    }
+
+    override fun songsInFolderPrefix(prefix: String): List<Song> {
+        val normalized = prefix.trimEnd('/').lowercase()
+        val escaped = CustomLibraryScanner.escapeSqlLikePattern(normalized)
+        return libraryDao.getSongsInFolderPrefix("$escaped/%", MIN_DURATION_MS).toIndexedSongs()
+    }
+
+    override fun songsByFilePaths(paths: List<String>): List<Song> {
+        if (paths.isEmpty()) return emptyList()
+        return buildList {
+            paths.chunked(MAX_ITEMS_PER_CHUNK).forEach { chunk ->
+                addAll(libraryDao.getSongsByDataList(chunk).toIndexedSongs())
+            }
         }
     }
 
-    override suspend fun songsByUri(uri: Uri): List<Song> {
-        var songs: List<Song> = emptyList()
-        if (uri.scheme == ContentResolver.SCHEME_CONTENT) {
-            val authority = uri.authority ?: ""
-            when (authority) {
-                MediaStore.AUTHORITY -> {
-                    val songId = uri.lastPathSegment?.toLongOrNull()
-                    if (songId != null) {
-                        songs = listOf(resolveSongById(songId, resolvedFromFile = true))
-                    }
+    override suspend fun songsByUri(uri: Uri): List<Song> = withContext(Dispatchers.IO) {
+        try {
+            var songs: List<Song> = emptyList()
+            if (uri.scheme == ContentResolver.SCHEME_CONTENT) {
+                val indexed = libraryDao.getSongByContentUri(uri.toString())
+                if (indexed != null) {
+                    songs = listOf(indexed.toSong(resolvedFromFile = true))
                 }
-
-                else -> {
-                    try {
-                        val context = context.applicationContext
-                        val id = MediaStore.getMediaUri(context, uri)
-                            ?.lastPathSegment?.toLongOrNull()
-                        if (id != null) {
-                            songs = listOf(resolveSongById(id, resolvedFromFile = true))
-                        }
-                    } catch (e: Exception) {
-                        Log.e(TAG, "Failed to retrieve song info from Uri: $uri", e)
-                    }
+            } else if (uri.scheme == ContentResolver.SCHEME_FILE) {
+                val path = uri.path
+                if (path != null) {
+                    songs = listOf(songByFilePath(path, ignoreLibrarySettings = true))
                 }
             }
-        } else if (uri.scheme == ContentResolver.SCHEME_FILE) {
-            val path = uri.path
-            if (path != null) {
-                songs = listOf(songByFilePath(path, true))
+
+            if (songs.isEmpty() && uri.scheme == ContentResolver.SCHEME_CONTENT) {
+                songs = listOfNotNull(findSongFromExternalUri(uri))
             }
-        }
 
-        if (songs.isEmpty() && uri.scheme == ContentResolver.SCHEME_CONTENT) {
-            songs = listOfNotNull(findSongFromFileProviderUri(uri))
-        }
+            if (songs.isEmpty()) {
+                Log.e(TAG, "Couldn't resolve songs from Uri: $uri")
+            }
 
-        if (songs.isEmpty()) {
-            Log.e(TAG, "Couldn't resolve songs from Uri: $uri")
+            songs.filter { it != Song.emptySong }
+        } catch (t: Throwable) {
+            Log.e(TAG, "Failed to resolve songs from Uri: $uri", t)
+            emptyList()
         }
-
-        return songs.filter { it != Song.emptySong }
     }
 
     override suspend fun songsByMediaItems(
         mediaItems: List<MediaItem>,
         ignoreLibrarySettings: Boolean
-    ): Pair<List<Song>, List<MediaItem>> {
-        if (mediaItems.isEmpty()) return (emptyList<Song>() to mediaItems)
+    ): Pair<List<Song>, List<MediaItem>> = withContext(Dispatchers.IO) {
+        if (mediaItems.isEmpty()) return@withContext (emptyList<Song>() to mediaItems)
 
-        val whitelistedPaths = inclExclDao.whitelistPaths().map { it.path }
-
-        val ids = mediaItems.map { it.mediaId }
+        val numericIds = mediaItems.mapNotNull { it.mediaId.toLongOrNull() }
         val allSongs = buildList {
-            ids.chunked(900).forEach { chunk ->
-                val selection = "${AudioColumns._ID} IN (${chunk.joinToString(",") { "?" }})"
-                val selectionArgs = chunk.toTypedArray()
-                addAll(
-                    songs(
-                        makeSongCursor(
-                            selection = selection,
-                            selectionValues = selectionArgs,
-                            whitelistedPaths = whitelistedPaths,
-                            ignoreLibrarySettings = ignoreLibrarySettings
-                        )
-                    )
-                )
+            numericIds.chunked(MAX_ITEMS_PER_CHUNK).forEach { chunk ->
+                val entities = libraryDao.getSongsByIds(chunk)
+                val filtered = if (ignoreLibrarySettings) {
+                    entities
+                } else {
+                    entities.filter { it.duration >= MIN_DURATION_MS }
+                }
+                addAll(filtered.toIndexedSongs())
             }
         }
 
@@ -173,7 +214,6 @@ class RealSongRepository(
 
         for (item in mediaItems) {
             val song = songMap[item.mediaId]
-
             val resolvedFromFile = item.resolvedFromFile
             if (song != null && song != Song.emptySong) {
                 resultSongs.add(if (resolvedFromFile) song.copy(resolvedFromFile = true) else song)
@@ -187,123 +227,54 @@ class RealSongRepository(
             }
         }
 
-        return resultSongs to missing
+        resultSongs to missing
     }
 
-    override suspend fun songByMediaItem(mediaItem: MediaItem?, ignoreLibrarySettings: Boolean): Song {
+    override suspend fun songByMediaItem(
+        mediaItem: MediaItem?,
+        ignoreLibrarySettings: Boolean
+    ): Song = withContext(Dispatchers.IO) {
         if (mediaItem != null) {
-            // If we get `resolvedFromFile=true`, we're dealing with a song coming
-            // from an external app. This could be, for example, a file explorer;
-            // in that case, the user might be trying to play an audio file from the
-            // blacklisted folders. We must ensure that this information is retained
-            // in the resulting song, which will also let PlaybackService know that
-            // this song shouldn't be included in scrobbling, history, or play counts.
             val resolvedFromFile = mediaItem.resolvedFromFile
-            val song = resolveSongFromCursor(
-                cursor = makeSongCursor(
-                    selection = "${AudioColumns._ID}=?",
-                    selectionValues = arrayOf(mediaItem.mediaId),
-                    ignoreLibrarySettings = ignoreLibrarySettings
-                ),
-                resolvedFromFile = resolvedFromFile
-            )
-            if (song == Song.emptySong) {
-                val nonIndexedFile = nonIndexedFiles[mediaItem.mediaId]
-                if (nonIndexedFile != null) return nonIndexedFile
+            val id = mediaItem.mediaId.toLongOrNull()
+            if (id != null) {
+                val entity = libraryDao.getSongById(id)
+                if (entity != null && (ignoreLibrarySettings || entity.duration >= MIN_DURATION_MS)) {
+                    return@withContext entity.toSong(resolvedFromFile = resolvedFromFile)
+                }
             }
-            return song
+            val nonIndexedFile = nonIndexedFiles[mediaItem.mediaId]
+            if (nonIndexedFile != null) return@withContext nonIndexedFile
         }
-        return Song.emptySong
+        Song.emptySong
     }
 
     override fun songByFilePath(filePath: String, ignoreLibrarySettings: Boolean): Song {
-        return resolveSongFromCursor(
-            cursor = makeSongCursor(
-                selection = "${AudioColumns.DATA}=?",
-                selectionValues = arrayOf(filePath),
-                ignoreLibrarySettings = ignoreLibrarySettings
-            ),
-            resolvedFromFile = ignoreLibrarySettings
-        )
+        val entity = libraryDao.getSongByData(filePath)
+            ?: libraryDao.getSongByContentUri(filePath)
+            ?: return Song.emptySong
+        if (!ignoreLibrarySettings && entity.duration < MIN_DURATION_MS) {
+            return Song.emptySong
+        }
+        return entity.toSong(resolvedFromFile = ignoreLibrarySettings)
     }
 
-    override suspend fun initializeWhitelist() {
-        val includedPaths = listOf(
-            Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC)
-        )
-        for (path in includedPaths) {
-            inclExclDao.insertWhitelistPath(InclExclEntity(path.getCanonicalPathSafe(), InclExclDao.WHITELIST))
+    override suspend fun initializeWhitelist() = withContext(Dispatchers.IO) {
+        libraryScanner.ensureDefaultMusicFolder()
+        libraryScanner.warmUriCache()
+        if (libraryDao.getSongCount() == 0 && libraryScanner.hasAccessibleFolders()) {
+            libraryScanner.scanLibrary(forceFullRescan = false)
         }
     }
 
-    private fun resolveSongById(songId: Long, resolvedFromFile: Boolean): Song {
-        return resolveSongFromCursor(
-            cursor = makeSongCursor("${AudioColumns._ID}=?", arrayOf(songId.toString())),
-            resolvedFromFile = resolvedFromFile
-        )
+    private fun resolveSongById(songId: Long): Song {
+        if (songId <= 0L) return Song.emptySong
+        val entity = libraryDao.getSongById(songId) ?: return Song.emptySong
+        return entity.toSong(resolvedFromFile = false)
     }
 
-    private fun resolveSongFromCursor(cursor: Cursor?, resolvedFromFile: Boolean): Song {
-        return cursor.use {
-            it.takeOrDefault(Song.emptySong) { getSongFromCursorImpl(this, resolvedFromFile) }
-        }
-    }
-
-    fun makeSongCursor(
-        queryDispatcher: MediaQueryDispatcher,
-        ignoreLibrarySettings: Boolean = false,
-        whitelistedPaths: List<String>? = null
-    ): Cursor? {
-        queryDispatcher.addSelection("${AudioColumns.DURATION} >= ${120 * 1000}")
-
-        if (!ignoreLibrarySettings) {
-            val whitelisted = whitelistedPaths ?: inclExclDao.whitelistPaths().map { it.path }
-            val (selection, arguments) = generateLibraryFilterPattern(whitelisted, operator = "OR", mode = "LIKE")
-            if (whitelisted.isNotEmpty()) {
-                queryDispatcher.addSelectionWithArguments(selection, *arguments)
-            }
-        }
-
-        return try {
-            queryDispatcher.dispatch()
-        } catch (e: SecurityException) {
-            Log.e(TAG, "Couldn't load songs", e)
-            null
-        }
-    }
-
-    fun makeSongCursor(
-        selection: String?,
-        selectionValues: Array<String>?,
-        sortOrder: String? = null,
-        ignoreLibrarySettings: Boolean = false,
-        whitelistedPaths: List<String>? = null
-    ): Cursor? {
-        val queryDispatcher = MediaQueryDispatcher()
-            .setProjection(getBaseProjection())
-            .setSelection(BASE_SELECTION)
-            .setSelectionArguments(selectionValues)
-            .addSelection(selection)
-            .setSortOrder(sortOrder ?: MediaStore.Audio.Media.DEFAULT_SORT_ORDER)
-        return makeSongCursor(queryDispatcher, ignoreLibrarySettings, whitelistedPaths)
-    }
-
-    private fun generateLibraryFilterPattern(
-        paths: List<String>,
-        operator: String,
-        mode: String
-    ): Pair<String, Array<String>> {
-        val selection = (1..paths.size).joinToString(" $operator ", prefix = "(", postfix = ")") {
-            "${AudioColumns.DATA} $mode ?"
-        }
-
-        val selectionValues = paths.map { "$it%" }.toTypedArray()
-        return selection to selectionValues
-    }
-
-    private fun findSongFromFileProviderUri(uri: Uri): Song? {
+    private fun findSongFromExternalUri(uri: Uri): Song? {
         var song: Song? = null
-
         var fileName: String? = null
         var fileSize = 0L
 
@@ -311,44 +282,103 @@ class RealSongRepository(
             val columns = arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE)
             context.contentResolver.query(uri, columns, null, null, null)?.use { cursor ->
                 if (cursor.moveToFirst()) {
-                    fileName = cursor.getString(cursor.getColumnIndexOrThrow(OpenableColumns.DISPLAY_NAME))
-                    fileSize = cursor.getLong(cursor.getColumnIndexOrThrow(OpenableColumns.SIZE))
+                    val nameIdx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                    val sizeIdx = cursor.getColumnIndex(OpenableColumns.SIZE)
+                    if (nameIdx >= 0) fileName = cursor.getString(nameIdx)
+                    if (sizeIdx >= 0 && !cursor.isNull(sizeIdx)) fileSize = cursor.getLong(sizeIdx)
 
-                    val selection = "${AudioColumns.DISPLAY_NAME} = ? AND ${AudioColumns.SIZE} = ?"
-                    val selectionArgs = arrayOf(fileName, fileSize.toString())
-
-                    val cursor = makeSongCursor(selection, selectionArgs, ignoreLibrarySettings = true)
-                    if (cursor != null && cursor.count > 0) {
-                        song = resolveSongFromCursor(cursor, resolvedFromFile = true)
+                    val resolvedName = fileName
+                    if (!resolvedName.isNullOrEmpty() && fileSize > 0L) {
+                        val matched = libraryDao.getSongByFileNameAndSize(resolvedName, fileSize)
+                        if (matched != null) {
+                            song = matched.toSong(resolvedFromFile = true)
+                        }
                     }
                 }
             }
         } catch (e: Exception) {
-            Log.e(TAG, "Failed to retrieve file info from FileProvider (uri: $uri)", e)
+            Log.e(TAG, "Failed to retrieve file info from Uri: $uri", e)
         }
 
-        val uriPath = uri.path
-        if (song == null && fileName != null && fileSize > 0 && uriPath != null) {
+        val uriKey = uri.toString()
+        if (song == null) {
             val dataMimeType = context.contentResolver.getType(uri)
-            if (ClipDescription.compareMimeTypes(dataMimeType, "audio/*")) {
-                val retriever = MediaMetadataRetriever()
-                try {
-                    retriever.setDataSource(context, uri)
+            val fallbackName = fileName?.takeIf { it.isNotBlank() }
+                ?: uri.lastPathSegment?.substringAfterLast('/')
+                ?: "Audio"
+            val looksLikeAudio = dataMimeType == null ||
+                dataMimeType.equals("application/octet-stream", ignoreCase = true) ||
+                AudioFormatSupport.isAudioFile(fallbackName, dataMimeType)
 
-                    val title = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_TITLE)
-                        .orEmpty().ifEmpty { fileName }
-                    val artist = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ARTIST)
-                        .orEmpty().ifEmpty { Artist.UNKNOWN }
-                    val album = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ALBUM)
-                        .orEmpty().ifEmpty { Album.UNKNOWN_ALBUM_DISPLAY_NAME }
-                    val duration = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
-                        ?.toLongOrDefault(0) ?: 0L
+            if (looksLikeAudio) {
+                var title: String? = null
+                var artist: String? = null
+                var album: String? = null
+                var duration = 0L
+                var extractedAny = false
 
+                runCatching {
+                    context.contentResolver.openFileDescriptor(uri, "r")?.use { pfd ->
+                        val metadata = TagLib.getMetadata(pfd.dup().detachFd(), readPictures = false)
+                        val props = TagLib.getAudioProperties(pfd.dup().detachFd())
+                        val map = metadata?.propertyMap
+                        if (map != null) {
+                            extractedAny = true
+                            title = map[MetadataReader.TITLE]?.firstOrNull()?.trim()?.takeIf { it.isNotEmpty() }
+                            artist = map[MetadataReader.ARTIST]?.filter { it.isNotBlank() }
+                                ?.joinToString("; ")?.trim()?.takeIf { it.isNotEmpty() }
+                            album = map[MetadataReader.ALBUM]?.firstOrNull()?.trim()?.takeIf { it.isNotEmpty() }
+                        }
+                        if (props != null && props.length > 0) {
+                            extractedAny = true
+                            duration = props.length.toLong()
+                        }
+                    }
+                }
+
+                if (duration <= 0L || (title == null && artist == null && album == null)) {
+                    val retriever = MediaMetadataRetriever()
+                    try {
+                        retriever.setDataSource(context, uri)
+                        extractedAny = true
+                        if (title == null) {
+                            title = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_TITLE)
+                                ?.trim()?.takeIf { it.isNotEmpty() }
+                        }
+                        if (artist == null) {
+                            artist = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ARTIST)
+                                ?.trim()?.takeIf { it.isNotEmpty() }
+                        }
+                        if (album == null) {
+                            album = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ALBUM)
+                                ?.trim()?.takeIf { it.isNotEmpty() }
+                        }
+                        if (duration <= 0L) {
+                            duration = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
+                                ?.toLongOrNull() ?: 0L
+                        }
+                    } catch (e: Exception) {
+                        Log.w(TAG, "MediaMetadataRetriever failed for external uri: $uri", e)
+                    } finally {
+                        runCatching { retriever.release() }
+                    }
+                }
+
+                if (extractedAny || AudioFormatSupport.isAudioFile(fallbackName, dataMimeType)) {
+                    val resolvedTitle = title ?: fallbackName.substringBeforeLast('.').ifBlank { fallbackName }
+                    val resolvedArtist = artist ?: Artist.UNKNOWN
+                    val resolvedAlbum = album ?: Album.UNKNOWN_ALBUM_DISPLAY_NAME
                     val id = (nonIndexedFiles.size + 1).toLong()
-                    song = UnindexedSong(uri, id, uriPath, title, fileSize, duration, album, artist)
-                        .also { nonIndexedFiles[uriPath] = it }
-                } catch (e: Exception) {
-                    Log.e(TAG, "Failed to retrieve file metadata (uri: $uri)", e)
+                    song = UnindexedSong(
+                        uri,
+                        id,
+                        uriKey,
+                        resolvedTitle,
+                        fileSize,
+                        duration,
+                        resolvedAlbum,
+                        resolvedArtist
+                    ).also { nonIndexedFiles[uriKey] = it }
                 }
             }
         }
@@ -356,97 +386,8 @@ class RealSongRepository(
         return song
     }
 
-    private fun getSongFromCursorImpl(cursor: Cursor, resolvedFromFile: Boolean = false): Song {
-        val id = cursor.getLong(0)
-        val data = cursor.getString(cursor.getColumnIndexOrThrow(AudioColumns.DATA))
-        val title = cursor.getString(cursor.getColumnIndexOrThrow(AudioColumns.TITLE))
-        val trackNumber = cursor.getInt(cursor.getColumnIndexOrThrow(AudioColumns.TRACK))
-        val year = cursor.getInt(cursor.getColumnIndexOrThrow(AudioColumns.YEAR))
-        val size = cursor.getLong(cursor.getColumnIndexOrThrow(AudioColumns.SIZE))
-        var duration = cursor.getLong(cursor.getColumnIndexOrThrow(AudioColumns.DURATION))
-
-        // Fix for Issue #290: M4A files reporting 0 duration
-        // Use TagLib as fallback when MediaStore returns 0 duration
-        if (duration <= 0) {
-            try {
-                val uri = Uri.fromFile(File(data))
-                duration = FileUtil.getDurationFromTag(uri, context)
-                if (duration <= 0) {
-                    // If still 0, use a minimum value to prevent filtering
-                    duration = 1000 // 1 second minimum
-                }
-            } catch (e: Exception) {
-                Log.w(TAG, "Failed to get duration from tag for $data, using default", e)
-                duration = 1000 // 1 second minimum to prevent filtering
-            }
-        }
-        val dateAdded = cursor.getLong(cursor.getColumnIndexOrThrow(AudioColumns.DATE_ADDED))
-        val dateModified = cursor.getLong(cursor.getColumnIndexOrThrow(AudioColumns.DATE_MODIFIED))
-        val albumId = cursor.getLong(cursor.getColumnIndexOrThrow(AudioColumns.ALBUM_ID))
-        val albumName = cursor.getStringSafe(AudioColumns.ALBUM) ?: Album.UNKNOWN_ALBUM_DISPLAY_NAME
-        val artistId = cursor.getLong(cursor.getColumnIndexOrThrow(AudioColumns.ARTIST_ID))
-        val artistName = cursor.getStringSafe(AudioColumns.ARTIST) ?: ""
-        val albumArtistName = cursor.getStringSafe(AudioColumns.ALBUM_ARTIST)
-        val genreName = cursor.getStringSafe(AudioColumns.GENRE)
-        val volumeName = cursor.getStringSafe(AudioColumns.VOLUME_NAME)
-        return Song(
-            id = id,
-            data = data,
-            title = title,
-            trackNumber = trackNumber,
-            year = year,
-            size = size,
-            duration = duration,
-            dateAdded = dateAdded,
-            rawDateModified = dateModified,
-            albumId = albumId,
-            albumName = albumName,
-            artistId = artistId,
-            artistName = artistName,
-            albumArtistName = albumArtistName,
-            genreName = genreName,
-            volumeName = volumeName,
-            resolvedFromFile = resolvedFromFile
-        )
-    }
-
     companion object {
         private val TAG = RealSongRepository::class.java.simpleName
-
-        const val BASE_SELECTION = "${AudioColumns.TITLE} != '' AND ${AudioColumns.IS_MUSIC} = 1"
-        const val SEARCH_SELECTION = "(${AudioColumns.TITLE} LIKE ? OR ${AudioColumns.ARTIST} LIKE ? OR ${AudioColumns.ALBUM} LIKE ?)"
-
-        @SuppressLint("InlinedApi")
-        private val BASE_PROJECTION = arrayOf(
-            AudioColumns._ID, //0
-            AudioColumns.DATA, //1
-            AudioColumns.TITLE, //2
-            AudioColumns.TRACK, //3
-            AudioColumns.YEAR, //4
-            AudioColumns.SIZE, //5
-            AudioColumns.DURATION, //6
-            AudioColumns.DATE_ADDED, //7
-            AudioColumns.DATE_MODIFIED, //8
-            AudioColumns.ALBUM_ID, //9
-            AudioColumns.ALBUM, //10
-            AudioColumns.ARTIST_ID, //11
-            AudioColumns.ARTIST, //12
-            AudioColumns.ALBUM_ARTIST, //13
-        )
-
-        fun getAudioContentUri(): Uri = MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL)
-
-        fun getBaseProjection(idColumn: String = AudioColumns._ID): Array<String> {
-            var baseProjection = BASE_PROJECTION
-            baseProjection += AudioColumns.GENRE
-            baseProjection += AudioColumns.VOLUME_NAME
-            if (idColumn != AudioColumns._ID) {
-                return baseProjection.copyOf().apply { set(0, idColumn) }
-            }
-            return baseProjection
-        }
-
-        fun generateSearchPattern(term: String, selection: String = SEARCH_SELECTION) =
-            selection to Array(selection.count { it == '?' }) { "%$term%" }
+        const val MIN_DURATION_MS = 120 * 1000L
     }
 }

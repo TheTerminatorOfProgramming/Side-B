@@ -4,12 +4,31 @@ import com.ttop.audiodeck.data.model.Song
 
 class SongPlayCountHelper {
 
+    data class TransitionResult(
+        val previousSong: Song,
+        val shouldBumpPlayCount: Boolean
+    )
+
     private val stopWatch = StopWatch()
+    @Volatile
     var song = Song.emptySong
         private set
 
-    fun shouldBumpPlayCount(): Boolean {
-        return song.duration * 0.5 < stopWatch.elapsedTime
+    fun shouldBumpPlayCount(): Boolean = synchronized(this) {
+        song != Song.emptySong && song.duration > 0L && song.duration * 0.5 < stopWatch.elapsedTime
+    }
+
+    fun transitionTo(newSong: Song, isPlaying: Boolean): TransitionResult = synchronized(this) {
+        val previous = this.song
+        val shouldBump = previous != Song.emptySong &&
+            previous.duration > 0L &&
+            previous.duration * 0.5 < stopWatch.elapsedTime
+        stopWatch.reset()
+        if (isPlaying) {
+            stopWatch.start()
+        }
+        this.song = newSong
+        TransitionResult(previousSong = previous, shouldBumpPlayCount = shouldBump)
     }
 
     fun notifySongChanged(song: Song, isPlaying: Boolean) {

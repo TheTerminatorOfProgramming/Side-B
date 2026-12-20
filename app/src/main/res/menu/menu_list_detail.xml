@@ -9,21 +9,26 @@
     <item
         android:id="@+id/action_play_next"
         android:title="@string/action_queue_next"
+        android:icon="@drawable/ic_queue_play_next_24dp"
         app:showAsAction="never"/>
     <item
         android:title="@string/add_to_label"
+        android:icon="@drawable/ic_arrow_forward_24dp"
         app:showAsAction="never">
         <menu>
             <item
                 android:id="@+id/action_add_to_playing_queue"
-                android:title="@string/playing_queue_label"/>
+                android:title="@string/playing_queue_label"
+                android:icon="@drawable/ic_library_add_24dp"/>
             <item
                 android:id="@+id/action_add_to_playlist"
-                android:title="@string/playlist_label"/>
+                android:title="@string/playlist_label"
+                android:icon="@drawable/ic_playlist_add_24dp"/>
         </menu>
     </item>
     <item
         android:id="@+id/action_clear_history"
         android:title="@string/action_clear_history"
+        android:icon="@drawable/ic_clear_all_24dp"
         app:showAsAction="never"/>
 </menu>

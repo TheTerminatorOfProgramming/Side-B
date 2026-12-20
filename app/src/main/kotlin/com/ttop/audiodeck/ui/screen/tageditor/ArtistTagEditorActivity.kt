@@ -17,21 +17,26 @@
 
 package com.ttop.audiodeck.ui.screen.tageditor
 
-import android.graphics.drawable.Drawable
 import android.net.Uri
 import android.os.Bundle
-import android.view.LayoutInflater
-import android.view.ViewGroup
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
 import coil3.SingletonImageLoader
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
+import coil3.request.allowHardware
 import coil3.toBitmap
-import com.ttop.audiodeck.coil.DEFAULT_ARTIST_IMAGE
+import com.ttop.audiodeck.R
 import com.ttop.audiodeck.data.local.MetadataReader
-import com.ttop.audiodeck.databinding.TagEditorArtistFieldBinding
+import com.ttop.audiodeck.extensions.media.appendGenreTag
+import com.ttop.audiodeck.extensions.openUrl
 import com.ttop.audiodeck.extensions.webSearch
 import com.ttop.audiodeck.ui.component.base.AbsTagEditorActivity
-import com.ttop.audiodeck.ui.component.views.getPlaceholderDrawable
 import org.koin.androidx.viewmodel.ext.android.viewModel
 import org.koin.core.parameter.parametersOf
 
@@ -44,42 +49,60 @@ class ArtistTagEditorActivity : AbsTagEditorActivity() {
         parametersOf(getEditTarget())
     }
 
-    override val placeholderDrawable: Drawable by lazy {
-        getPlaceholderDrawable(DEFAULT_ARTIST_IMAGE)
-    }
-
-    private lateinit var artistBinding: TagEditorArtistFieldBinding
+    override val placeholderIconRes: Int = R.drawable.ic_artist_24dp
 
     private var albumArtistName: String? = null
     private var artistName: String? = null
 
+    private var albumArtist by mutableStateOf("")
+    private var genre by mutableStateOf("")
+    private var discTotal by mutableStateOf("")
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        binding.image.setImageDrawable(placeholderDrawable)
         viewModel.tagResult.observe(this) {
             artistName = it.artist
             albumArtistName = it.albumArtist
-            artistBinding.albumArtist.setText(it.albumArtist)
-            artistBinding.genre.setText(it.genre)
-            artistBinding.discTotal.setText(it.discTotal)
+            albumArtist = it.albumArtist.orEmpty()
+            genre = it.genre.orEmpty()
+            discTotal = it.discTotal.orEmpty()
         }
         viewModel.loadContent()
         loadCurrentArtistImage()
     }
 
-    override fun onWrapFieldViews(inflater: LayoutInflater, parent: ViewGroup) {
-        artistBinding = TagEditorArtistFieldBinding.inflate(inflater, parent, true).apply {
-            genreTextInputLayout.setEndIconOnClickListener {
-                selectDefaultGenre()
+    @Composable
+    override fun EditorFields(primaryColor: Color) {
+        TagEditorTextField(
+            value = albumArtist,
+            onValueChange = { albumArtist = it },
+            label = stringResource(R.string.artist),
+            primaryColor = primaryColor
+        )
+
+        TagEditorTwoColumnRow(
+            startContent = {
+                TagEditorGenreField(
+                    value = genre,
+                    onValueChange = { genre = it },
+                    primaryColor = primaryColor,
+                    onSelectGenreClick = { selectDefaultGenre() }
+                )
+            },
+            endContent = {
+                TagEditorTextField(
+                    value = discTotal,
+                    onValueChange = { discTotal = it },
+                    label = stringResource(R.string.disc_total),
+                    primaryColor = primaryColor,
+                    keyboardType = KeyboardType.Number
+                )
             }
-        }
+        )
     }
 
     override fun onDefaultGenreSelection(genre: String) {
-        val genreContent = artistBinding.genre.text?.toString()
-        if (!genreContent.isNullOrBlank()) {
-            artistBinding.genre.setText(String.format("%s;%s", genreContent, genre))
-        } else artistBinding.genre.setText(genre)
+        this.genre = appendGenreTag(this.genre, genre)
     }
 
     override fun selectImage() {
@@ -90,6 +113,15 @@ class ArtistTagEditorActivity : AbsTagEditorActivity() {
                 2 -> deleteImage()
             }
         }
+    }
+
+    override val hasDiscogsAction: Boolean = true
+
+    override fun onDiscogsAction() {
+        val query = albumArtist.ifBlank { artistName.orEmpty() }
+        val searchQuery = query.ifBlank { "artist" }
+        val url = "https://www.discogs.com/search/?q=${Uri.encode(searchQuery)}&type=artist"
+        openUrl(url, forceExternal = true)
     }
 
     override fun downloadOnlineImage() {}
@@ -114,6 +146,7 @@ class ArtistTagEditorActivity : AbsTagEditorActivity() {
                 .enqueue(
                     ImageRequest.Builder(this)
                         .data(artist)
+                        .allowHardware(false)
                         .memoryCachePolicy(CachePolicy.DISABLED)
                         .listener(
                             onError = { _, _ ->
@@ -136,13 +169,12 @@ class ArtistTagEditorActivity : AbsTagEditorActivity() {
 
     override val propertyMap: Map<String, String?>
         get() = buildMap {
-            val albumArtist = artistBinding.albumArtist.text?.toString()
             val isSingleSong = viewModel.uris.size == 1
-            if (albumArtist.isNullOrEmpty() && !artistName.equals(albumArtistName, true) && isSingleSong) {
+            if (albumArtist.isEmpty() && !artistName.equals(albumArtistName, true) && isSingleSong) {
                 put(MetadataReader.ARTIST, albumArtist)
             }
             put(MetadataReader.ALBUM_ARTIST, albumArtist)
-            put(MetadataReader.GENRE, artistBinding.genre.text?.toString())
-            put(MetadataReader.DISC_TOTAL, artistBinding.discTotal.text?.toString())
+            put(MetadataReader.GENRE, genre)
+            put(MetadataReader.DISC_TOTAL, discTotal)
         }
 }

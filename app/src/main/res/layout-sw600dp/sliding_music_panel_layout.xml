@@ -1,59 +1,94 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/mainContent"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="match_parent">
+        android:layout_height="match_parent"
+        android:background="?attr/colorSurface"
+        android:baselineAligned="false"
+        android:orientation="horizontal">
 
-        <com.ttop.audiodeck.ui.component.views.TintedNavigationRailView
-            android:id="@+id/navigationView"
-            style="?navigationRailStyle"
+        <androidx.compose.ui.platform.ComposeView
+            android:id="@+id/navigation_compose_view"
             android:layout_width="wrap_content"
-            android:layout_height="match_parent"
-            app:itemHorizontalTranslationEnabled="false"
-            app:menu="@menu/menu_bottom_navigation"
-            app:expandedMaxWidth="160dp"
-            app:menuGravity="center"
-            tools:viewBindingType="com.google.android.material.navigation.NavigationBarView" />
+            android:layout_height="match_parent" />
 
         <androidx.fragment.app.FragmentContainerView
             android:id="@+id/fragment_container"
             android:name="androidx.navigation.fragment.NavHostFragment"
-            android:layout_width="match_parent"
+            android:layout_width="0dp"
             android:layout_height="match_parent"
+            android:layout_weight="1"
             android:background="?attr/colorSurface"
-            app:defaultNavHost="true"
-            tools:layout="@layout/fragment_main_recycler" />
+            app:defaultNavHost="true" />
     </LinearLayout>
 
-    <FrameLayout
+    <com.ttop.audiodeck.ui.component.views.ExpandablePlayerLayout
         android:id="@+id/sheet_view"
-        style="@style/BottomSheetStyle"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        app:behavior_hideable="false"
-        app:behavior_peekHeight="@dimen/mini_player_height"
-        app:enableEdgeToEdge="true"
-        app:gestureInsetBottomIgnored="true"
-        app:layout_behavior="com.google.android.material.bottomsheet.BottomSheetBehavior">
+        android:layout_height="match_parent">
 
-        <androidx.fragment.app.FragmentContainerView
-            android:id="@+id/player_container"
+        <FrameLayout
+            android:id="@+id/player_morph_container"
             android:layout_width="match_parent"
-            android:layout_height="match_parent" />
+            android:layout_height="match_parent">
 
-        <androidx.fragment.app.FragmentContainerView
-            android:id="@+id/mini_player_container"
-            android:name="com.ttop.audiodeck.ui.screen.other.MiniPlayerFragment"
-            android:layout_width="match_parent"
-            android:layout_height="@dimen/mini_player_height"
-            tools:layout="@layout/fragment_mini_player" />
+            <androidx.constraintlayout.widget.ConstraintLayout
+                android:id="@+id/player_and_queue_container"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent">
 
-    </FrameLayout>
+                <androidx.constraintlayout.widget.Guideline
+                    android:id="@+id/side_queue_guideline"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    app:layout_constraintGuide_percent="1.0" />
 
-</androidx.coordinatorlayout.widget.CoordinatorLayout>
+                <androidx.constraintlayout.widget.Guideline
+                    android:id="@+id/side_queue_horizontal_guideline"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    app:layout_constraintGuide_percent="1.0" />
+
+                <androidx.fragment.app.FragmentContainerView
+                    android:id="@+id/player_container"
+                    android:layout_width="0dp"
+                    android:layout_height="0dp"
+                    app:layout_constraintBottom_toBottomOf="parent"
+                    app:layout_constraintEnd_toStartOf="@id/side_queue_guideline"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintTop_toTopOf="parent" />
+
+                <androidx.compose.ui.platform.ComposeView
+                    android:id="@+id/side_queue_container"
+                    android:layout_width="0dp"
+                    android:layout_height="0dp"
+                    android:clickable="true"
+                    android:visibility="gone"
+                    app:layout_constraintBottom_toBottomOf="parent"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintHorizontal_bias="1.0"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintTop_toTopOf="parent"
+                    app:layout_constraintWidth_default="percent"
+                    app:layout_constraintWidth_percent="0.42" />
+
+            </androidx.constraintlayout.widget.ConstraintLayout>
+
+            <androidx.fragment.app.FragmentContainerView
+                android:id="@+id/mini_player_container"
+                android:name="com.ttop.audiodeck.ui.screen.other.MiniPlayerFragment"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/floating_mini_player_height" />
+
+        </FrameLayout>
+
+    </com.ttop.audiodeck.ui.component.views.ExpandablePlayerLayout>
+
+</FrameLayout>

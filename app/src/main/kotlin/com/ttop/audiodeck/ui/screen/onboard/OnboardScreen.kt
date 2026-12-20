@@ -15,12 +15,12 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-@file:OptIn(ExperimentalPermissionsApi::class)
-
 package com.ttop.audiodeck.ui.screen.onboard
 
 import android.content.Intent
+import android.content.pm.PackageManager
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
@@ -57,18 +57,15 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonColors
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.LocalContentColor
@@ -86,6 +83,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -99,22 +97,30 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
 import androidx.core.content.edit
-
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.preference.PreferenceManager
-import com.google.accompanist.permissions.ExperimentalPermissionsApi
-import com.google.accompanist.permissions.rememberMultiplePermissionsState
+import com.ttop.audiodeck.BuildConfig
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.core.model.theme.AppExperienceMode
+import com.ttop.audiodeck.data.local.library.CustomLibraryScanner
 import com.ttop.audiodeck.extensions.MIME_TYPE_APPLICATION
-import com.ttop.audiodeck.extensions.getImagesPermission
 import com.ttop.audiodeck.extensions.getNearbyDevicesPermissions
 import com.ttop.audiodeck.extensions.getNotificationsPermission
+import com.ttop.audiodeck.extensions.getRequiredOnboardPermissions
 import com.ttop.audiodeck.extensions.getStoragePermissions
 import com.ttop.audiodeck.extensions.isDeviceFoldable
 import com.ttop.audiodeck.extensions.isLandscape
@@ -124,22 +130,74 @@ import com.ttop.audiodeck.extensions.openAppDetailsSettings
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.extensions.showToast
+import androidx.fragment.app.FragmentActivity
 import com.ttop.audiodeck.ui.component.compose.ButtonGroup
 import com.ttop.audiodeck.ui.component.compose.ObserveAsEvent
+import com.ttop.audiodeck.ui.component.preferences.dialog.DiscogsTokenDialogFragment
+import com.ttop.audiodeck.ui.screen.whatsnew.WhatsNewChangelog
+import com.ttop.audiodeck.ui.screen.whatsnew.whatsNewChangelogItems
+import com.ttop.audiodeck.util.BOTTOM_BUTTONS_ON_TOP
+import com.ttop.audiodeck.util.DISCOGS_API_ENABLED
+import com.ttop.audiodeck.util.DISCOGS_API_KEY
+import com.ttop.audiodeck.util.EXPERIENCE_MODE
 import com.ttop.audiodeck.util.GENERAL_THEME
 import com.ttop.audiodeck.util.GeneralTheme
+import com.ttop.audiodeck.util.HIDE_NAV_LABELS
 import com.ttop.audiodeck.util.IGNORE_ARTICLES_WHEN_SORTING
+import com.ttop.audiodeck.util.LIBRARY_CATEGORIES
 import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.util.USE_CUSTOM_FONT
+import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
+import org.koin.compose.koinInject
 
 private const val PLACEHOLDER = "%s"
 
 enum class OnboardStep {
     WELCOME,
+    WHATS_NEW,
     PERMISSIONS,
+    EXPERIENCE,
     CONTROLS,
     CONFIGURATION
+}
+
+internal fun resolveOnboardSteps(
+    isPermissionRequest: Boolean,
+    isRerun: Boolean,
+    hasAllRequiredPermissions: Boolean
+): List<OnboardStep> {
+    if (isPermissionRequest) {
+        return listOf(OnboardStep.PERMISSIONS)
+    }
+    if (!isRerun) {
+        return OnboardStep.entries
+    }
+    return buildList {
+        add(OnboardStep.WELCOME)
+        add(OnboardStep.WHATS_NEW)
+        if (!hasAllRequiredPermissions) {
+            add(OnboardStep.PERMISSIONS)
+        }
+        add(OnboardStep.EXPERIENCE)
+        add(OnboardStep.CONTROLS)
+    }
+}
+
+internal fun nextOnboardStep(
+    availableSteps: List<OnboardStep>,
+    currentStep: OnboardStep
+): OnboardStep? {
+    val index = availableSteps.indexOf(currentStep)
+    return if (index in 0 until availableSteps.lastIndex) availableSteps[index + 1] else null
+}
+
+internal fun previousOnboardStep(
+    availableSteps: List<OnboardStep>,
+    currentStep: OnboardStep
+): OnboardStep? {
+    val index = availableSteps.indexOf(currentStep)
+    return if (index > 0) availableSteps[index - 1] else null
 }
 
 @Composable
@@ -148,28 +206,36 @@ fun OnboardScreen(
     onBackToExit: () -> Unit,
     onRestartRequired: () -> Unit,
     modifier: Modifier = Modifier,
+    isFirstLaunch: Boolean = true,
     availableSteps: List<OnboardStep> = OnboardStep.entries
 ) {
     check(availableSteps.isNotEmpty()) { "OnboardScreen needs at least one step" }
     var currentStep by rememberSaveable { mutableStateOf(availableSteps.first()) }
+    val activeStep = if (currentStep in availableSteps) currentStep else availableSteps.first()
+    val canGoBack = previousOnboardStep(availableSteps, activeStep) != null
 
     val hapticFeedback = LocalHapticFeedback.current
 
-    fun goToStep(step: OnboardStep, onStepNotAvailable: () -> Unit = onFinish) {
-        if (step in availableSteps) {
-            currentStep = step
+    fun goNext() {
+        val next = nextOnboardStep(availableSteps, activeStep)
+        if (next != null) {
+            currentStep = next
         } else {
-            onStepNotAvailable()
+            onFinish()
+        }
+    }
+
+    fun goBack() {
+        val prev = previousOnboardStep(availableSteps, activeStep)
+        if (prev != null) {
+            currentStep = prev
+        } else {
+            onBackToExit()
         }
     }
 
     BackHandler {
-        when (currentStep) {
-            OnboardStep.CONFIGURATION -> goToStep(OnboardStep.CONTROLS, onBackToExit)
-            OnboardStep.CONTROLS -> goToStep(OnboardStep.PERMISSIONS, onBackToExit)
-            OnboardStep.PERMISSIONS -> goToStep(OnboardStep.WELCOME, onBackToExit)
-            OnboardStep.WELCOME -> onBackToExit()
-        }
+        goBack()
     }
 
     Surface(
@@ -179,7 +245,7 @@ fun OnboardScreen(
         Box(modifier = Modifier.fillMaxSize()) {
 
             AnimatedContent(
-                targetState = currentStep,
+                targetState = activeStep,
                 transitionSpec = {
                     if (targetState.ordinal > initialState.ordinal) {
                         (slideInHorizontally { width -> width } + fadeIn(tween(400)))
@@ -207,52 +273,105 @@ fun OnboardScreen(
                                 hapticFeedback.performHapticFeedback(
                                     HapticFeedbackType.LongPress
                                 )
-                                goToStep(OnboardStep.PERMISSIONS)
+                                goNext()
                             }
+                        )
+                    }
+
+                    OnboardStep.WHATS_NEW -> {
+                        WhatsNewStepContent(
+                            canGoBack = canGoBack,
+                            onNextClick = {
+                                hapticFeedback.performHapticFeedback(
+                                    HapticFeedbackType.LongPress
+                                )
+                                goNext()
+                            },
+                            onBackClick = { goBack() }
                         )
                     }
 
                     OnboardStep.PERMISSIONS -> {
                         PermissionsStepContent(
-                            canGoBack = availableSteps.any { it < OnboardStep.PERMISSIONS },
+                            canGoBack = canGoBack,
                             onNextClick = {
                                 hapticFeedback.performHapticFeedback(
                                     HapticFeedbackType.LongPress
                                 )
-                                goToStep(OnboardStep.CONTROLS)
+                                goNext()
                             },
-                            onBackClick = { goToStep(OnboardStep.WELCOME, onBackToExit) }
+                            onBackClick = { goBack() }
+                        )
+                    }
+
+                    OnboardStep.EXPERIENCE -> {
+                        ExperienceStepContent(
+                            canGoBack = canGoBack,
+                            onNextClick = {
+                                hapticFeedback.performHapticFeedback(
+                                    HapticFeedbackType.LongPress
+                                )
+                                goNext()
+                            },
+                            onBackClick = { goBack() }
                         )
                     }
 
                     OnboardStep.CONTROLS -> {
                         ControlsStepContent(
-                            canGoBack = availableSteps.any { it < OnboardStep.CONTROLS },
+                            canGoBack = canGoBack,
                             onNextClick = {
                                 hapticFeedback.performHapticFeedback(
                                     HapticFeedbackType.LongPress
                                 )
-                                goToStep(OnboardStep.CONFIGURATION)
+                                goNext()
                             },
-                            onBackClick = { goToStep(OnboardStep.PERMISSIONS, onBackToExit) }
+                            onBackClick = { goBack() }
                         )
                     }
 
                     OnboardStep.CONFIGURATION -> {
                         ConfigurationStepContent(
-                            onFinish = onFinish,
+                            canGoBack = canGoBack,
+                            onFinish = { goNext() },
                             onBackClick = {
                                 hapticFeedback.performHapticFeedback(
                                     HapticFeedbackType.LongPress
                                 )
-                                goToStep(OnboardStep.CONTROLS, onBackToExit)
+                                goBack()
                             },
-                            onRestartRequired = onRestartRequired
+                            onRestartRequired = onRestartRequired,
+                            isFirstLaunch = isFirstLaunch
                         )
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun WhatsNewStepContent(
+    canGoBack: Boolean,
+    onNextClick: () -> Unit,
+    onBackClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var showPreviousVersions by rememberSaveable { mutableStateOf(false) }
+
+    OnboardSurface(
+        onBackClick = onBackClick,
+        onContinueClick = onNextClick,
+        canGoBack = canGoBack,
+        title = stringResource(R.string.whats_new_title),
+        description = stringResource(R.string.whats_new_description, BuildConfig.VERSION_NAME),
+        modifier = modifier
+    ) {
+        whatsNewChangelogItems(
+            releases = WhatsNewChangelog.releases,
+            showPreviousVersions = showPreviousVersions,
+            onTogglePreviousVersions = { showPreviousVersions = !showPreviousVersions }
+        )
     }
 }
 
@@ -273,9 +392,10 @@ private fun WelcomeStepContent(
     val isLandscape = LocalConfiguration.current.isLandscape
 
     val startButton: @Composable () -> Unit = {
-        ContinueButton(
+        OnboardNavButton(
             onClick = onNextClick,
-            text = stringResource(R.string.get_started),
+            iconRes = R.drawable.ic_arrow_forward_24dp,
+            contentDescription = stringResource(R.string.get_started),
             modifier = Modifier.graphicsLayer {
                 alpha = (progress() * 2f - 0.8f).coerceIn(0f, 1f)
                 val offset = (1f - progress()) * 60f
@@ -307,7 +427,12 @@ private fun WelcomeStepContent(
             verticalArrangement = Arrangement.SpaceBetween
         ) {
             WelcomeAppContent(progress = progress, modifier = Modifier.weight(1f))
-            startButton()
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End
+            ) {
+                startButton()
+            }
         }
     }
 }
@@ -423,12 +548,30 @@ private fun PermissionsStepContent(
 ) {
     val hapticFeedback = LocalHapticFeedback.current
     val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
+    val libraryScanner: CustomLibraryScanner = koinInject()
+    val selectedFolders by libraryScanner.getFoldersFlow().collectAsStateWithLifecycle(initialValue = emptyList())
+    val scanState by libraryScanner.scanState.collectAsStateWithLifecycle()
+
+    val folderPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocumentTree()
+    ) { treeUri ->
+        if (treeUri != null) {
+            coroutineScope.launch {
+                libraryScanner.addFolder(treeUri)
+            }
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        libraryScanner.ensureDefaultMusicFolder()
+    }
 
     val storageItem = permissionItem(
-        permissions = remember { getStoragePermissions().toList() },
+        permissions = getStoragePermissions().toList(),
         title = R.string.permission_external_storage_title,
         description = R.string.permission_external_storage_description,
-        icon = R.drawable.ic_sd_card_24dp
+        icon = R.drawable.ic_library_music_24dp
     )
 
     val bluetoothItem = permissionItem(
@@ -448,21 +591,39 @@ private fun PermissionsStepContent(
     val permissionItems = listOfNotNull(
         storageItem,
         bluetoothItem,
-        notificationItem,
-        permissionItem(
-            permissions = getImagesPermission().toList(),
-            title = R.string.permission_read_images_title,
-            description = R.string.permission_read_images_summary,
-            icon = R.drawable.ic_image_24dp
-        )
+        notificationItem
     )
 
+    val totalCardCount = 1 + permissionItems.size
+    val hasDirectFileFolder = selectedFolders.any { CustomLibraryScanner.isDirectFileFolderUri(it.treeUri) }
+    val hasSafFolder = selectedFolders.any { !CustomLibraryScanner.isDirectFileFolderUri(it.treeUri) }
+    val hasMusicFolders = selectedFolders.isNotEmpty()
+    val hasAccessibleMusicFolder = (hasDirectFileFolder && storageItem?.isGranted == true) || hasSafFolder
+
+    LaunchedEffect(storageItem?.isGranted, hasDirectFileFolder) {
+        if (storageItem?.isGranted == true &&
+            hasDirectFileFolder &&
+            !scanState.isScanning &&
+            scanState.lastScanCompletedAt == 0L
+        ) {
+            libraryScanner.scanLibrary(forceFullRescan = false)
+        }
+    }
+
+    val musicFoldersSummary = when {
+        scanState.isScanning && scanState.totalDiscovered > 0 -> {
+            stringResource(
+                R.string.scanning_library_progress,
+                scanState.scannedCount,
+                scanState.totalDiscovered
+            )
+        }
+        hasMusicFolders -> selectedFolders.joinToString(", ") { it.displayName }
+        else -> stringResource(R.string.permission_music_folders_description)
+    }
+
     val nonOptionalPermissions = remember {
-        listOf(
-            getStoragePermissions(),
-            getNearbyDevicesPermissions(),
-            getNotificationsPermission()
-        ).flatten().distinct()
+        getRequiredOnboardPermissions()
     }
     val nonOptionalPermissionsState = rememberMultiplePermissionsState(nonOptionalPermissions)
 
@@ -470,7 +631,9 @@ private fun PermissionsStepContent(
         onBackClick = onBackClick,
         onContinueClick = onNextClick,
         canGoBack = canGoBack,
-        canGoForward = storageItem?.isGranted == true && bluetoothItem?.isGranted == true && notificationItem?.isGranted == true,
+        canGoForward = hasAccessibleMusicFolder &&
+            bluetoothItem?.isGranted == true &&
+            notificationItem?.isGranted == true,
         title = stringResource(R.string.permissions_needed),
         description = stringResource(R.string.permissions_subtitle),
         modifier = modifier
@@ -512,7 +675,7 @@ private fun PermissionsStepContent(
             OnboardPreference(
                 title = stringResource(item.title),
                 summary = stringResource(item.description),
-                shapes = ListItemDefaults.segmentedShapes(index, permissionItems.size),
+                shapes = ListItemDefaults.segmentedShapes(index, totalCardCount),
                 onClick = if (item.isGranted) null else onAction,
                 leadingIcon = painterResource(item.icon),
                 leadingIconTint = MaterialTheme.colorScheme.surface,
@@ -540,6 +703,41 @@ private fun PermissionsStepContent(
                                 style = MaterialTheme.typography.labelLarge
                             )
                         }
+                    }
+                }
+            )
+        }
+
+        item(key = "saf_music_folders") {
+            val onPickFolder = {
+                hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
+                folderPickerLauncher.launch(null)
+            }
+            OnboardPreference(
+                title = stringResource(R.string.permission_music_folders_title),
+                summary = musicFoldersSummary,
+                shapes = ListItemDefaults.segmentedShapes(permissionItems.size, totalCardCount),
+                onClick = onPickFolder,
+                leadingIcon = painterResource(R.drawable.ic_folder_24dp),
+                leadingIconTint = MaterialTheme.colorScheme.surface,
+                trailingContent = {
+                    Button(
+                        onClick = onPickFolder,
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                        colors = ButtonColors(
+                            containerColor = MaterialTheme.colorScheme.surface,
+                            contentColor = MaterialTheme.colorScheme.primary,
+                            disabledContainerColor = MaterialTheme.colorScheme.surface.copy(0.5f),
+                            disabledContentColor = MaterialTheme.colorScheme.primary.copy(0.5f)
+                        ),
+                        shape = RoundedCornerShape(18.dp)
+                    ) {
+                        Text(
+                            text = stringResource(
+                                if (hasMusicFolders) R.string.add_folder_action else R.string.choose_folder_action
+                            ),
+                            style = MaterialTheme.typography.labelLarge
+                        )
                     }
                 }
             )
@@ -572,6 +770,221 @@ private fun GrantedBadge() {
     }
 }
 
+private data class GuideItem(
+    @param:StringRes val titleRes: Int,
+    @param:StringRes val descRes: Int,
+    @param:DrawableRes val iconRes: Int,
+)
+
+private data class GuideSection(
+    @param:StringRes val headerRes: Int,
+    val items: List<GuideItem>,
+)
+
+@Composable
+private fun ExperienceStepContent(
+    canGoBack: Boolean,
+    onNextClick: () -> Unit,
+    onBackClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    val hapticFeedback = LocalHapticFeedback.current
+    val preferences = remember { PreferenceManager.getDefaultSharedPreferences(context) }
+    val selectedModeRaw by preferences.observeKeyAsState(
+        EXPERIENCE_MODE,
+        AppExperienceMode.Full.prefValue
+    )
+    val selectedMode = remember(selectedModeRaw) {
+        AppExperienceMode.fromPrefValue(selectedModeRaw)
+    }
+
+    val selectMode: (AppExperienceMode) -> Unit = { mode ->
+        if (selectedMode != mode) {
+            hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
+            preferences.edit { putString(EXPERIENCE_MODE, mode.prefValue) }
+        }
+    }
+
+    OnboardSurface(
+        onBackClick = onBackClick,
+        onContinueClick = onNextClick,
+        canGoBack = canGoBack,
+        title = stringResource(R.string.onboard_experience_title),
+        description = stringResource(R.string.onboard_experience_description),
+        modifier = modifier
+    ) {
+        item(key = "experience_limited") {
+            ExperienceOptionCard(
+                title = stringResource(R.string.experience_mode_limited_title),
+                badge = stringResource(R.string.experience_mode_limited_badge),
+                summary = stringResource(R.string.experience_mode_limited_summary),
+                bullets = listOf(
+                    stringResource(R.string.experience_mode_limited_bullet_1),
+                    stringResource(R.string.experience_mode_limited_bullet_2),
+                    stringResource(R.string.experience_mode_limited_bullet_3)
+                ),
+                iconRes = R.drawable.ic_music_note_24dp,
+                isSelected = selectedMode == AppExperienceMode.Limited,
+                onClick = { selectMode(AppExperienceMode.Limited) }
+            )
+        }
+
+        item(key = "experience_spacer") {
+            Spacer(modifier = Modifier.height(12.dp))
+        }
+
+        item(key = "experience_full") {
+            ExperienceOptionCard(
+                title = stringResource(R.string.experience_mode_full_title),
+                badge = stringResource(R.string.experience_mode_full_badge),
+                summary = stringResource(R.string.experience_mode_full_summary),
+                bullets = listOf(
+                    stringResource(R.string.experience_mode_full_bullet_1),
+                    stringResource(R.string.experience_mode_full_bullet_2),
+                    stringResource(R.string.experience_mode_full_bullet_3)
+                ),
+                iconRes = R.drawable.ic_auto_awesome_24dp,
+                isSelected = selectedMode == AppExperienceMode.Full,
+                onClick = { selectMode(AppExperienceMode.Full) }
+            )
+        }
+    }
+}
+
+@Composable
+private fun ExperienceOptionCard(
+    title: String,
+    badge: String,
+    summary: String,
+    bullets: List<String>,
+    @DrawableRes iconRes: Int,
+    isSelected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val containerColor = if (isSelected) {
+        MaterialTheme.colorScheme.primary
+    } else {
+        MaterialTheme.colorScheme.surface
+    }
+    val contentColor = if (isSelected) {
+        MaterialTheme.colorScheme.surface
+    } else {
+        MaterialTheme.colorScheme.primary
+    }
+    val badgeBg = contentColor.copy(alpha = 0.16f)
+
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(24.dp),
+        color = containerColor,
+        contentColor = contentColor,
+        border = BorderStroke(2.dp, MaterialTheme.colorScheme.primary),
+        modifier = modifier
+            .fillMaxWidth()
+            .semantics {
+                role = Role.RadioButton
+                selected = isSelected
+            }
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Surface(
+                    shape = CircleShape,
+                    color = badgeBg,
+                    modifier = Modifier.size(40.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            painter = painterResource(iconRes),
+                            contentDescription = null,
+                            tint = contentColor,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+                }
+
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = contentColor
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = badgeBg
+                    ) {
+                        Text(
+                            text = badge,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = contentColor,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                        )
+                    }
+                }
+
+                Surface(
+                    shape = CircleShape,
+                    color = if (isSelected) contentColor else Color.Transparent,
+                    border = BorderStroke(2.dp, contentColor),
+                    modifier = Modifier.size(26.dp)
+                ) {
+                    if (isSelected) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_check_24dp),
+                                contentDescription = null,
+                                tint = containerColor,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    }
+                }
+            }
+
+            Text(
+                text = summary,
+                style = MaterialTheme.typography.bodyMedium,
+                color = contentColor
+            )
+
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                bullets.forEach { bullet ->
+                    Row(
+                        verticalAlignment = Alignment.Top,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = "•",
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.Bold,
+                            color = contentColor
+                        )
+                        Text(
+                            text = bullet,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = contentColor.copy(alpha = 0.9f)
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun ControlsStepContent(
     canGoBack: Boolean,
@@ -579,91 +992,197 @@ private fun ControlsStepContent(
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val items = remember {
-        buildList {
+    val context = LocalContext.current
+    val preferences = remember { PreferenceManager.getDefaultSharedPreferences(context) }
+    val experienceModeRaw by preferences.observeKeyAsState(
+        EXPERIENCE_MODE,
+        AppExperienceMode.Full.prefValue
+    )
+    val isLimitedExperience = remember(experienceModeRaw) {
+        AppExperienceMode.fromPrefValue(experienceModeRaw).isLimited
+    }
+    val isLargeScreen = isTablet() || isDeviceFoldable()
+    val sections = remember(isLargeScreen, isLimitedExperience) {
+        if (isLimitedExperience) {
+            listOf(
+                GuideSection(
+                    headerRes = R.string.guide_section_playback,
+                    items = listOf(
+                        GuideItem(
+                            R.string.guide_item_miniplayer_title,
+                            R.string.guide_item_miniplayer_desc,
+                            R.drawable.ic_music_note_24dp
+                        ),
+                        GuideItem(
+                            R.string.guide_item_queue_limited_title,
+                            R.string.guide_item_queue_limited_desc,
+                            R.drawable.ic_queue_music_24dp
+                        ),
+                        GuideItem(
+                            R.string.guide_item_lyrics_limited_title,
+                            R.string.guide_item_lyrics_limited_desc,
+                            R.drawable.ic_lyrics_outline_24dp
+                        )
+                    )
+                ),
+                GuideSection(
+                    headerRes = R.string.guide_section_library,
+                    items = listOf(
+                        GuideItem(
+                            R.string.guide_item_music_folders_limited_title,
+                            R.string.guide_item_music_folders_limited_desc,
+                            R.drawable.ic_folder_24dp
+                        ),
+                        GuideItem(
+                            R.string.guide_item_floating_nav_limited_title,
+                            R.string.guide_item_floating_nav_limited_desc,
+                            R.drawable.ic_sort_by_az_24dp
+                        ),
+                        GuideItem(
+                            R.string.guide_item_search_title,
+                            R.string.guide_item_search_desc,
+                            R.drawable.ic_search_24dp
+                        )
+                    )
+                )
+            )
+        } else buildList {
             add(
-                Triple(
-                    R.string.guide_item_miniplayer_title,
-                    R.string.guide_item_miniplayer_desc,
-                    R.drawable.ic_music_note_24dp
+                GuideSection(
+                    headerRes = R.string.guide_section_playback,
+                    items = listOf(
+                        GuideItem(
+                            R.string.guide_item_miniplayer_title,
+                            R.string.guide_item_miniplayer_desc,
+                            R.drawable.ic_music_note_24dp
+                        ),
+                        GuideItem(
+                            R.string.guide_item_queue_title,
+                            R.string.guide_item_queue_desc,
+                            R.drawable.ic_queue_music_24dp
+                        ),
+                        GuideItem(
+                            R.string.guide_item_waveform_seekbar_title,
+                            R.string.guide_item_waveform_seekbar_desc,
+                            R.drawable.ic_squiggly_seekbar_24dp
+                        ),
+                        GuideItem(
+                            R.string.guide_item_lyrics_gesture_title,
+                            R.string.guide_item_lyrics_gesture_desc,
+                            R.drawable.ic_lyrics_outline_24dp
+                        ),
+                    )
                 )
             )
             add(
-                Triple(
-                    R.string.guide_item_menu_fab_title,
-                    R.string.guide_item_menu_fab_desc,
-                    R.drawable.ic_more_vert_24dp
+                GuideSection(
+                    headerRes = R.string.guide_section_library,
+                    items = listOf(
+                        GuideItem(
+                            R.string.guide_item_music_folders_title,
+                            R.string.guide_item_music_folders_desc,
+                            R.drawable.ic_folder_24dp
+                        ),
+                        GuideItem(
+                            R.string.guide_item_floating_nav_alphabet_title,
+                            R.string.guide_item_floating_nav_alphabet_desc,
+                            R.drawable.ic_sort_by_az_24dp
+                        ),
+                        GuideItem(
+                            R.string.guide_item_smart_playlists_title,
+                            R.string.guide_item_smart_playlists_desc,
+                            R.drawable.ic_auto_awesome_24dp
+                        ),
+                        GuideItem(
+                            R.string.guide_item_tag_editors_title,
+                            R.string.guide_item_tag_editors_desc,
+                            R.drawable.ic_edit_24dp
+                        ),
+                    )
                 )
             )
             add(
-                Triple(
-                    R.string.guide_item_dashboard_title,
-                    R.string.guide_item_dashboard_desc,
-                    R.drawable.ic_dashboard_24dp
+                GuideSection(
+                    headerRes = R.string.guide_section_personalization,
+                    items = listOf(
+                        GuideItem(
+                            R.string.guide_item_player_styles_title,
+                            R.string.guide_item_player_styles_desc,
+                            R.drawable.ic_rounded_corner_24dp
+                        ),
+                        GuideItem(
+                            R.string.guide_item_custom_colors_title,
+                            R.string.guide_item_custom_colors_desc,
+                            R.drawable.ic_palette_24dp
+                        ),
+                        GuideItem(
+                            R.string.guide_item_device_eq_title,
+                            R.string.guide_item_device_eq_desc,
+                            R.drawable.ic_equalizer_24dp
+                        ),
+                        GuideItem(
+                            R.string.guide_item_bit_perfect_title,
+                            R.string.guide_item_bit_perfect_desc,
+                            R.drawable.ic_usb_24dp
+                        ),
+                    )
                 )
             )
             add(
-                Triple(
-                    R.string.guide_item_queue_title,
-                    R.string.guide_item_queue_desc,
-                    R.drawable.ic_queue_music_24dp
+                GuideSection(
+                    headerRes = R.string.guide_section_experimental,
+                    items = listOf(
+                        GuideItem(
+                            R.string.guide_item_ui_effects_title,
+                            R.string.guide_item_ui_effects_desc,
+                            R.drawable.ic_auto_awesome_24dp
+                        ),
+                        GuideItem(
+                            R.string.guide_item_music_video_title,
+                            R.string.guide_item_music_video_desc,
+                            R.drawable.ic_music_video_24dp
+                        ),
+                        GuideItem(
+                            R.string.guide_item_song_trivia_title,
+                            R.string.guide_item_song_trivia_desc,
+                            R.drawable.ic_lightbulb_24dp
+                        ),
+                    )
                 )
             )
             add(
-                Triple(
-                    R.string.always_skip_to_first_vocal_title,
-                    R.string.always_skip_to_first_vocal_summary,
-                    R.drawable.ic_mic_24dp
+                GuideSection(
+                    headerRes = R.string.guide_section_system,
+                    items = listOf(
+                        GuideItem(
+                            R.string.guide_item_dashboard_title,
+                            R.string.guide_item_dashboard_desc,
+                            R.drawable.ic_dashboard_24dp
+                        ),
+                        GuideItem(
+                            R.string.guide_item_cast_title,
+                            R.string.guide_item_cast_desc,
+                            R.drawable.ic_media_output_24dp
+                        ),
+                    )
                 )
             )
-            add(
-                Triple(
-                    R.string.pause_fade_title,
-                    R.string.pause_fade_summary,
-                    R.drawable.ic_play_circle_24dp
-                )
-            )
-            add(
-                Triple(
-                    R.string.crossfade_title,
-                    R.string.crossfade_summary,
-                    R.drawable.ic_speed_24dp
-                )
-            )
-            add(
-                Triple(
-                    R.string.waveform_seekbar_title,
-                    R.string.waveform_seekbar_summary,
-                    R.drawable.ic_squiggly_seekbar_24dp
-                )
-            )
-            add(
-                Triple(
-                    R.string.waveform_progress_title,
-                    R.string.waveform_progress_summary,
-                    R.drawable.ic_graphic_eq_24dp
-                )
-            )
-            add(
-                Triple(
-                    R.string.guide_item_lyrics_gesture_title,
-                    R.string.guide_item_lyrics_gesture_desc,
-                    R.drawable.ic_lyrics_outline_24dp
-                )
-            )
-            add(
-                Triple(
-                    R.string.folder_playlist_sync_guide_title,
-                    R.string.folder_playlist_sync_guide_desc,
-                    R.drawable.ic_playlist_add_24dp
-                )
-            )
-            if (isTablet() || isDeviceFoldable()) {
+            if (isLargeScreen) {
                 add(
-                    Triple(
-                        R.string.guide_item_nav_rail_gravity_title,
-                        R.string.guide_item_nav_rail_gravity_desc,
-                        R.drawable.ic_grid_24dp
+                    GuideSection(
+                        headerRes = R.string.guide_section_large_screens,
+                        items = listOf(
+                            GuideItem(
+                                R.string.guide_item_two_pane_title,
+                                R.string.guide_item_two_pane_desc,
+                                R.drawable.ic_view_sidebar_24dp
+                            ),
+                            GuideItem(
+                                R.string.guide_item_side_queue_title,
+                                R.string.guide_item_side_queue_desc,
+                                R.drawable.ic_queue_play_next_24dp
+                            ),
+                        )
                     )
                 )
             }
@@ -678,15 +1197,74 @@ private fun ControlsStepContent(
         description = stringResource(R.string.controls_guide_subtitle),
         modifier = modifier
     ) {
-        itemsIndexed(items) { index, (titleRes, descRes, iconRes) ->
-            OnboardPreference(
-                title = stringResource(titleRes),
-                summary = stringResource(descRes),
-                shapes = ListItemDefaults.segmentedShapes(index, items.size),
-                leadingIcon = painterResource(iconRes),
-                leadingIconTint = MaterialTheme.colorScheme.surface
-            )
+        sections.forEachIndexed { sectionIndex, section ->
+            if (sectionIndex > 0) {
+                item(key = "section_spacer_${section.headerRes}") {
+                    Spacer(modifier = Modifier.height(16.dp))
+                }
+            }
+            sectionHeader(section.headerRes)
+            itemsIndexed(
+                items = section.items,
+                key = { _, item -> item.titleRes }
+            ) { index, item ->
+                OnboardPreference(
+                    title = stringResource(item.titleRes),
+                    summary = stringResource(item.descRes),
+                    shapes = ListItemDefaults.segmentedShapes(index, section.items.size),
+                    leadingIcon = painterResource(item.iconRes),
+                    leadingIconTint = MaterialTheme.colorScheme.surface
+                )
+            }
         }
+    }
+}
+
+private class MultiplePermissionsState(
+    val allPermissionsGranted: Boolean,
+    val shouldShowRationale: Boolean,
+    val launchMultiplePermissionRequest: () -> Unit
+)
+
+@Composable
+private fun rememberMultiplePermissionsState(
+    permissions: List<String>
+): MultiplePermissionsState {
+    val context = LocalContext.current
+    val activity = LocalActivity.current
+
+    fun checkGranted(): Boolean = permissions.all {
+        ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED
+    }
+
+    fun checkRationale(): Boolean = activity != null && permissions.any {
+        ActivityCompat.shouldShowRequestPermissionRationale(activity, it)
+    }
+
+    var allGranted by remember(permissions) { mutableStateOf(checkGranted()) }
+    var shouldShowRationale by remember(permissions) { mutableStateOf(checkRationale()) }
+
+    val launcher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) {
+        allGranted = checkGranted()
+        shouldShowRationale = checkRationale()
+    }
+
+    LifecycleResumeEffect(permissions) {
+        allGranted = checkGranted()
+        shouldShowRationale = checkRationale()
+        onPauseOrDispose {}
+    }
+
+    return remember(allGranted, shouldShowRationale, permissions, launcher) {
+        MultiplePermissionsState(
+            allPermissionsGranted = allGranted,
+            shouldShowRationale = shouldShowRationale,
+            launchMultiplePermissionRequest = {
+                launcher.launch(permissions.toTypedArray())
+            }
+        )
     }
 }
 
@@ -726,10 +1304,12 @@ private data class PermissionItemData(
 
 @Composable
 private fun ConfigurationStepContent(
+    canGoBack: Boolean,
     onFinish: () -> Unit,
     onBackClick: () -> Unit,
     onRestartRequired: () -> Unit,
     modifier: Modifier = Modifier,
+    isFirstLaunch: Boolean = true,
     viewModel: OnboardViewModel = koinViewModel()
 ) {
     val context = LocalContext.current
@@ -737,10 +1317,31 @@ private fun ConfigurationStepContent(
     val preferences = remember { PreferenceManager.getDefaultSharedPreferences(context) }
 
     val selectedTheme by preferences.observeKeyAsState(GENERAL_THEME, GeneralTheme.MD3)
+    val experienceModeRaw by preferences.observeKeyAsState(
+        EXPERIENCE_MODE,
+        AppExperienceMode.Full.prefValue
+    )
+    val isLimitedExperience = remember(experienceModeRaw) {
+        AppExperienceMode.fromPrefValue(experienceModeRaw).isLimited
+    }
     val useCustomFont by preferences.observeKeyAsState(USE_CUSTOM_FONT, false)
     val ignoreArticles by preferences.observeKeyAsState(IGNORE_ARTICLES_WHEN_SORTING, false)
-    val backupDirectory by preferences.observeKeyAsState("backup_directory", "")
-    val isBackupFolderSelected = !backupDirectory.isNullOrEmpty()
+    val discogsApiEnabled by preferences.observeKeyAsState(DISCOGS_API_ENABLED, false)
+    val discogsApiKey by preferences.observeKeyAsState(DISCOGS_API_KEY, "")
+    val isDiscogsAuthorized = remember(discogsApiKey) { discogsApiKey.isNotBlank() }
+    val isLargeDevice = LocalResources.current.isTablet
+    val bottomButtonsOnTop by preferences.observeKeyAsState(BOTTOM_BUTTONS_ON_TOP, false)
+    val hideNavLabels by preferences.observeKeyAsState(HIDE_NAV_LABELS, false)
+    val libraryCategoriesRaw by preferences.observeKeyAsState(LIBRARY_CATEGORIES, "")
+    val homeScreenEnabled = remember(libraryCategoriesRaw) { Preferences.isHomeScreenEnabled }
+    val initialBackupDirectory = remember(preferences) {
+        preferences.getString("backup_directory", "") ?: ""
+    }
+    val wasBackupFolderInitiallySet = remember { initialBackupDirectory.isNotEmpty() }
+    val backupDirectory by preferences.observeKeyAsState("backup_directory", initialBackupDirectory)
+    val isBackupFolderSelected = backupDirectory.isNotEmpty()
+    val requiresBackupFolder = isFirstLaunch && !isBackupFolderSelected
+    val showBackupRestoreSection = !wasBackupFolderInitiallySet
 
     val backupSelectorLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
@@ -770,7 +1371,7 @@ private fun ConfigurationStepContent(
     RestoreDialog(state = restoreState, onRestart = onRestartRequired)
 
     LaunchedEffect(Unit) {
-        if (!isBackupFolderSelected) {
+        if (requiresBackupFolder) {
             context.showToast(R.string.select_backup_folder_required)
         }
     }
@@ -778,13 +1379,14 @@ private fun ConfigurationStepContent(
     OnboardSurface(
         onBackClick = onBackClick,
         onContinueClick = {
-            if (isBackupFolderSelected) {
+            if (!requiresBackupFolder) {
                 onFinish()
             } else {
                 context.showToast(R.string.select_backup_folder_required)
             }
         },
-        canGoForward = isBackupFolderSelected,
+        canGoBack = canGoBack,
+        canGoForward = !requiresBackupFolder,
         title = stringResource(R.string.initial_configuration_title),
         description = stringResource(R.string.initial_configuration_subtitle),
         modifier = modifier
@@ -806,13 +1408,15 @@ private fun ConfigurationStepContent(
                         buttonItems = listOf(
                             GeneralTheme.MD3,
                             GeneralTheme.AUTO,
-                            GeneralTheme.CUSTOM
+                            GeneralTheme.CUSTOM,
+                            GeneralTheme.ALBUM_ART
                         ),
                         buttonStateResolver = { selectedTheme == it },
                         buttonTextResolver = { theme ->
                             when (theme) {
                                 GeneralTheme.MD3 -> stringResource(R.string.follow_system_md3)
                                 GeneralTheme.CUSTOM -> stringResource(R.string.custom_theme)
+                                GeneralTheme.ALBUM_ART -> stringResource(R.string.theme_album_art)
                                 else -> stringResource(R.string.follow_system)
                             }
                         },
@@ -831,24 +1435,64 @@ private fun ConfigurationStepContent(
                             .padding(bottom = 8.dp)
                     )
                 },
-                shapes = ListItemDefaults.segmentedShapes(0, 2).copy(
-                    shape = ListItemDefaults.segmentedShapes(0, 2).shape,
-                    selectedShape = ListItemDefaults.segmentedShapes(0, 2).shape,
-                    pressedShape = ListItemDefaults.segmentedShapes(0, 2).shape,
-                    focusedShape = ListItemDefaults.segmentedShapes(0, 2).shape,
-                    hoveredShape = ListItemDefaults.segmentedShapes(0, 2).shape,
-                    draggedShape = ListItemDefaults.segmentedShapes(0, 2).shape
-                )
+                shapes = ListItemDefaults.segmentedShapes(0, if (isLimitedExperience) 1 else 2).let {
+                    it.copy(
+                        shape = it.shape,
+                        selectedShape = it.shape,
+                        pressedShape = it.shape,
+                        focusedShape = it.shape,
+                        hoveredShape = it.shape,
+                        draggedShape = it.shape
+                    )
+                }
             )
         }
 
-        item { Spacer(modifier = Modifier.height(8.dp)) }
+        if (!isLimitedExperience) {
+            item { Spacer(modifier = Modifier.height(8.dp)) }
+
+            item {
+                OnboardPreference(
+                    title = stringResource(R.string.custom_font_title),
+                    summary = stringResource(R.string.custom_font_summary),
+                    checked = useCustomFont,
+                    onCheckedChange = { newValue ->
+                        if (newValue) {
+                            hapticFeedback.performHapticFeedback(
+                                HapticFeedbackType.ToggleOn
+                            )
+                        } else {
+                            hapticFeedback.performHapticFeedback(
+                                HapticFeedbackType.ToggleOff
+                            )
+                        }
+
+                        preferences.edit { putBoolean(USE_CUSTOM_FONT, newValue) }
+                    },
+                    shapes = ListItemDefaults.segmentedShapes(1, 2).copy(
+                        shape = ListItemDefaults.segmentedShapes(1, 2).shape,
+                        selectedShape = ListItemDefaults.segmentedShapes(1, 2).shape,
+                        pressedShape = ListItemDefaults.segmentedShapes(1, 2).shape,
+                        focusedShape = ListItemDefaults.segmentedShapes(1, 2).shape,
+                        hoveredShape = ListItemDefaults.segmentedShapes(1, 2).shape,
+                        draggedShape = ListItemDefaults.segmentedShapes(1, 2).shape
+                    )
+                )
+            }
+        }
+
+        item { Spacer(modifier = Modifier.height(24.dp)) }
+
+        sectionHeader(R.string.library_title)
+
+        val libraryToggleCount = if (isLargeDevice) 2 else 3
 
         item {
+            val shape = ListItemDefaults.segmentedShapes(0, libraryToggleCount).shape
             OnboardPreference(
-                title = stringResource(R.string.custom_font_title),
-                summary = stringResource(R.string.custom_font_summary),
-                checked = useCustomFont,
+                title = stringResource(R.string.onboard_home_screen_title),
+                summary = stringResource(R.string.onboard_home_screen_summary),
+                checked = homeScreenEnabled,
                 onCheckedChange = { newValue ->
                     if (newValue) {
                         hapticFeedback.performHapticFeedback(
@@ -860,15 +1504,82 @@ private fun ConfigurationStepContent(
                         )
                     }
 
-                    preferences.edit { putBoolean(USE_CUSTOM_FONT, newValue) }
+                    Preferences.isHomeScreenEnabled = newValue
                 },
-                shapes = ListItemDefaults.segmentedShapes(1, 2).copy(
-                    shape = ListItemDefaults.segmentedShapes(1, 2).shape,
-                    selectedShape = ListItemDefaults.segmentedShapes(1, 2).shape,
-                    pressedShape = ListItemDefaults.segmentedShapes(1, 2).shape,
-                    focusedShape = ListItemDefaults.segmentedShapes(1, 2).shape,
-                    hoveredShape = ListItemDefaults.segmentedShapes(1, 2).shape,
-                    draggedShape = ListItemDefaults.segmentedShapes(1, 2).shape
+                shapes = ListItemDefaults.segmentedShapes(0, libraryToggleCount).copy(
+                    shape = shape,
+                    selectedShape = shape,
+                    pressedShape = shape,
+                    focusedShape = shape,
+                    hoveredShape = shape,
+                    draggedShape = shape
+                )
+            )
+        }
+
+        if (!isLargeDevice) {
+            item { Spacer(modifier = Modifier.height(8.dp)) }
+
+            item {
+                val shape = ListItemDefaults.segmentedShapes(1, libraryToggleCount).shape
+                OnboardPreference(
+                    title = stringResource(R.string.hide_nav_labels_title),
+                    summary = stringResource(R.string.hide_nav_labels_summary),
+                    checked = hideNavLabels,
+                    onCheckedChange = { newValue ->
+                        if (newValue) {
+                            hapticFeedback.performHapticFeedback(
+                                HapticFeedbackType.ToggleOn
+                            )
+                        } else {
+                            hapticFeedback.performHapticFeedback(
+                                HapticFeedbackType.ToggleOff
+                            )
+                        }
+
+                        preferences.edit { putBoolean(HIDE_NAV_LABELS, newValue) }
+                    },
+                    shapes = ListItemDefaults.segmentedShapes(1, libraryToggleCount).copy(
+                        shape = shape,
+                        selectedShape = shape,
+                        pressedShape = shape,
+                        focusedShape = shape,
+                        hoveredShape = shape,
+                        draggedShape = shape
+                    )
+                )
+            }
+        }
+
+        item { Spacer(modifier = Modifier.height(8.dp)) }
+
+        item {
+            val bottomButtonsIndex = libraryToggleCount - 1
+            val shape = ListItemDefaults.segmentedShapes(bottomButtonsIndex, libraryToggleCount).shape
+            OnboardPreference(
+                title = stringResource(R.string.bottom_buttons_on_top_title),
+                summary = stringResource(R.string.bottom_buttons_on_top_summary),
+                checked = bottomButtonsOnTop,
+                onCheckedChange = { newValue ->
+                    if (newValue) {
+                        hapticFeedback.performHapticFeedback(
+                            HapticFeedbackType.ToggleOn
+                        )
+                    } else {
+                        hapticFeedback.performHapticFeedback(
+                            HapticFeedbackType.ToggleOff
+                        )
+                    }
+
+                    preferences.edit { putBoolean(BOTTOM_BUTTONS_ON_TOP, newValue) }
+                },
+                shapes = ListItemDefaults.segmentedShapes(bottomButtonsIndex, libraryToggleCount).copy(
+                    shape = shape,
+                    selectedShape = shape,
+                    pressedShape = shape,
+                    focusedShape = shape,
+                    hoveredShape = shape,
+                    draggedShape = shape
                 )
             )
         }
@@ -894,56 +1605,132 @@ private fun ConfigurationStepContent(
 
                     preferences.edit { putBoolean(IGNORE_ARTICLES_WHEN_SORTING, newValue) }
                 },
-                shapes = ListItemDefaults.segmentedShapes(0, 1).copy(
-                    shape = ListItemDefaults.segmentedShapes(0, 1).shape,
-                    selectedShape = ListItemDefaults.segmentedShapes(0, 1).shape,
-                    pressedShape = ListItemDefaults.segmentedShapes(0, 1).shape,
-                    focusedShape = ListItemDefaults.segmentedShapes(0, 1).shape,
-                    hoveredShape = ListItemDefaults.segmentedShapes(0, 1).shape,
-                    draggedShape = ListItemDefaults.segmentedShapes(0, 1).shape
-                )
+                shapes = ListItemDefaults.segmentedShapes(0, 1).let {
+                    it.copy(
+                        shape = it.shape,
+                        selectedShape = it.shape,
+                        pressedShape = it.shape,
+                        focusedShape = it.shape,
+                        hoveredShape = it.shape,
+                        draggedShape = it.shape
+                    )
+                }
             )
         }
 
         item { Spacer(modifier = Modifier.height(24.dp)) }
 
-        sectionHeader(R.string.backup_restore_title)
-        if (!isTablet()) {
-            item {
-                Row(
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    SelectBackupFolderButton(
-                        onClick = { folderSelectorLauncher.launch(null) },
-                        modifier = Modifier.weight(1f)
+        sectionHeader(R.string.network_title)
+
+        item {
+            OnboardPreference(
+                title = stringResource(R.string.enable_discogs_api_title),
+                summary = if (discogsApiEnabled) {
+                    if (isDiscogsAuthorized) {
+                        stringResource(R.string.discogs_api_key_summary_configured)
+                    } else {
+                        stringResource(R.string.discogs_api_key_summary_unset)
+                    }
+                } else {
+                    stringResource(R.string.enable_discogs_api_summary)
+                },
+                checked = discogsApiEnabled,
+                onCheckedChange = { newValue ->
+                    if (newValue) {
+                        hapticFeedback.performHapticFeedback(HapticFeedbackType.ToggleOn)
+                    } else {
+                        hapticFeedback.performHapticFeedback(HapticFeedbackType.ToggleOff)
+                    }
+                    preferences.edit { putBoolean(DISCOGS_API_ENABLED, newValue) }
+                },
+                shapes = ListItemDefaults.segmentedShapes(0, if (discogsApiEnabled) 2 else 1).let {
+                    it.copy(
+                        shape = it.shape,
+                        selectedShape = it.shape,
+                        pressedShape = it.shape,
+                        focusedShape = it.shape,
+                        hoveredShape = it.shape,
+                        draggedShape = it.shape
                     )
                 }
-            }
+            )
+        }
+
+        if (discogsApiEnabled) {
+            item { Spacer(modifier = Modifier.height(8.dp)) }
 
             item {
-                Row(
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    RestoreBackupButton(
-                        onClick = { backupSelectorLauncher.launch(MIME_TYPE_APPLICATION) },
-                        modifier = Modifier.weight(1f)
-                    )
-                }
+                val activity = LocalActivity.current as? FragmentActivity
+                OnboardPreference(
+                    title = stringResource(R.string.discogs_api_key_title),
+                    summary = if (isDiscogsAuthorized) {
+                        stringResource(R.string.discogs_api_key_summary_configured)
+                    } else {
+                        stringResource(R.string.discogs_api_key_summary_unset)
+                    },
+                    onClick = {
+                        hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
+                        activity?.supportFragmentManager?.let { fm ->
+                            DiscogsTokenDialogFragment().show(fm, DiscogsTokenDialogFragment.TAG)
+                        }
+                    },
+                    shapes = ListItemDefaults.segmentedShapes(1, 2).let {
+                        it.copy(
+                            shape = it.shape,
+                            selectedShape = it.shape,
+                            pressedShape = it.shape,
+                            focusedShape = it.shape,
+                            hoveredShape = it.shape,
+                            draggedShape = it.shape
+                        )
+                    }
+                )
             }
-        } else {
-            item {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    SelectBackupFolderButton(
-                        onClick = { folderSelectorLauncher.launch(null) },
-                        modifier = Modifier.weight(1f)
-                    )
-                    RestoreBackupButton(
-                        onClick = { backupSelectorLauncher.launch(MIME_TYPE_APPLICATION) },
-                        modifier = Modifier.weight(1f)
-                    )
+        }
+
+        if (showBackupRestoreSection) {
+            item { Spacer(modifier = Modifier.height(24.dp)) }
+
+            sectionHeader(R.string.backup_restore_title)
+            if (!isTablet()) {
+                item {
+                    Row(
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        SelectBackupFolderButton(
+                            onClick = { folderSelectorLauncher.launch(null) },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+
+                item { Spacer(modifier = Modifier.height(8.dp)) }
+
+                item {
+                    Row(
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        RestoreBackupButton(
+                            onClick = { backupSelectorLauncher.launch(MIME_TYPE_APPLICATION) },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+            } else {
+                item {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        SelectBackupFolderButton(
+                            onClick = { folderSelectorLauncher.launch(null) },
+                            modifier = Modifier.weight(1f)
+                        )
+                        RestoreBackupButton(
+                            onClick = { backupSelectorLauncher.launch(MIME_TYPE_APPLICATION) },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
                 }
             }
         }
@@ -981,12 +1768,14 @@ private fun RestoreBackupButton(onClick: () -> Unit, modifier: Modifier = Modifi
             disabledContainerColor = MaterialTheme.colorScheme.primary.copy(0.5f),
             disabledContentColor = MaterialTheme.colorScheme.surface.copy(0.5f)
         ),
-        modifier = modifier.fillMaxWidth()
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
     ) {
         Icon(
             painter = painterResource(R.drawable.ic_settings_backup_restore_24dp),
             contentDescription = null,
-            modifier = Modifier.size(18.dp)
+            modifier = Modifier.size(20.dp)
         )
         Spacer(modifier = Modifier.width(8.dp))
         Text(stringResource(R.string.restore_from_backup), maxLines = 1)
@@ -1004,12 +1793,14 @@ private fun SelectBackupFolderButton(onClick: () -> Unit, modifier: Modifier = M
             disabledContainerColor = MaterialTheme.colorScheme.primary.copy(0.5f),
             disabledContentColor = MaterialTheme.colorScheme.surface.copy(0.5f)
         ),
-        modifier = modifier.fillMaxWidth()
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
     ) {
         Icon(
             painter = painterResource(R.drawable.ic_folder_24dp),
             contentDescription = null,
-            modifier = Modifier.size(18.dp)
+            modifier = Modifier.size(20.dp)
         )
         Spacer(modifier = Modifier.width(8.dp))
         Text(stringResource(R.string.select_backup_folder), maxLines = 1)
@@ -1078,27 +1869,45 @@ private fun OnboardSurface(
     secondaryAction: @Composable () -> Unit = {},
     content: LazyListScope.() -> Unit
 ) {
+    val context = LocalContext.current
+    val preferences = remember { PreferenceManager.getDefaultSharedPreferences(context) }
+    val buttonsOnTop by preferences.observeKeyAsState(BOTTOM_BUTTONS_ON_TOP, false)
     val isLandscape = LocalConfiguration.current.isLandscape
 
     val body: LazyListScope.() -> Unit = {
-        if (!isLandscape) {
-            if (canGoBack) {
-                item { BackButton(onBackClick) }
-            }
-            item { Spacer(modifier = Modifier.height(12.dp)) }
-        }
         item { OnboardHeader(title, description) }
         item { Spacer(modifier = Modifier.height(24.dp)) }
         content()
     }
     val actions: @Composable () -> Unit = {
-        secondaryAction()
-        Spacer(modifier = Modifier.height(16.dp))
-        ContinueButton(
-            onClick = onContinueClick,
-            text = stringResource(R.string.continue_action),
-            enabled = canGoForward
-        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Box {
+                if (canGoBack) {
+                    OnboardNavButton(
+                        onClick = onBackClick,
+                        iconRes = R.drawable.ic_back_24dp,
+                        contentDescription = stringResource(R.string.back_action)
+                    )
+                }
+            }
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                secondaryAction()
+                OnboardNavButton(
+                    onClick = onContinueClick,
+                    iconRes = R.drawable.ic_arrow_forward_24dp,
+                    contentDescription = stringResource(R.string.continue_action),
+                    enabled = canGoForward
+                )
+            }
+        }
     }
 
     if (isLandscape) {
@@ -1110,9 +1919,6 @@ private fun OnboardSurface(
                 .safeDrawingPadding()
                 .padding(horizontal = 24.dp, vertical = 16.dp)
         ) {
-            if (canGoBack) {
-                BackButton(onBackClick)
-            }
             LazyColumn(
                 contentPadding = PaddingValues(vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
@@ -1122,8 +1928,8 @@ private fun OnboardSurface(
                 content = body
             )
             Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(16.dp),
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = if (buttonsOnTop) Arrangement.Top else Arrangement.Bottom,
                 modifier = Modifier.width(IntrinsicSize.Max)
             ) {
                 actions()
@@ -1134,9 +1940,12 @@ private fun OnboardSurface(
         val safeDrawingPadding = WindowInsets.safeDrawing.asPaddingValues(density)
 
         var buttonHeightInPx by remember { mutableIntStateOf(0) }
-        val listPaddingBottom = with(density) { buttonHeightInPx.toDp() } + 32.dp
-        val listPadding = remember(safeDrawingPadding, listPaddingBottom) {
-            safeDrawingPadding + PaddingValues(top = 16.dp, bottom = listPaddingBottom)
+        val buttonHeightDp = with(density) { buttonHeightInPx.toDp() }
+        val listPadding = remember(safeDrawingPadding, buttonsOnTop, buttonHeightDp) {
+            val navPad = if (buttonHeightDp > 0.dp) buttonHeightDp + 16.dp else 72.dp
+            val topPad = if (buttonsOnTop) navPad else 16.dp
+            val bottomPad = if (buttonsOnTop) 32.dp else navPad
+            safeDrawingPadding + PaddingValues(top = topPad, bottom = bottomPad)
         }
 
         Box(
@@ -1150,19 +1959,15 @@ private fun OnboardSurface(
                 modifier = Modifier.fillMaxWidth(),
                 content = body
             )
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .safeDrawingPadding()
-                    .padding(bottom = 16.dp)
+                    .padding(vertical = 8.dp)
                     .onGloballyPositioned {
-                        if (buttonHeightInPx == 0) {
-                            buttonHeightInPx = it.size.height
-                        }
+                        buttonHeightInPx = it.size.height
                     }
-                    .align(Alignment.BottomCenter)
+                    .align(if (buttonsOnTop) Alignment.TopCenter else Alignment.BottomCenter)
             ) {
                 actions()
             }
@@ -1171,70 +1976,37 @@ private fun OnboardSurface(
 }
 
 @Composable
-private fun ContinueButton(
+private fun OnboardNavButton(
     onClick: () -> Unit,
-    text: String,
+    @DrawableRes iconRes: Int,
+    contentDescription: String,
     modifier: Modifier = Modifier,
     enabled: Boolean = true
 ) {
-    if (LocalConfiguration.current.isLandscape) {
-        FilledIconButton(
-            onClick = onClick,
-            colors = IconButtonColors(
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.surface,
-                disabledContainerColor = MaterialTheme.colorScheme.primary.copy(0.5f),
-                disabledContentColor = MaterialTheme.colorScheme.surface.copy(0.5f)
-            ),
-            enabled = enabled,
-            modifier = modifier.size(IconButtonDefaults.largeContainerSize())
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.primary,
+        contentColor = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(2.dp, MaterialTheme.colorScheme.surface),
+        modifier = modifier
+            .size(56.dp)
+            .semantics {
+                role = Role.Button
+            }
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.fillMaxSize()
         ) {
             Icon(
-                painter = painterResource(R.drawable.ic_arrow_forward_24dp),
-                contentDescription = text,
-                modifier = Modifier.size(IconButtonDefaults.largeIconSize)
+                painter = painterResource(iconRes),
+                contentDescription = contentDescription,
+                tint = if (enabled) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surface.copy(alpha = 0.5f),
+                modifier = Modifier.size(24.dp)
             )
         }
-    } else {
-        Button(
-            onClick = onClick,
-            enabled = enabled,
-            colors = ButtonColors(
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.surface,
-                disabledContainerColor = MaterialTheme.colorScheme.primary.copy(0.5f),
-                disabledContentColor = MaterialTheme.colorScheme.surface.copy(0.5f)
-            ),
-            border = BorderStroke(2.dp, MaterialTheme.colorScheme.surface),
-            shape = RoundedCornerShape(50),
-            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 16.dp),
-            modifier = modifier
-                .fillMaxWidth()
-                .heightIn(min = 56.dp)
-        ) {
-            Text(
-                text = text,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Icon(
-                painter = painterResource(R.drawable.ic_arrow_forward_24dp),
-                contentDescription = null,
-                modifier = Modifier.size(20.dp)
-            )
-        }
-    }
-}
-
-@Composable
-private fun BackButton(onClick: () -> Unit) {
-    IconButton(onClick = onClick) {
-        Icon(
-            painter = painterResource(R.drawable.ic_back_24dp),
-            tint = MaterialTheme.colorScheme.primary,
-            contentDescription = stringResource(R.string.back_action)
-        )
     }
 }
 

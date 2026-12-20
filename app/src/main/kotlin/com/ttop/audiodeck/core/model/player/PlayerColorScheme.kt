@@ -26,7 +26,6 @@ import androidx.core.content.ContextCompat
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.PaletteColor
 import com.ttop.audiodeck.extensions.isNightMode
-import com.ttop.audiodeck.extensions.resources.lighten
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.util.GeneralTheme
@@ -94,9 +93,32 @@ data class PlayerColorScheme(
         }
     }
 
-    class AppThemeToken(private val isDark: Boolean) {
-        fun isValid(context: Context): Boolean {
-            return context.isNightMode == isDark  && Preferences.generalTheme == GeneralTheme.UNUSED
+    class AppThemeToken(
+        private val isDark: Boolean,
+        private val generalTheme: String = GeneralTheme.UNUSED,
+        private val customPrimary: Int = 0,
+        private val customSurface: Int = 0,
+        private val albumArtSurface: Int = 0,
+        private val albumArtPrimary: Int = 0
+    ) {
+        fun isValid(context: Context, palette: PaletteColor? = null): Boolean {
+            if (generalTheme == GeneralTheme.UNUSED) return false
+            if (context.isNightMode != isDark || Preferences.generalTheme != generalTheme) {
+                return false
+            }
+            return when (generalTheme) {
+                GeneralTheme.CUSTOM -> {
+                    Preferences.customColorPrimary == customPrimary &&
+                        Preferences.customColorSurface == customSurface
+                }
+                GeneralTheme.ALBUM_ART -> {
+                    val activePalette = palette ?: Preferences.lastCachedPalette
+                    val expectedSurface = activePalette?.backgroundColor ?: context.surfaceColor()
+                    val expectedPrimary = activePalette?.primaryTextColor ?: context.primaryColor()
+                    albumArtSurface == expectedSurface && albumArtPrimary == expectedPrimary
+                }
+                else -> true
+            }
         }
 
         companion object {
@@ -121,22 +143,40 @@ data class PlayerColorScheme(
          * Returns a default color scheme based on the current app theme.
          *
          * It retrieves standard theme attributes such as primary color, text color, etc.
+         * When [GeneralTheme.ALBUM_ART] is active, resolves directly from [palette] or the
+         * last cached album art palette so theme changes take effect immediately.
          *
          * @param context Context used to resolve theme attributes.
+         * @param palette Optional active album art palette when using [GeneralTheme.ALBUM_ART].
          * @return A [PlayerColorScheme] derived from theme defaults.
          */
-        fun themeColorScheme(context: Context): PlayerColorScheme {
+        fun themeColorScheme(
+            context: Context,
+            palette: PaletteColor? = null
+        ): PlayerColorScheme {
+            val activePalette = if (Preferences.generalTheme == GeneralTheme.ALBUM_ART) {
+                palette ?: Preferences.lastCachedPalette
+            } else {
+                null
+            }
+            val resolvedSurface = activePalette?.backgroundColor ?: context.surfaceColor()
+            val resolvedPrimary = activePalette?.primaryTextColor ?: context.primaryColor()
             return PlayerColorScheme(
                 mode = Mode.AppTheme,
                 appThemeToken = AppThemeToken(
-                    isDark = context.isNightMode
+                    isDark = context.isNightMode,
+                    generalTheme = Preferences.generalTheme,
+                    customPrimary = Preferences.customColorPrimary,
+                    customSurface = Preferences.customColorSurface,
+                    albumArtSurface = resolvedSurface,
+                    albumArtPrimary = resolvedPrimary
                 ),
                 blurToken = BlurToken.None,
                 shadowToken = ShadowToken.None,
-                surfaceColor = context.surfaceColor().lighten(0.05f),
-                primaryColor = context.primaryColor(),
-                toolbarColor = context.primaryColor(),
-                playButtonColor = context.surfaceColor(),
+                surfaceColor = resolvedSurface,
+                primaryColor = resolvedPrimary,
+                toolbarColor = resolvedPrimary,
+                playButtonColor = resolvedSurface,
             )
         }
 
@@ -174,13 +214,16 @@ data class PlayerColorScheme(
 
         fun autoColorScheme(
             context: Context,
-            color: PaletteColor,
+            color: PaletteColor?,
             mode: PlayerColorSchemeMode
         ): PlayerColorScheme {
             val colorScheme = when (mode) {
-                Mode.AppTheme -> themeColorScheme(context)
-                Mode.VibrantColor -> vibrantColorScheme(color)
-                Mode.VibrantGradient -> vibrantGradientScheme(context, color)
+                Mode.AppTheme -> themeColorScheme(context, color)
+                Mode.VibrantColor -> vibrantColorScheme(color ?: PaletteColor.errorColor(context))
+                Mode.VibrantGradient -> vibrantGradientScheme(
+                    context,
+                    color ?: PaletteColor.errorColor(context)
+                )
             }
             check(mode == colorScheme.mode)
             return colorScheme

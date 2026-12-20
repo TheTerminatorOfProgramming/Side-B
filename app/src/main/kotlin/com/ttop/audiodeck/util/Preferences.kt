@@ -28,14 +28,22 @@ import com.ttop.audiodeck.BuildConfig
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.CategoryInfo
 import com.ttop.audiodeck.core.model.Cutoff
+import com.ttop.audiodeck.core.model.PaletteColor
 import com.ttop.audiodeck.core.model.action.QueueClearingBehavior
+import com.ttop.audiodeck.ui.screen.other.readCachedMiniPlayerPalette
+import com.ttop.audiodeck.ui.screen.other.readLatestCachedMiniPlayerPalette
+import com.ttop.audiodeck.ui.screen.other.writeCachedMiniPlayerPalette
 import com.ttop.audiodeck.core.model.player.MetadataField
 import com.ttop.audiodeck.core.model.shuffle.GroupShuffleMode
+import com.ttop.audiodeck.core.model.theme.AppExperienceMode
 import com.ttop.audiodeck.core.model.theme.NowPlayingScreen
+import com.ttop.audiodeck.core.model.theme.UiEffect
 import com.ttop.audiodeck.extensions.files.getCanonicalPathSafe
 import com.ttop.audiodeck.extensions.utilities.*
+import com.ttop.audiodeck.core.model.player.MusicVideoProvider
 import com.ttop.audiodeck.core.model.player.PlayerColorSchemeMode
 import com.ttop.audiodeck.core.model.player.PlayerTransition
+import com.ttop.audiodeck.core.model.player.SideQueuePosition
 import com.ttop.audiodeck.extensions.isTablet
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
@@ -49,13 +57,14 @@ object Preferences : KoinComponent {
     private val context: Context by inject()
 
     val defaultCategories = listOf(
+        CategoryInfo(CategoryInfo.Category.Home, true),
         CategoryInfo(CategoryInfo.Category.Songs, true),
         CategoryInfo(CategoryInfo.Category.Artists, true),
         CategoryInfo(CategoryInfo.Category.Albums, true),
         CategoryInfo(CategoryInfo.Category.Playlists, true),
         CategoryInfo(CategoryInfo.Category.Genres, false),
         CategoryInfo(CategoryInfo.Category.Years, false),
-        CategoryInfo(CategoryInfo.Category.Folders, true),
+        CategoryInfo(CategoryInfo.Category.Folders, false),
         CategoryInfo(CategoryInfo.Category.Search, true),
         CategoryInfo(CategoryInfo.Category.Settings, true)
     )
@@ -86,15 +95,131 @@ object Preferences : KoinComponent {
         get() = preferences.requireString(GENERAL_THEME, GeneralTheme.MD3)
         set(value) = preferences.edit { putString(GENERAL_THEME, value) }
 
+    var experienceMode: AppExperienceMode
+        get() = AppExperienceMode.fromPrefValue(preferences.getString(EXPERIENCE_MODE, null))
+        set(value) = preferences.edit { putString(EXPERIENCE_MODE, value.prefValue) }
+
+    val isLimitedExperience: Boolean
+        get() = experienceMode.isLimited
+
     var libraryCategories: List<CategoryInfo>
-        get() = preferences.nullString(LIBRARY_CATEGORIES).deserialize(
-            defaultCategories
+        get() = normalizeLibraryCategories(
+            preferences.nullString(LIBRARY_CATEGORIES).deserialize(defaultCategories)
         )
         set(categories) = preferences.edit { putString(LIBRARY_CATEGORIES, categories.serialize()) }
 
-    var lastPage: Int
-        get() = preferences.getInt(LAST_PAGE, 0)
-        set(value) = preferences.edit { putInt(LAST_PAGE, value) }
+    var isHomeScreenEnabled: Boolean
+        get() = libraryCategories.firstOrNull { it.category == CategoryInfo.Category.Home }?.visible == true
+        set(enabled) {
+            val updated = toggleHomeCategory(libraryCategories, enabled)
+            libraryCategories = updated
+            if (!enabled && startupPage.equals(CategoryInfo.Category.Home.name, ignoreCase = true)) {
+                startupPage = updated.firstOrNull { it.visible }?.category?.name
+                    ?: CategoryInfo.Category.Songs.name
+            }
+        }
+
+    internal fun normalizeLibraryCategories(saved: List<CategoryInfo>): List<CategoryInfo> {
+        val existingCategories = saved.mapTo(HashSet(saved.size)) { it.category }
+        val missing = CategoryInfo.Category.entries.filter { it !in existingCategories }
+        if (missing.isEmpty()) return saved
+
+        val result = saved.toMutableList()
+        var visibleCount = result.count { it.visible }
+        for (category in missing) {
+            val defaultVisible = defaultCategories.firstOrNull { it.category == category }?.visible ?: false
+            val canShow = defaultVisible && visibleCount < CategoryInfo.MAX_VISIBLE_CATEGORIES
+            val info = CategoryInfo(category, canShow)
+            if (canShow) visibleCount++
+            if (category == CategoryInfo.Category.Home) {
+                result.add(0, info)
+            } else {
+                result.add(info)
+            }
+        }
+        return result
+    }
+
+    internal fun enableCategory(
+        current: List<CategoryInfo>,
+        target: CategoryInfo.Category
+    ): List<CategoryInfo> {
+        val normalized = normalizeLibraryCategories(current)
+            .map { CategoryInfo(it.category, it.visible) }
+            .toMutableList()
+        val targetIndex = normalized.indexOfFirst { it.category == target }
+        if (targetIndex == -1 || normalized[targetIndex].visible) return normalized
+
+        normalized[targetIndex] = CategoryInfo(target, true)
+        var visibleCount = normalized.count { it.visible }
+        if (visibleCount > CategoryInfo.MAX_VISIBLE_CATEGORIES) {
+            val trimPriority = listOf(
+                CategoryInfo.Category.Folders,
+                CategoryInfo.Category.Years,
+                CategoryInfo.Category.Genres,
+                CategoryInfo.Category.Search,
+                CategoryInfo.Category.Playlists,
+                CategoryInfo.Category.Albums,
+                CategoryInfo.Category.Artists,
+                CategoryInfo.Category.Songs,
+                CategoryInfo.Category.Home
+            )
+            for (candidate in trimPriority) {
+                if (visibleCount <= CategoryInfo.MAX_VISIBLE_CATEGORIES) break
+                if (candidate == target) continue
+                val idx = normalized.indexOfFirst { it.category == candidate && it.visible }
+                if (idx != -1) {
+                    normalized[idx] = CategoryInfo(candidate, false)
+                    visibleCount--
+                }
+            }
+        }
+        return normalized
+    }
+
+    fun ensureCategoryVisible(target: CategoryInfo.Category) {
+        val current = libraryCategories
+        val updated = enableCategory(current, target)
+        val changed = current.size != updated.size ||
+            current.indices.any { i ->
+                current[i].category != updated[i].category || current[i].visible != updated[i].visible
+            }
+        if (changed) {
+            libraryCategories = updated
+        }
+    }
+
+    internal fun toggleHomeCategory(
+        current: List<CategoryInfo>,
+        enabled: Boolean
+    ): List<CategoryInfo> {
+        if (enabled) {
+            return enableCategory(current, CategoryInfo.Category.Home)
+        }
+        val normalized = normalizeLibraryCategories(current)
+            .map { CategoryInfo(it.category, it.visible) }
+            .toMutableList()
+        val homeIndex = normalized.indexOfFirst { it.category == CategoryInfo.Category.Home }
+        if (homeIndex == -1) return normalized
+
+        normalized[homeIndex] = CategoryInfo(CategoryInfo.Category.Home, false)
+        if (normalized.count { it.visible } < 2) {
+            val songsIdx = normalized.indexOfFirst { it.category == CategoryInfo.Category.Songs }
+            if (songsIdx != -1) {
+                normalized[songsIdx] = CategoryInfo(CategoryInfo.Category.Songs, true)
+            }
+        }
+        return normalized
+    }
+
+    var startupPage: String
+        get() = preferences.getString(STARTUP_PAGE, "").orEmpty()
+        set(value) {
+            preferences.edit { putString(STARTUP_PAGE, value) }
+            CategoryInfo.Category.entries
+                .firstOrNull { it.name.equals(value, ignoreCase = true) }
+                ?.let { ensureCategoryVisible(it) }
+        }
 
     var lockedPlaylists: Boolean
         get() = preferences.getBoolean(LOCKED_PLAYLISTS, false)
@@ -113,23 +238,25 @@ object Preferences : KoinComponent {
         set(value) = preferences.edit { putBoolean(COMPACT_ARTIST_SONG_VIEW, value) }
 
     var nowPlayingScreen: NowPlayingScreen
-        get() = if (unifiedNps) {
-            preferences.enumValue(NOW_PLAYING_SCREEN, NowPlayingScreen.Card)
-        }else {
-            if (isTablet()) {
+        get() {
+            val stored = if (unifiedNps) {
+                preferences.enumValue(NOW_PLAYING_SCREEN, NowPlayingScreen.Card)
+            } else if (isTablet()) {
                 preferences.enumValue(NOW_PLAYING_SCREEN_FOLDABLE, NowPlayingScreen.Card)
             } else {
                 preferences.enumValue(NOW_PLAYING_SCREEN, NowPlayingScreen.Card)
             }
+            return experienceMode.resolveNowPlayingScreen(stored)
         }
         set(value) {
+            val effective = experienceMode.resolveNowPlayingScreen(value)
             if (unifiedNps) {
-                preferences.edit { putString(NOW_PLAYING_SCREEN, value.name) }
-            }else {
+                preferences.edit { putString(NOW_PLAYING_SCREEN, effective.name) }
+            } else {
                 if (isTablet()) {
-                    preferences.edit { putString(NOW_PLAYING_SCREEN_FOLDABLE, value.name) }
+                    preferences.edit { putString(NOW_PLAYING_SCREEN_FOLDABLE, effective.name) }
                 } else {
-                    preferences.edit { putString(NOW_PLAYING_SCREEN, value.name) }
+                    preferences.edit { putString(NOW_PLAYING_SCREEN, effective.name) }
                 }
             }
         }
@@ -143,7 +270,7 @@ object Preferences : KoinComponent {
         }
 
     var alwaysSkipToFirstVocal: Boolean
-        get() = preferences.getBoolean(ALWAYS_SKIP_TO_FIRST_VOCAL, false)
+        get() = !isLimitedExperience && preferences.getBoolean(ALWAYS_SKIP_TO_FIRST_VOCAL, false)
         set(value) = preferences.edit { putBoolean(ALWAYS_SKIP_TO_FIRST_VOCAL, value) }
 
     var showSyncedLyricsDelayControls: Boolean
@@ -194,9 +321,88 @@ object Preferences : KoinComponent {
         get() = preferences.getBoolean(DASHBOARD_KEEP_AWAKE, true)
         set(value) = preferences.edit { putBoolean(DASHBOARD_KEEP_AWAKE, value) }
 
+    var dashboardMode: String
+        get() = preferences.getString(DASHBOARD_MODE, "car") ?: "car"
+        set(value) = preferences.edit { putString(DASHBOARD_MODE, value) }
+
+    var dashboardDeskNightDim: Boolean
+        get() = preferences.getBoolean(DASHBOARD_DESK_NIGHT_DIM, false)
+        set(value) = preferences.edit { putBoolean(DASHBOARD_DESK_NIGHT_DIM, value) }
+
+    var dashboardDeskShowLyrics: Boolean
+        get() = preferences.getBoolean(DASHBOARD_DESK_SHOW_LYRICS, false)
+        set(value) = preferences.edit { putBoolean(DASHBOARD_DESK_SHOW_LYRICS, value) }
+
+    var autoLaunchCarMode: Boolean
+        get() = !isLimitedExperience && preferences.getBoolean(AUTO_LAUNCH_CAR_MODE, false)
+        set(value) = preferences.edit { putBoolean(AUTO_LAUNCH_CAR_MODE, value) }
+
+    var autoLaunchCarBtDevice: String
+        get() = preferences.getString(AUTO_LAUNCH_CAR_BT_DEVICE, "").orEmpty()
+        set(value) = preferences.edit { putString(AUTO_LAUNCH_CAR_BT_DEVICE, value) }
+
+    var autoLaunchDeskMode: Boolean
+        get() = !isLimitedExperience && preferences.getBoolean(AUTO_LAUNCH_DESK_MODE, false)
+        set(value) = preferences.edit { putBoolean(AUTO_LAUNCH_DESK_MODE, value) }
+
+    var showSideQueue: Boolean
+        get() = preferences.getBoolean(SHOW_SIDE_QUEUE, true)
+        set(value) = preferences.edit { putBoolean(SHOW_SIDE_QUEUE, value) }
+
+    var alwaysShowQueueLargeScreen: Boolean
+        get() = preferences.getBoolean(ALWAYS_SHOW_QUEUE_LARGE_SCREEN, false)
+        set(value) = preferences.edit { putBoolean(ALWAYS_SHOW_QUEUE_LARGE_SCREEN, value) }
+
+    var playOnQueueSelection: Boolean
+        get() = preferences.getBoolean(PLAY_ON_QUEUE_SELECTION, false)
+        set(value) = preferences.edit { putBoolean(PLAY_ON_QUEUE_SELECTION, value) }
+
+    var queueHeaderAtBottom: Boolean
+        get() = preferences.getBoolean(QUEUE_HEADER_AT_BOTTOM, false)
+        set(value) = preferences.edit { putBoolean(QUEUE_HEADER_AT_BOTTOM, value) }
+
+    var sideQueuePosition: SideQueuePosition
+        get() {
+            return preferences.nullString(SIDE_QUEUE_POSITION)?.toEnum<SideQueuePosition>()
+                ?: if (preferences.getBoolean(SIDE_QUEUE_ON_LEFT, false)) {
+                    SideQueuePosition.Left
+                } else {
+                    SideQueuePosition.Right
+                }
+        }
+        set(value) = preferences.edit {
+            putString(SIDE_QUEUE_POSITION, value.name)
+            putBoolean(SIDE_QUEUE_ON_LEFT, value == SideQueuePosition.Left)
+        }
+
     var rotationLock: String?
         get() = preferences.getString(ROTATION_LOCK, "unspecified")
         set(value) = preferences.edit { putString(ROTATION_LOCK, value) }
+
+    var youtubeApiKey: String
+        get() = preferences.getString(YOUTUBE_API_KEY, "").orEmpty()
+        set(value) = preferences.edit { putString(YOUTUBE_API_KEY, value.trim()) }
+
+    var enableMusicVideo: Boolean
+        get() = enableExperimentalSettings && preferences.getBoolean(ENABLE_MUSIC_VIDEO, false)
+        set(value) = preferences.edit { putBoolean(ENABLE_MUSIC_VIDEO, value) }
+
+    var showMusicVideo: Boolean
+        get() = enableMusicVideo && preferences.getBoolean(SHOW_MUSIC_VIDEO, false)
+        set(value) = preferences.edit { putBoolean(SHOW_MUSIC_VIDEO, value) }
+
+    var musicVideoProvider: MusicVideoProvider
+        get() {
+            if (!BuildConfig.ENABLE_INNERTUBE) return MusicVideoProvider.Official
+            return MusicVideoProvider.fromPrefValue(
+                preferences.getString(MUSIC_VIDEO_PROVIDER, null),
+                default = MusicVideoProvider.InnerTube
+            )
+        }
+        set(value) {
+            val effective = if (BuildConfig.ENABLE_INNERTUBE) value else MusicVideoProvider.Official
+            preferences.edit { putString(MUSIC_VIDEO_PROVIDER, effective.prefValue) }
+        }
 
     fun getNowPlayingColorSchemeKey(nps: NowPlayingScreen): String {
         val baseKey = "player_${nps.name.lowercase()}_color_scheme"
@@ -211,14 +417,17 @@ object Preferences : KoinComponent {
         val defaultScheme = nps.defaultColorScheme
         val schemeName = preferences.nullString(getNowPlayingColorSchemeKey(nps))
             ?: defaultScheme.name
-        if (nps.supportedColorSchemes.any { it.name == schemeName }) {
-            return schemeName.toEnum<PlayerColorSchemeMode>() ?: defaultScheme
+        val stored = if (nps.supportedColorSchemes.any { it.name == schemeName }) {
+            schemeName.toEnum<PlayerColorSchemeMode>() ?: defaultScheme
+        } else {
+            defaultScheme
         }
-        return defaultScheme
+        return experienceMode.resolvePlayerColorScheme(stored)
     }
 
     fun setNowPlayingColorSchemeMode(nps: NowPlayingScreen, schemeMode: PlayerColorSchemeMode) {
-        val schemeName = schemeMode.name
+        val effective = experienceMode.resolvePlayerColorScheme(schemeMode)
+        val schemeName = effective.name
         if (nps.supportedColorSchemes.any { it.name == schemeName }) {
             preferences.edit {
                 putString(getNowPlayingColorSchemeKey(nps), schemeName)
@@ -257,7 +466,7 @@ object Preferences : KoinComponent {
         get() = preferences.getBoolean(ENABLE_SCROLLING_TEXT, false)
 
     val displayExtraInfo: Boolean
-        get() = preferences.getBoolean(DISPLAY_EXTRA_INFO, BuildConfig.DEFAULT_DISPLAY_EXTRA_INFO)
+        get() = !isLimitedExperience && preferences.getBoolean(DISPLAY_EXTRA_INFO, BuildConfig.DEFAULT_DISPLAY_EXTRA_INFO)
 
     var nowPlayingExtraInfoList: List<MetadataField>
         get() = preferences.nullString(EXTRA_INFO).deserialize(getDefaultNowPlayingInfo())
@@ -284,6 +493,9 @@ object Preferences : KoinComponent {
     val playOnBluetoothConnect: Boolean
         get() = preferences.getBoolean(PLAY_ON_BLUETOOTH_CONNECT, false)
 
+    val pauseOnZeroVolume: Boolean
+        get() = preferences.getBoolean(PAUSE_ON_ZERO_VOLUME, true)
+
     val preferredBluetoothDevice: String
         get() = preferences.getString(PREFERRED_BLUETOOTH_DEVICE, "").orEmpty()
 
@@ -304,6 +516,62 @@ object Preferences : KoinComponent {
     var onlyAlbumArtists: Boolean
         get() = preferences.getBoolean(ONLY_ALBUM_ARTISTS, true)
         set(value) = preferences.edit { putBoolean(ONLY_ALBUM_ARTISTS, value) }
+
+    var splitMultiArtists: Boolean
+        get() = preferences.getBoolean(SPLIT_MULTI_ARTISTS, true)
+        set(value) = preferences.edit { putBoolean(SPLIT_MULTI_ARTISTS, value) }
+
+    var artistSeparators: Set<String>
+        get() = preferences.getStringSet(ARTIST_SEPARATORS, DEFAULT_ARTIST_SEPARATORS)
+            ?: DEFAULT_ARTIST_SEPARATORS
+        set(value) = preferences.edit { putStringSet(ARTIST_SEPARATORS, value) }
+
+    var artistSplitWhitelist: Set<String>
+        get() = preferences.getStringSet(ARTIST_SPLIT_WHITELIST, emptySet()).orEmpty()
+        set(value) = preferences.edit { putStringSet(ARTIST_SPLIT_WHITELIST, value) }
+
+    var recentSearches: List<String>
+        get() {
+            val raw = preferences.getString(RECENT_SEARCHES, null) ?: return emptyList()
+            return try {
+                val arr = org.json.JSONArray(raw)
+                buildList(arr.length()) {
+                    for (i in 0 until arr.length()) {
+                        val s = arr.optString(i).trim()
+                        if (s.isNotEmpty()) add(s)
+                    }
+                }
+            } catch (_: Exception) {
+                emptyList()
+            }
+        }
+        set(value) {
+            val arr = org.json.JSONArray()
+            value.map { it.trim() }
+                .filter { it.isNotEmpty() }
+                .distinctBy { it.lowercase() }
+                .take(MAX_RECENT_SEARCHES)
+                .forEach { arr.put(it) }
+            preferences.edit { putString(RECENT_SEARCHES, arr.toString()) }
+        }
+
+    fun addRecentSearch(query: String) {
+        val trimmed = query.trim()
+        if (trimmed.length < 2) return
+        val updated = buildList {
+            add(trimmed)
+            addAll(recentSearches.filterNot { it.equals(trimmed, ignoreCase = true) })
+        }
+        recentSearches = updated
+    }
+
+    fun removeRecentSearch(query: String) {
+        recentSearches = recentSearches.filterNot { it.equals(query, ignoreCase = true) }
+    }
+
+    fun clearRecentSearches() {
+        recentSearches = emptyList()
+    }
 
 
     fun getLastAddedCutoff(context: Context): Cutoff =
@@ -351,37 +619,78 @@ object Preferences : KoinComponent {
         get() = preferences.getBoolean(VOICE_SEARCH_DEFAULT, false)
         set(value) = preferences.edit { putBoolean(VOICE_SEARCH_DEFAULT, value) }
 
+    var useCompactSearchLayout: Boolean
+        get() = preferences.getBoolean(COMPACT_SEARCH_LAYOUT, false)
+        set(value) = preferences.edit { putBoolean(COMPACT_SEARCH_LAYOUT, value) }
+
     var hideSearchBar: Boolean
         get() = preferences.getBoolean(HIDE_SEARCH_BAR, false)
         set(value) = preferences.edit { putBoolean(HIDE_SEARCH_BAR, value) }
 
     var miniPlayerAlbumColors: Boolean
-        get() = preferences.getBoolean(MINI_PLAYER_ALBUM_COLORS, false)
+        get() = !isLimitedExperience && preferences.getBoolean(MINI_PLAYER_ALBUM_COLORS, false)
         set(value) = preferences.edit { putBoolean(MINI_PLAYER_ALBUM_COLORS, value) }
 
+    fun getCachedMiniPlayerPalette(songId: Long): PaletteColor? =
+        readCachedMiniPlayerPalette(preferences, songId)
+
+    val lastCachedPalette: PaletteColor?
+        get() = readLatestCachedMiniPlayerPalette(preferences)
+
+    fun saveCachedMiniPlayerPalette(songId: Long, palette: PaletteColor?) {
+        writeCachedMiniPlayerPalette(preferences, songId, palette)
+    }
+
     var enableExperimentalSettings: Boolean
-        get() = preferences.getBoolean(ENABLE_EXPERIMENTAL, false)
+        get() = !isLimitedExperience && preferences.getBoolean(ENABLE_EXPERIMENTAL, false)
         set(value) = preferences.edit { putBoolean(ENABLE_EXPERIMENTAL, value) }
+
+    var enableSongTrivia: Boolean
+        get() = !isLimitedExperience && preferences.getBoolean(ENABLE_SONG_TRIVIA, false)
+        set(value) = preferences.edit { putBoolean(ENABLE_SONG_TRIVIA, value) }
+
+    var showTriviaButton: Boolean
+        get() = enableSongTrivia && preferences.getBoolean(SHOW_TRIVIA_BUTTON, true)
+        set(value) = preferences.edit { putBoolean(SHOW_TRIVIA_BUTTON, value) }
+
+    var uiEffect: UiEffect
+        get() = if (enableExperimentalSettings) {
+            UiEffect.fromPrefValue(preferences.getString(UI_EFFECT, UiEffect.None.prefValue))
+        } else {
+            UiEffect.None
+        }
+        set(value) = preferences.edit { putString(UI_EFFECT, value.prefValue) }
 
     var panelState: Int
         get() = preferences.getInt(PANEL_STATE, STATE_COLLAPSED)
         set(value) = preferences.edit { putInt(PANEL_STATE, value) }
 
     val isCustomFont: Boolean
-        get() = preferences.getBoolean(USE_CUSTOM_FONT, false)
+        get() = !isLimitedExperience && preferences.getBoolean(USE_CUSTOM_FONT, false)
 
-    val ignoreArticlesWhenSorting: Boolean
+    var ignoreArticlesWhenSorting: Boolean
         get() = preferences.getBoolean(IGNORE_ARTICLES_WHEN_SORTING, false)
+        set(value) = preferences.edit { putBoolean(IGNORE_ARTICLES_WHEN_SORTING, value) }
 
     var isFromPlayer: Boolean
         get() = preferences.getBoolean(IS_FROM_PLAYER, false)
         set(value) = preferences.edit { putBoolean(IS_FROM_PLAYER, value) }
 
-    val bottomSheetCornerRadius: Int
+    var bottomSheetCornerRadius: Int
         get() = if (isTablet()) {
             preferences.getInt(BOTTOM_SHEET_CORNER_RADIUS_FOLDABLE, 0)
         } else {
             preferences.getInt(BOTTOM_SHEET_CORNER_RADIUS, 0)
+        }
+        set(value) {
+            val clamped = value.coerceIn(0, 30)
+            preferences.edit {
+                if (isTablet()) {
+                    putInt(BOTTOM_SHEET_CORNER_RADIUS_FOLDABLE, clamped)
+                } else {
+                    putInt(BOTTOM_SHEET_CORNER_RADIUS, clamped)
+                }
+            }
         }
 
     var lastUpdateSearch: Long
@@ -391,6 +700,26 @@ object Preferences : KoinComponent {
     var lastUpdateId: Long
         get() = preferences.getLong(LAST_UPDATE_ID, -1)
         set(value) = preferences.edit { putLong(LAST_UPDATE_ID, value) }
+
+    var lastAppNoticeCheck: Long
+        get() = preferences.getLong(LAST_APP_NOTICE_CHECK, -1L)
+        set(value) = preferences.edit { putLong(LAST_APP_NOTICE_CHECK, value) }
+
+    var dismissedAppNotices: Set<String>
+        get() = preferences.getStringSet(DISMISSED_APP_NOTICES, emptySet())?.toSet().orEmpty()
+        set(value) = preferences.edit { putStringSet(DISMISSED_APP_NOTICES, value.toSet()) }
+
+    fun markAppNoticesDismissed(keys: Collection<String>) {
+        if (keys.isEmpty()) return
+        val updated = LinkedHashSet(dismissedAppNotices)
+        updated.addAll(keys)
+        val trimmed = if (updated.size > 100) {
+            updated.toList().takeLast(100).toSet()
+        } else {
+            updated
+        }
+        dismissedAppNotices = trimmed
+    }
 
     var navRailExpanded: Boolean
         get() = preferences.getBoolean(NAV_RAIL_EXPANDED, false)
@@ -424,17 +753,21 @@ object Preferences : KoinComponent {
         get() = preferences.getBoolean(OPEN_PLAYER_ON_LAUNCH, false)
         set(value) = preferences.edit { putBoolean(OPEN_PLAYER_ON_LAUNCH, value) }
 
-    var navigationRailGravity: Boolean
-        get() = try {
-            preferences.getBoolean(NAVIGATION_RAIL_GRAVITY, false)
-        } catch (_: ClassCastException) {
-            try {
-                preferences.getString(NAVIGATION_RAIL_GRAVITY, "center") == "top"
-            } catch (_: Exception) {
-                false
-            }
-        }
-        set(value) = preferences.edit { putBoolean(NAVIGATION_RAIL_GRAVITY, value) }
+    var bottomButtonsOnTop: Boolean
+        get() = preferences.getBoolean(BOTTOM_BUTTONS_ON_TOP, false)
+        set(value) = preferences.edit { putBoolean(BOTTOM_BUTTONS_ON_TOP, value) }
+
+    var hideNavLabels: Boolean
+        get() = preferences.getBoolean(HIDE_NAV_LABELS, false)
+        set(value) = preferences.edit { putBoolean(HIDE_NAV_LABELS, value) }
+
+    var discogsApiEnabled: Boolean
+        get() = preferences.getBoolean(DISCOGS_API_ENABLED, false)
+        set(value) = preferences.edit { putBoolean(DISCOGS_API_ENABLED, value) }
+
+    var discogsApiKey: String
+        get() = preferences.getString(DISCOGS_API_KEY, "").orEmpty()
+        set(value) = preferences.edit { putString(DISCOGS_API_KEY, value.trim()) }
 
     var customColorPrimary: Int
         get() = preferences.getInt(CUSTOM_PRIMARY, "#DC143C".toColorInt())
@@ -443,6 +776,9 @@ object Preferences : KoinComponent {
     var customColorSurface: Int
         get() = preferences.getInt(CUSTOM_SURFACE, "#FFD700".toColorInt())
         set(value) = preferences.edit { putInt(CUSTOM_SURFACE, value) }
+
+    val isMp3IndexSeeking: Boolean
+        get() = preferences.getBoolean(MP3_INDEX_SEEKING, false)
 
     var customColorHighlight: Int
         get() = preferences.getInt(CUSTOM_HIGHLIGHT, "#01796F".toColorInt())
@@ -459,6 +795,18 @@ object Preferences : KoinComponent {
     var lyricsGestureDoubleTap: Boolean
         get() = preferences.getBoolean(LYRICS_GESTURE_DOUBLE_TAP, false)
         set(value) = preferences.edit { putBoolean(LYRICS_GESTURE_DOUBLE_TAP, value) }
+
+    var lyricsOverAlbumArt: Boolean
+        get() = preferences.getBoolean(LYRICS_OVER_ALBUM_ART, false)
+        set(value) = preferences.edit { putBoolean(LYRICS_OVER_ALBUM_ART, value) }
+
+    var lyricsPinchToZoom: Boolean
+        get() = preferences.getBoolean(LYRICS_PINCH_TO_ZOOM, false)
+        set(value) = preferences.edit { putBoolean(LYRICS_PINCH_TO_ZOOM, value) }
+
+    var roundAlbumCover: Boolean
+        get() = preferences.getBoolean(ROUND_ALBUM_COVER, true)
+        set(value) = preferences.edit { putBoolean(ROUND_ALBUM_COVER, value) }
 
     fun SharedPreferences.nullString(key: String): String? = getString(key, null)
 
@@ -477,6 +825,7 @@ interface GeneralTheme {
         const val AUTO = "auto"
         const val MD3 = "md3"
         const val CUSTOM = "custom"
+        const val ALBUM_ART = "album_art"
         const val UNUSED = "unused" //USED TO TRICK THE PLAYER THEME. DO NOT USE OTHERWISE
     }
 }
@@ -521,7 +870,6 @@ interface UpdateSearchMode {
 }
 const val GENERAL_THEME = "general_theme"
 const val LIBRARY_CATEGORIES = "library_categories"
-const val LAST_PAGE = "last_page"
 const val HORIZONTAL_ARTIST_ALBUMS = "horizontal_artist_albums"
 const val COMPACT_ALBUM_SONG_VIEW = "compact_album_song_view"
 const val COMPACT_ARTIST_SONG_VIEW = "compact_artist_song_view"
@@ -556,7 +904,14 @@ const val CLEAR_QUEUE_ON_COMPLETION = "clear_queue_on_completion"
 const val VOICE_SEARCH_DEFAULT = "voice_search_default"
 const val LASTFM_LOGIN = "lastfm_login"
 const val LISTENBRAINZ_LOGIN = "listenbrainz_login"
+const val YOUTUBE_API_KEY = "youtube_api_key"
+const val ENABLE_MUSIC_VIDEO = "enable_music_video"
+const val SHOW_MUSIC_VIDEO = "show_music_video"
+const val MUSIC_VIDEO_PROVIDER = "music_video_provider"
 const val ENABLE_EXPERIMENTAL = "enable_experimental"
+const val ENABLE_SONG_TRIVIA = "enable_song_trivia"
+const val SHOW_TRIVIA_BUTTON = "show_trivia_button"
+const val UI_EFFECT = "ui_effect"
 const val PANEL_STATE = "panel_state"
 const val USE_CUSTOM_FONT = "use_custom_font"
 const val IGNORE_ARTICLES_WHEN_SORTING = "ignore_articles_when_sorting"
@@ -565,6 +920,8 @@ const val BOTTOM_SHEET_CORNER_RADIUS = "bottom_sheet_corner_radius"
 const val BOTTOM_SHEET_CORNER_RADIUS_FOLDABLE = "bottom_sheet_corner_radius_foldable"
 const val LAST_UPDATE_SEARCH = "last_update_search"
 const val LAST_UPDATE_ID = "last_update_id"
+const val LAST_APP_NOTICE_CHECK = "last_app_notice_check"
+const val DISMISSED_APP_NOTICES = "dismissed_app_notices"
 const val NAV_RAIL_EXPANDED = "nav_rail_expanded"
 const val LAST_UPDATE_VERSION_MAJOR = "last_update_version_major"
 const val LAST_UPDATE_VERSION_MINOR = "last_update_version_minor"
@@ -580,15 +937,48 @@ const val USE_GLOBAL_LYRICS_DELAY = "use_global_lyrics_delay"
 const val ENABLE_CROSSFADE = "enable_crossfade"
 const val CROSSFADE_DURATION = "crossfade_duration"
 const val ENABLE_PAUSE_FADE = "enable_pause_fade"
+const val PAUSE_ON_ZERO_VOLUME = "pause_on_zero_volume"
 const val CUSTOM_PRIMARY = "custom_primary"
 const val CUSTOM_SURFACE = "custom_surface"
 const val CUSTOM_HIGHLIGHT = "custom_highlight"
 const val DASHBOARD_KEEP_AWAKE = "dashboard_keep_awake"
+const val DASHBOARD_MODE = "dashboard_mode"
+const val DASHBOARD_DESK_NIGHT_DIM = "dashboard_desk_night_dim"
+const val DASHBOARD_DESK_SHOW_LYRICS = "dashboard_desk_show_lyrics"
+const val AUTO_LAUNCH_CAR_MODE = "auto_launch_car_mode"
+const val AUTO_LAUNCH_CAR_BT_DEVICE = "auto_launch_car_bt_device"
+const val AUTO_LAUNCH_DESK_MODE = "auto_launch_desk_mode"
+const val SHOW_SIDE_QUEUE = "show_side_queue"
+const val SIDE_QUEUE_ON_LEFT = "side_queue_on_left"
+const val SIDE_QUEUE_POSITION = "side_queue_position"
 const val HIDE_SEARCH_BAR = "hide_search_bar"
 const val CHOOSE_LIBRARY_FOLDERS = "choose_library_folders"
 const val MINI_PLAYER_ALBUM_COLORS = "mini_player_album_colors"
+const val MINI_PLAYER_CACHE_SONG_ID = "mini_player_cache_song_id"
+const val MINI_PLAYER_CACHE_BG_COLOR = "mini_player_cache_bg_color"
+const val MINI_PLAYER_CACHE_PRIMARY_COLOR = "mini_player_cache_primary_color"
+const val MINI_PLAYER_CACHE_HIGHLIGHT_COLOR = "mini_player_cache_highlight_color"
 const val ON_CLEAR_QUEUE_ACTION = "on_clear_queue_action"
 const val OPEN_PLAYER_ON_LAUNCH = "open_player_on_launch"
 const val ALWAYS_SHOW_LYRICS = "always_show_lyrics"
 const val LYRICS_GESTURE_DOUBLE_TAP = "lyrics_gesture_double_tap"
-const val NAVIGATION_RAIL_GRAVITY = "navigation_rail_gravity"
+const val LYRICS_OVER_ALBUM_ART = "lyrics_over_album_art"
+const val LYRICS_PINCH_TO_ZOOM = "lyrics_pinch_to_zoom"
+const val ROUND_ALBUM_COVER = "round_album_cover"
+const val BOTTOM_BUTTONS_ON_TOP = "bottom_buttons_on_top"
+const val HIDE_NAV_LABELS = "hide_nav_labels"
+const val ALWAYS_SHOW_QUEUE_LARGE_SCREEN = "always_show_queue_large_screen"
+const val QUEUE_HEADER_AT_BOTTOM = "queue_header_at_bottom"
+const val PLAY_ON_QUEUE_SELECTION = "play_on_queue_selection"
+const val DISCOGS_API_ENABLED = "discogs_api_enabled"
+const val DISCOGS_API_KEY = "discogs_api_key"
+const val SPLIT_MULTI_ARTISTS = "split_multi_artists"
+const val ARTIST_SEPARATORS = "artist_separators"
+const val ARTIST_SPLIT_WHITELIST = "artist_split_whitelist"
+const val RECENT_SEARCHES = "recent_searches"
+const val COMPACT_SEARCH_LAYOUT = "compact_search_layout"
+const val STARTUP_PAGE = "startup_page"
+const val EXPERIENCE_MODE = "experience_mode"
+private const val MAX_RECENT_SEARCHES = 10
+
+val DEFAULT_ARTIST_SEPARATORS: Set<String> = setOf(";", "/", ",", "&", "feat", "x", "+", "with")

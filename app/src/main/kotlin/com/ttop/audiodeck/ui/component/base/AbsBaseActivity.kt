@@ -29,11 +29,13 @@ import androidx.core.app.ActivityCompat.requestPermissions
 import androidx.core.app.ActivityCompat.shouldShowRequestPermissionRationale
 import com.google.android.material.snackbar.Snackbar
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.extensions.getStoragePermissions
+import com.ttop.audiodeck.data.local.library.CustomLibraryScanner
 import com.ttop.audiodeck.extensions.rootView
+import org.koin.android.ext.android.inject
 
 abstract class AbsBaseActivity : AbsThemeActivity() {
 
+    private val customLibraryScanner: CustomLibraryScanner by inject()
     private lateinit var permissions: Array<String>
     private var hadPermissions = false
 
@@ -60,13 +62,14 @@ abstract class AbsBaseActivity : AbsThemeActivity() {
     protected open fun onHasPermissionsChanged(hasPermissions: Boolean) {}
 
     protected open fun getPermissionsToRequest(): Array<String> {
-        return getStoragePermissions().toTypedArray()
+        return emptyArray()
     }
 
     protected fun hasPermissions(): Boolean {
-        return permissions.all {
+        val runtimeGranted = permissions.all {
             ActivityCompat.checkSelfPermission(this, it) == PackageManager.PERMISSION_GRANTED
         }
+        return runtimeGranted && customLibraryScanner.hasAccessibleFolders()
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
@@ -95,8 +98,8 @@ abstract class AbsBaseActivity : AbsThemeActivity() {
                     return
                 }
             }
-            hadPermissions = true
-            onHasPermissionsChanged(true)
+            hadPermissions = hasPermissions()
+            onHasPermissionsChanged(hadPermissions)
         }
     }
 

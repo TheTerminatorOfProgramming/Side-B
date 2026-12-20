@@ -18,63 +18,328 @@
 package com.ttop.audiodeck.ui.screen.library.artists
 
 import android.os.Bundle
+import android.view.LayoutInflater
 import android.view.Menu
-import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
-import androidx.core.content.edit
+import android.view.ViewGroup
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.livedata.observeAsState
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.fragment.findNavController
-import androidx.recyclerview.widget.GridLayoutManager
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.core.model.GridViewType
+import com.ttop.audiodeck.coil.DEFAULT_ARTIST_IMAGE
 import com.ttop.audiodeck.core.model.sort.SortKey
 import com.ttop.audiodeck.core.sort.ArtistSortMode
 import com.ttop.audiodeck.core.sort.SongSortMode
 import com.ttop.audiodeck.data.model.Artist
-import com.ttop.audiodeck.extensions.isDeviceFoldable
 import com.ttop.audiodeck.extensions.isTablet
+import com.ttop.audiodeck.extensions.media.albumCountStr
+import com.ttop.audiodeck.extensions.media.asSectionName
+import com.ttop.audiodeck.extensions.media.displayName
+import com.ttop.audiodeck.extensions.media.songCountStr
 import com.ttop.audiodeck.extensions.navigation.artistDetailArgs
-import com.ttop.audiodeck.extensions.navigation.asFragmentExtras
+import com.ttop.audiodeck.extensions.resources.performHapticFeedback
+import com.ttop.audiodeck.extensions.resources.primaryColor
+import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.extensions.showToast
-import com.ttop.audiodeck.ui.IArtistCallback
-import com.ttop.audiodeck.ui.adapters.artist.ArtistAdapter
-import com.ttop.audiodeck.ui.component.base.AbsRecyclerViewCustomGridSizeFragment
+import com.ttop.audiodeck.ui.component.base.AbsLibraryTabFragment
+import com.ttop.audiodeck.ui.component.base.clearMasterDetailHandoff
+import com.ttop.audiodeck.ui.component.base.matchArtistForDetailArgs
+import com.ttop.audiodeck.ui.component.base.peekMasterDetailHandoff
+import com.ttop.audiodeck.ui.component.compose.LibraryItemStyle
+import com.ttop.audiodeck.ui.component.compose.LibraryMediaItem
+import com.ttop.audiodeck.ui.component.compose.LibraryTabScaffold
 import com.ttop.audiodeck.ui.component.menu.onArtistMenu
 import com.ttop.audiodeck.ui.component.menu.onArtistsMenu
+import com.ttop.audiodeck.ui.dialogs.library.ArtistSeparatorsDialog
+import com.ttop.audiodeck.ui.dialogs.library.ArtistSplitExceptionsDialog
 import com.ttop.audiodeck.ui.screen.library.ReloadType
+import com.ttop.audiodeck.ui.theme.AudioDeckTheme
 import com.ttop.audiodeck.util.Preferences
 
-class ArtistListFragment : AbsRecyclerViewCustomGridSizeFragment<ArtistAdapter, GridLayoutManager>(),
-    IArtistCallback {
+class ArtistListFragment : AbsLibraryTabFragment() {
 
-    override val titleRes: Int = R.string.artists_label
-    override val isShuffleVisible: Boolean = true
-    override val emptyMessageRes: Int
-        get() = R.string.no_artists_label
+    override val supportsMasterDetail: Boolean = true
+    override val masterDetailEmptyTextRes: Int = R.string.master_detail_select_artist
+    override val tabMenuTitleRes: Int = R.string.artists_label
+    override val emptyMessageRes: Int = R.string.no_artists_label
 
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(view, savedInstanceState)
-        libraryViewModel.getArtists().observe(viewLifecycleOwner) { artists ->
-            hasObservedData = true
-            adapter?.dataSet = artists
-        }
+    private var sortVersion by mutableIntStateOf(0)
 
-        checkForMargins(recyclerView)
-    }
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?
+    ): View {
+        return ComposeView(requireContext()).apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            setContent {
+                AudioDeckTheme {
+                    val context = LocalContext.current
+                    val isTablet = LocalResources.current.isTablet
+                    val primaryColor = Color(context.primaryColor())
+                    val surfaceColor = Color(context.surfaceColor())
 
-    override fun onShuffleClicked() {
-        super.onShuffleClicked()
-        adapter?.dataSet?.let {
-            playerViewModel.openShuffle(
-                providers = it,
-                mode = Preferences.artistShuffleMode,
-                sortMode = SongSortMode.Dynamic(SortKey.Name)
-            ).observe(viewLifecycleOwner) { success ->
-                if (success) {
-                    showToast(R.string.artists_shuffle)
+                    val artistsState by libraryViewModel.getArtists().observeAsState()
+                    val queue by playerViewModel.queueFlow.collectAsStateWithLifecycle(
+                        initialValue = playerViewModel.queue
+                    )
+
+                    val hasObserved = artistsState != null
+                    val artists = artistsState.orEmpty()
+                    val currentSortVersion = sortVersion
+
+                    val masterDetailActive = isMasterDetailActive
+                    val gridColumns = currentGridSize
+                    val itemStyle = LibraryItemStyle.ListRow
+
+                    LaunchedEffect(artistsState, masterDetailActive, detailContainerVersion) {
+                        if (masterDetailActive && artistsState != null) {
+                            val handoff = peekMasterDetailHandoff(R.id.nav_artist_detail)
+                            if (handoff != null) {
+                                val args = ArtistDetailFragmentArgs.fromBundle(handoff.arguments)
+                                val matched = matchArtistForDetailArgs(
+                                    artists = artists,
+                                    artistId = args.artistId,
+                                    artistName = args.artistName
+                                )
+                                clearMasterDetailHandoff()
+                                if (matched != null) {
+                                    showArtistDetail(matched)
+                                }
+                                return@LaunchedEffect
+                            }
+                            val selectedKey = selectedDetailKeyState
+                            if (selectedKey != null) {
+                                val currentSelected = artists.firstOrNull {
+                                    artistDetailKey(it) == selectedKey
+                                }
+                                if (currentSelected == null) {
+                                    clearDetailFragment()
+                                } else {
+                                    showArtistDetail(currentSelected)
+                                }
+                            }
+                        }
+                    }
+
+                    val sectionLabels = remember(artists, currentSortVersion, sortPrefsVersion) {
+                        artists.map { artist ->
+                            artist.displayName().asSectionName(ArtistSortMode.AllArtists)
+                        }
+                    }
+
+                    var selectedKeys by remember { mutableStateOf(emptySet<String>()) }
+                    LaunchedEffect(clearSelectionTrigger) {
+                        if (clearSelectionTrigger > 0) selectedKeys = emptySet()
+                    }
+                    LaunchedEffect(artists) {
+                        if (selectedKeys.isNotEmpty()) {
+                            val valid = artists.mapTo(HashSet(artists.size)) { artistDetailKey(it) }
+                            selectedKeys = selectedKeys.intersect(valid)
+                        }
+                    }
+
+                    val inSelectionMode = selectedKeys.isNotEmpty()
+                    val selectedArtists = remember(artists, selectedKeys) {
+                        if (selectedKeys.isEmpty()) emptyList()
+                        else artists.filter { artistDetailKey(it) in selectedKeys }
+                    }
+                    val selectionTitle = when (selectedArtists.size) {
+                        0 -> ""
+                        1 -> selectedArtists.first().displayName()
+                        else -> stringResource(R.string.x_selected, selectedArtists.size)
+                    }
+
+                    LibraryTabScaffold(
+                        hasObservedData = hasObserved,
+                        itemCount = artists.size,
+                        sectionLabels = sectionLabels,
+                        isYearIndexBar = false,
+                        gridColumns = gridColumns,
+                        itemStyle = itemStyle,
+                        emptyMessage = stringResource(emptyMessageRes),
+                        isTablet = isTablet,
+                        isMasterDetailActive = masterDetailActive,
+                        masterDetailEmptyText = stringResource(masterDetailEmptyTextRes),
+                        selectedDetailKey = selectedDetailKeyState,
+                        hasQueue = queue.isNotEmpty(),
+                        navRailExpanded = navRailExpandedState,
+                        selectedCount = selectedArtists.size,
+                        selectionTitle = selectionTitle,
+                        allSelected = artists.isNotEmpty() && selectedKeys.size == artists.size,
+                        scrollToTopTrigger = scrollToTopTrigger,
+                        onClearSelection = { selectedKeys = emptySet() },
+                        onToggleSelectAll = {
+                            selectedKeys = if (selectedKeys.size == artists.size) {
+                                emptySet()
+                            } else {
+                                artists.mapTo(LinkedHashSet(artists.size)) { artistDetailKey(it) }
+                            }
+                        },
+                        onSelectionMenuClick = {
+                            showHostSelectionMenu(
+                                menuRes = R.menu.menu_media_selection,
+                                onMenuItemSelected = { host, item ->
+                                    selectedArtists.onArtistsMenu(host, item)
+                                }
+                            )
+                        },
+                        onMenuFabClick = { showTabMenu() },
+                        onDetailContainerAttached = { onDetailContainerAttached(it) }
+                    ) {
+                        items(
+                            items = artists,
+                            key = { artist -> artistDetailKey(artist) }
+                        ) { artist ->
+                            val key = artistDetailKey(artist)
+                            val isChecked = key in selectedKeys
+                            val isMasterSelected = masterDetailActive && selectedDetailKeyState == key
+
+                            LibraryMediaItem(
+                                cacheKey = key,
+                                model = artist,
+                                placeholderIcon = DEFAULT_ARTIST_IMAGE,
+                                title = artist.displayName(),
+                                subtitle = artist.albumCountStr(context),
+                                subtitle2 = artist.songCountStr(context),
+                                style = itemStyle,
+                                isTablet = isTablet,
+                                isChecked = isChecked,
+                                isMasterSelected = isMasterSelected,
+                                showMenuButton = true,
+                                primaryColor = primaryColor,
+                                surfaceColor = surfaceColor,
+                                onClick = {
+                                    if (inSelectionMode) {
+                                        selectedKeys = if (isChecked) {
+                                            selectedKeys - key
+                                        } else {
+                                            selectedKeys + key
+                                        }
+                                    } else {
+                                        openArtist(artist)
+                                    }
+                                },
+                                onLongClick = {
+                                    selectedKeys = if (isChecked) {
+                                        selectedKeys - key
+                                    } else {
+                                        selectedKeys + key
+                                    }
+                                },
+                                onMenuClick = {
+                                    showHostItemMenu(
+                                        menuRes = R.menu.menu_item_artist,
+                                        onMenuItemSelected = { host, item ->
+                                            artist.onArtistMenu(host, item)
+                                        }
+                                    )
+                                }
+                            )
+                        }
+                    }
                 }
             }
         }
+    }
+
+    private fun artistDetailKey(artist: Artist) = "artist_${artist.id}_${artist.name}"
+
+    private fun showArtistDetail(artist: Artist) {
+        val detailFragment = ArtistDetailFragment().apply {
+            arguments = artistDetailArgs(artist)
+        }
+        showDetailFragment(detailFragment, artistDetailKey(artist))
+    }
+
+    fun openArtist(artist: Artist) {
+        if (isMasterDetailActive) {
+            view?.performHapticFeedback()
+            showArtistDetail(artist)
+            return
+        }
+        findNavController().navigate(R.id.nav_artist_detail, artistDetailArgs(artist))
+    }
+
+    override fun onShuffleClicked() {
+        val artists = libraryViewModel.getArtists().value ?: return
+        playerViewModel.openShuffle(
+            providers = artists,
+            mode = Preferences.artistShuffleMode,
+            sortMode = SongSortMode.Dynamic(SortKey.Name)
+        ).observe(viewLifecycleOwner) { success ->
+            if (success) {
+                showToast(R.string.artists_shuffle)
+            }
+        }
+    }
+
+    override fun onPrepareTabMenu(menu: Menu) {
+        ArtistSortMode.AllArtists.createMenu(menu)
+        menu.add(0, R.id.action_album_artist, 0, R.string.show_album_artists).apply {
+            isCheckable = true
+            isChecked = Preferences.onlyAlbumArtists
+            setIcon(R.drawable.ic_artist_24dp)
+        }
+        menu.addSubMenu(0, R.id.action_split_artists_menu, 0, R.string.split_multi_artists_title).apply {
+            item.setIcon(R.drawable.ic_arrow_forward_24dp)
+            add(0, R.id.action_split_multi_artists, 0, R.string.split_multi_artists_title).apply {
+                isCheckable = true
+                isChecked = Preferences.splitMultiArtists
+                setIcon(R.drawable.ic_artist_24dp)
+            }
+            add(0, R.id.action_artist_separators, 1, R.string.artist_separators_title).apply {
+                isEnabled = Preferences.splitMultiArtists
+                setIcon(R.drawable.ic_edit_note_24dp)
+            }
+            add(0, R.id.action_artist_split_whitelist, 2, R.string.artist_whitelist_title).apply {
+                isEnabled = Preferences.splitMultiArtists
+                setIcon(R.drawable.ic_edit_24dp)
+            }
+        }
+    }
+
+    override fun onTabMenuItemSelected(item: MenuItem): Boolean {
+        if (item.itemId == R.id.action_album_artist) {
+            item.isChecked = !item.isChecked
+            Preferences.onlyAlbumArtists = item.isChecked
+            libraryViewModel.forceReload(ReloadType.Artists)
+            return true
+        }
+        if (item.itemId == R.id.action_split_multi_artists) {
+            item.isChecked = !item.isChecked
+            Preferences.splitMultiArtists = item.isChecked
+            libraryViewModel.forceReload(ReloadType.Artists)
+            return true
+        }
+        if (item.itemId == R.id.action_artist_separators) {
+            ArtistSeparatorsDialog().show(childFragmentManager, "ARTIST_SEPARATORS")
+            return true
+        }
+        if (item.itemId == R.id.action_artist_split_whitelist) {
+            ArtistSplitExceptionsDialog().show(childFragmentManager, "ARTIST_SPLIT_EXCEPTIONS")
+            return true
+        }
+        if (ArtistSortMode.AllArtists.sortItemSelected(item)) {
+            sortVersion++
+            libraryViewModel.forceReload(ReloadType.Artists)
+            return true
+        }
+        return false
     }
 
     override fun onResume() {
@@ -82,150 +347,8 @@ class ArtistListFragment : AbsRecyclerViewCustomGridSizeFragment<ArtistAdapter, 
         libraryViewModel.forceReload(ReloadType.Artists)
     }
 
-    override fun createLayoutManager(): GridLayoutManager {
-        return GridLayoutManager(activity, gridSize)
-    }
-
-    override fun createAdapter(): ArtistAdapter {
-        val itemLayoutRes = itemLayoutRes
-        notifyLayoutResChanged(itemLayoutRes)
-
-        val dataSet: List<Artist> = if (adapter == null) ArrayList() else adapter!!.dataSet
-        return ArtistAdapter(
-            activity = mainActivity,
-            dataSet = dataSet,
-            itemLayoutRes = itemLayoutRes,
-            sortMode = ArtistSortMode.AllArtists,
-            callback = this,
-            recyclerView = recyclerView,
-            margin = 200
-        )
-    }
-
-    override fun artistClick(artist: Artist, sharedElements: Array<Pair<View, String>>?) {
-        findNavController().navigate(
-            R.id.nav_artist_detail,
-            artistDetailArgs(artist),
-            null,
-            sharedElements.asFragmentExtras()
-        )
-    }
-
-    override fun artistMenuItemClick(
-        artist: Artist,
-        menuItem: MenuItem,
-        sharedElements: Array<Pair<View, String>>?
-    ): Boolean {
-        return artist.onArtistMenu(this, menuItem)
-    }
-
-    override fun artistsMenuItemClick(artists: List<Artist>, menuItem: MenuItem) {
-        artists.onArtistsMenu(this, menuItem)
-    }
-
-    override fun onCreateMenu(menu: Menu, inflater: MenuInflater) {
-        super.onCreateMenu(menu, inflater)
-        ArtistSortMode.AllArtists.createMenu(menu)
-        menu.add(0, R.id.action_album_artist, 0, R.string.show_album_artists).apply {
-            isCheckable = true
-            isChecked = Preferences.onlyAlbumArtists
-            setIcon(R.drawable.ic_artist_24dp)
-        }
-    }
-
-    override fun onMenuItemSelected(item: MenuItem): Boolean {
-        if (item.itemId == R.id.action_album_artist) {
-            item.isChecked = !item.isChecked
-            Preferences.onlyAlbumArtists = item.isChecked
-            libraryViewModel.forceReload(ReloadType.Artists)
-            return true
-        }
-        if (ArtistSortMode.AllArtists.sortItemSelected(item)) {
-            libraryViewModel.forceReload(ReloadType.Artists)
-            return true
-        }
-        return super.onMenuItemSelected(item)
-    }
-
-    override fun getSavedViewType(): GridViewType {
-        return if (isDeviceFoldable()) {
-            if (resources.isTablet) {
-                GridViewType.entries.firstOrNull {
-                    it.name == sharedPreferences.getString(VIEW_TYPE_FOLDABLE, null)
-                } ?: GridViewType.Normal
-            } else {
-                GridViewType.entries.firstOrNull {
-                    it.name == sharedPreferences.getString(VIEW_TYPE, null)
-                } ?: GridViewType.Normal
-            }
-        } else {
-            GridViewType.entries.firstOrNull {
-                it.name == sharedPreferences.getString(VIEW_TYPE, null)
-            } ?: GridViewType.Normal
-        }
-    }
-
-    override fun saveViewType(viewType: GridViewType) {
-        if (isDeviceFoldable()) {
-            if (resources.isTablet) {
-                sharedPreferences.edit { putString(VIEW_TYPE_FOLDABLE, viewType.name) }
-            }else {
-                sharedPreferences.edit { putString(VIEW_TYPE, viewType.name) }
-            }
-        }else {
-            sharedPreferences.edit { putString(VIEW_TYPE, viewType.name) }
-        }
-    }
-
-    override fun getSavedGridSize(): Int {
-        return if (isDeviceFoldable()) {
-            if (resources.isTablet) {
-                sharedPreferences.getInt(GRID_SIZE_FOLDABLE, defaultGridSize)
-            }else {
-                sharedPreferences.getInt(GRID_SIZE, defaultGridSize)
-            }
-        }else {
-            sharedPreferences.getInt(GRID_SIZE, defaultGridSize)
-        }
-    }
-
-    override fun saveGridSize(newGridSize: Int) {
-        if (isDeviceFoldable()) {
-            if (resources.isTablet) {
-                sharedPreferences.edit {
-                    putInt(GRID_SIZE_FOLDABLE, newGridSize)
-                }
-            }else {
-                sharedPreferences.edit {
-                    putInt(GRID_SIZE, newGridSize)
-                }
-            }
-        }else {
-            sharedPreferences.edit {
-                putInt(GRID_SIZE, newGridSize)
-            }
-        }
-    }
-
-    override fun onGridSizeChanged(isLand: Boolean, gridColumns: Int) {
-        layoutManager?.spanCount = gridColumns
-        adapter?.notifyDataSetChanged()
-    }
-
     override fun onMediaContentChanged() {
         super.onMediaContentChanged()
         libraryViewModel.forceReload(ReloadType.Artists)
-    }
-
-    override fun onPause() {
-        super.onPause()
-        adapter?.actionMode?.finish()
-    }
-
-    companion object {
-        private const val VIEW_TYPE = "artists_view_type"
-        private const val VIEW_TYPE_FOLDABLE = "artists_view_type_foldable"
-        private const val GRID_SIZE = "artists_grid_size"
-        private const val GRID_SIZE_FOLDABLE = "artists_grid_size_foldable"
     }
 }

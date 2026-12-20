@@ -3,21 +3,26 @@ package com.ttop.audiodeck.core.model.audiodevice
 import android.media.AudioFormat
 import java.util.Locale
 
-sealed class BitPerfectState(val isActive: Boolean, val isVolumeFixed: Boolean) {
+sealed class BitPerfectState(
+    val isActive: Boolean,
+    open val isVolumeFixed: Boolean
+) {
     abstract val encodingLabel: String
     abstract val sampleRateLabel: String
 
-    class Inactive(isVolumeFixed: Boolean) : BitPerfectState(false, isVolumeFixed) {
+    data class Inactive(
+        override val isVolumeFixed: Boolean
+    ) : BitPerfectState(false, isVolumeFixed) {
         override val encodingLabel: String = "N/A"
         override val sampleRateLabel: String = "N/A"
     }
 
-    class Active(
+    data class Active(
         val deviceName: String,
         val sampleRate: Int,
         val channelCount: Int,
         val encoding: Int,
-        isVolumeFixed: Boolean
+        override val isVolumeFixed: Boolean
     ) : BitPerfectState(true, isVolumeFixed) {
 
         override val encodingLabel: String

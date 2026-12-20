@@ -17,26 +17,36 @@
 
 package com.ttop.audiodeck.ui.screen.library.search
 
-import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.os.Bundle
 import android.speech.RecognizerIntent
-import android.view.*
-import android.view.animation.AnimationUtils
-import android.widget.TextView
-import androidx.activity.result.ActivityResultLauncher
+import android.view.LayoutInflater
+import android.view.Menu
+import android.view.MenuInflater
+import android.view.MenuItem
+import android.view.View
+import android.view.ViewGroup
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.core.os.BundleCompat
-import androidx.core.view.*
-import androidx.core.widget.doAfterTextChanged
+import androidx.fragment.app.Fragment
+import androidx.fragment.app.FragmentTransaction
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.fragment.findNavController
-import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.recyclerview.widget.RecyclerView.AdapterDataObserver
-import androidx.transition.TransitionManager
-import com.google.android.material.chip.Chip
-import com.google.android.material.chip.ChipGroup
+import androidx.window.layout.WindowInfoTracker
+import androidx.window.layout.WindowLayoutInfo
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.data.SearchFilter
 import com.ttop.audiodeck.data.local.room.PlaylistWithSongs
@@ -45,68 +55,308 @@ import com.ttop.audiodeck.data.model.Artist
 import com.ttop.audiodeck.data.model.Genre
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.data.model.search.SearchQuery
-import com.ttop.audiodeck.databinding.FragmentSearchBinding
-import com.ttop.audiodeck.extensions.*
-import com.ttop.audiodeck.extensions.navigation.*
-import com.ttop.audiodeck.extensions.resources.focusAndShowKeyboard
-import com.ttop.audiodeck.extensions.resources.onVerticalScroll
+import com.ttop.audiodeck.extensions.getCurrentScreenId
+import com.ttop.audiodeck.extensions.hideSoftKeyboard
+import com.ttop.audiodeck.extensions.isTablet
+import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
+import com.ttop.audiodeck.extensions.materialSharedAxis
+import com.ttop.audiodeck.extensions.navigation.albumDetailArgs
+import com.ttop.audiodeck.extensions.navigation.artistDetailArgs
+import com.ttop.audiodeck.extensions.navigation.genreDetailArgs
+import com.ttop.audiodeck.extensions.navigation.playlistDetailArgs
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
-import com.ttop.audiodeck.extensions.resources.reactionToKey
-import com.ttop.audiodeck.extensions.resources.setupStatusBarForeground
-import com.ttop.audiodeck.ui.ISearchCallback
-import com.ttop.audiodeck.ui.adapters.SearchAdapter
+import com.ttop.audiodeck.extensions.showToast
+import com.ttop.audiodeck.ui.IScrollHelper
 import com.ttop.audiodeck.ui.component.base.AbsMainActivityFragment
-import com.ttop.audiodeck.ui.component.menu.*
+import com.ttop.audiodeck.ui.component.base.EXTRA_FROM_SEARCH_RESULT
+import com.ttop.audiodeck.ui.component.base.MasterDetailHandoff
+import com.ttop.audiodeck.ui.component.base.MasterDetailHost
+import com.ttop.audiodeck.ui.component.base.clearMasterDetailHandoff
+import com.ttop.audiodeck.ui.component.base.matchArtistForDetailArgs
+import com.ttop.audiodeck.ui.component.base.peekMasterDetailHandoff
+import com.ttop.audiodeck.ui.component.menu.MenuBottomSheetDialog
+import com.ttop.audiodeck.ui.component.menu.onAlbumMenu
+import com.ttop.audiodeck.ui.component.menu.onArtistMenu
+import com.ttop.audiodeck.ui.component.menu.onPlaylistMenu
+import com.ttop.audiodeck.ui.component.menu.onSongMenu
+import com.ttop.audiodeck.ui.component.menu.onSongsMenu
+import com.ttop.audiodeck.ui.screen.library.albums.AlbumDetailFragment
+import com.ttop.audiodeck.ui.screen.library.albums.AlbumDetailFragmentArgs
+import com.ttop.audiodeck.ui.screen.library.artists.ArtistDetailFragment
+import com.ttop.audiodeck.ui.screen.library.artists.ArtistDetailFragmentArgs
+import com.ttop.audiodeck.ui.screen.library.genres.GenreDetailFragment
+import com.ttop.audiodeck.ui.screen.library.genres.GenreDetailFragmentArgs
+import com.ttop.audiodeck.ui.screen.library.playlists.PlaylistDetailFragment
+import com.ttop.audiodeck.ui.screen.library.playlists.PlaylistDetailFragmentArgs
+import com.ttop.audiodeck.ui.theme.AudioDeckTheme
 import com.ttop.audiodeck.util.Preferences
 import kotlinx.coroutines.flow.collectLatest
-import net.yslibrary.android.keyboardvisibilityevent.KeyboardVisibilityEvent
 import org.koin.androidx.viewmodel.ext.android.viewModel
 import java.util.Locale
 
 /**
  * @author Christians M. A. (mardous)
  */
-class SearchFragment : AbsMainActivityFragment(R.layout.fragment_search),
-    View.OnClickListener, ChipGroup.OnCheckedStateChangeListener, ISearchCallback {
+class SearchFragment : AbsMainActivityFragment(), IScrollHelper, MasterDetailHost {
 
-    private var _binding: FragmentSearchBinding? = null
-    private val binding get() = _binding!!
+    override val registerActivityMenuProvider: Boolean = false
 
     private val viewModel by viewModel<SearchViewModel>()
 
-    private lateinit var searchAdapter: SearchAdapter
-    private lateinit var voiceSearchLauncher: ActivityResultLauncher<Intent>
+    private var queryState by mutableStateOf("")
+    private var selectedModeState by mutableStateOf<SearchQuery.FilterMode?>(null)
+    private var selectedDetailKeyState by mutableStateOf<String?>(null)
+    private var useCompactSearchLayoutState by mutableStateOf(Preferences.useCompactSearchLayout)
+    private var windowLayoutInfoState by mutableStateOf<WindowLayoutInfo?>(null)
+    private var autoFocusKeyboardState by mutableStateOf(false)
+    private var focusAndScrollTopTrigger by mutableIntStateOf(0)
+    private var detailContainerVersion by mutableIntStateOf(0)
+    private var pendingDetailFragment: Pair<Fragment, String>? = null
+    private var activeDetailFragment: Fragment? = null
 
-    @SuppressLint("ClickableViewAccessibility")
+    private var hasInitializedFromArgs: Boolean = false
+    private var hasLaunchedInitialVoiceSearch: Boolean = false
+
+    private val voiceSearchLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK && result.data != null) {
+            val matches = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
+            val newQuery = matches?.firstOrNull()
+            if (!newQuery.isNullOrBlank()) {
+                queryState = newQuery
+                viewModel.updateQuery(query = newQuery)
+                viewModel.saveRecentSearch(newQuery)
+            }
+        }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        if (savedInstanceState != null) {
+            selectedDetailKeyState = savedInstanceState.getString(STATE_SELECTED_DETAIL_KEY)
+            queryState = savedInstanceState.getString(STATE_QUERY).orEmpty()
+            selectedModeState = BundleCompat.getSerializable(
+                savedInstanceState,
+                STATE_MODE,
+                SearchQuery.FilterMode::class.java
+            )
+            hasInitializedFromArgs = true
+            hasLaunchedInitialVoiceSearch = true
+            val initialFilter = arguments?.let {
+                BundleCompat.getParcelable(it, FILTER, SearchFilter::class.java)
+            }
+            if (initialFilter != null && viewModel.searchFilter.value == null) {
+                viewModel.updateFilter(initialFilter)
+            }
+            if (queryState.isNotBlank() && viewModel.searchResult.value.isEmpty()) {
+                viewModel.updateQuery(mode = selectedModeState, query = queryState)
+            }
+        } else if (!hasInitializedFromArgs) {
+            hasInitializedFromArgs = true
+            val initialMode = arguments?.let {
+                BundleCompat.getSerializable(it, MODE, SearchQuery.FilterMode::class.java)
+            }
+            val initialQuery = arguments?.getString(QUERY).orEmpty()
+            val initialFilter = arguments?.let {
+                BundleCompat.getParcelable(it, FILTER, SearchFilter::class.java)
+            }
+            selectedModeState = initialMode
+            queryState = initialQuery
+            viewModel.updateQuery(mode = initialMode, query = initialQuery)
+            viewModel.updateFilter(initialFilter)
+            autoFocusKeyboardState = !Preferences.voiceSearchAsDefault
+        }
+    }
+
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?
+    ): View {
+        return ComposeView(requireContext()).apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            setContent {
+                AudioDeckTheme {
+                    val isTablet = LocalResources.current.isTablet
+                    val searchFilter by viewModel.searchFilter.collectAsStateWithLifecycle()
+                    val rawResults by viewModel.searchResult.collectAsStateWithLifecycle()
+                    val recentSearches by viewModel.recentSearches.collectAsStateWithLifecycle()
+                    val filterCounts by viewModel.filterCounts.collectAsStateWithLifecycle()
+                    val queue by playerViewModel.queueFlow.collectAsStateWithLifecycle(
+                        initialValue = playerViewModel.queue
+                    )
+
+                    val visibleModes = searchFilter?.getCompatibleModes()
+                        ?: SearchQuery.FilterMode.entries
+                    val isModeSelectionRequired = searchFilter != null
+                    val isDetailPaneAllowed = searchFilter == null ||
+                        visibleModes.any { it != SearchQuery.FilterMode.Songs }
+                    val isMasterDetailActive =
+                        isTablet && isDetailPaneAllowed && !useCompactSearchLayoutState
+                    val searchHint = searchFilter?.getName()?.toString()
+                        ?: stringResource(R.string.search_hint)
+
+                    val hasQueue = queue.isNotEmpty()
+                    val rootBottomMargin = if (isTablet) {
+                        if (hasQueue) dimensionResource(R.dimen.mini_player_height) else 0.dp
+                    } else {
+                        if (hasQueue) {
+                            dimensionResource(R.dimen.bottom_nav_mini_player_height)
+                        } else {
+                            dimensionResource(R.dimen.bottom_nav_height)
+                        }
+                    }
+
+                    LaunchedEffect(
+                        isMasterDetailActive,
+                        selectedDetailKeyState,
+                        queryState,
+                        selectedModeState,
+                        rawResults,
+                        detailContainerVersion
+                    ) {
+                        if (!isMasterDetailActive) {
+                            clearDetailFragment()
+                            return@LaunchedEffect
+                        }
+                        val handoff = peekMasterDetailHandoff()
+                        if (handoff != null) {
+                            if (rawResults.isNotEmpty()) {
+                                clearMasterDetailHandoff()
+                                showDetailFromHandoff(handoff, rawResults)
+                            } else if (queryState.isBlank()) {
+                                clearMasterDetailHandoff()
+                            }
+                            return@LaunchedEffect
+                        }
+                        val selectedKey = selectedDetailKeyState
+                        if (selectedKey != null) {
+                            if (
+                                !shouldKeepSelectedSearchDetail(
+                                    selectedDetailKey = selectedKey,
+                                    query = queryState,
+                                    selectedMode = selectedModeState,
+                                    rawResults = rawResults
+                                )
+                            ) {
+                                clearDetailFragment()
+                            } else {
+                                showDetailForSelectedKey(selectedKey, rawResults)
+                            }
+                        }
+                    }
+
+                    SearchScreen(
+                        query = queryState,
+                        searchHint = searchHint,
+                        hasActiveSearchFilter = searchFilter != null,
+                        visibleModes = visibleModes,
+                        selectedMode = selectedModeState,
+                        isModeSelectionRequired = isModeSelectionRequired,
+                        filterCounts = filterCounts,
+                        rawResults = rawResults,
+                        recentSearches = recentSearches,
+                        isTablet = isTablet,
+                        isMasterDetailActive = isMasterDetailActive,
+                        selectedDetailKey = selectedDetailKeyState,
+                        rootBottomMargin = rootBottomMargin,
+                        windowLayoutInfo = windowLayoutInfoState,
+                        autoFocusKeyboard = autoFocusKeyboardState,
+                        focusAndScrollTopTrigger = focusAndScrollTopTrigger,
+                        onQueryChange = { newQuery ->
+                            queryState = newQuery
+                            viewModel.updateQuery(query = newQuery)
+                        },
+                        onModeSelect = { newMode ->
+                            selectedModeState = newMode
+                            viewModel.updateQuery(mode = newMode)
+                        },
+                        onBackClick = {
+                            activity?.hideSoftKeyboard()
+                            findNavController().navigateUp()
+                        },
+                        onVoiceSearchClick = { startVoiceSearch() },
+                        onSubmitQuery = { submitted ->
+                            viewModel.saveRecentSearch(submitted)
+                        },
+                        onRecentSearchClick = { recent ->
+                            queryState = recent
+                            viewModel.updateQuery(query = recent)
+                            viewModel.saveRecentSearch(recent)
+                        },
+                        onRecentSearchRemove = { recent ->
+                            viewModel.removeRecentSearch(recent)
+                        },
+                        onClearRecentSearches = {
+                            viewModel.clearRecentSearches()
+                        },
+                        onSongClick = { song ->
+                            viewModel.saveRecentSearch(queryState)
+                            viewModel.songClick(song, rawResults)
+                        },
+                        onSongMenuClick = { song -> showSongMenu(song) },
+                        onSongsSelectionAction = { songs, onHandled ->
+                            showSongsSelectionMenu(songs, onHandled)
+                        },
+                        onAlbumClick = { album ->
+                            openAlbum(album, isMasterDetailActive)
+                        },
+                        onAlbumMenuClick = { album -> showAlbumMenu(album) },
+                        onArtistClick = { artist ->
+                            openArtist(artist, isMasterDetailActive)
+                        },
+                        onArtistMenuClick = { artist -> showArtistMenu(artist) },
+                        onPlaylistClick = { playlist ->
+                            openPlaylist(playlist, isMasterDetailActive)
+                        },
+                        onPlaylistMenuClick = { playlist -> showPlaylistMenu(playlist) },
+                        onGenreClick = { genre ->
+                            openGenre(genre, isMasterDetailActive)
+                        },
+                        onDetailContainerAttached = { container ->
+                            container.post {
+                                if (!isAdded || !container.isAttachedToWindow) return@post
+                                if (container.id != R.id.search_detail_fragment_container) return@post
+                                if (view?.findViewById<ViewGroup>(R.id.search_detail_fragment_container) !== container) {
+                                    return@post
+                                }
+                                val pending = pendingDetailFragment
+                                if (pending != null) {
+                                    pendingDetailFragment = null
+                                    val (fragment, key) = pending
+                                    selectedDetailKeyState = key
+                                    commitDetailFragment(container, fragment)
+                                    return@post
+                                }
+                                val existingView = childFragmentManager.findFragmentByTag(DETAIL_FRAGMENT_TAG)?.view
+                                if (existingView != null && existingView.parent !== container) {
+                                    removeEmbeddedDetailFragment()
+                                }
+                                detailContainerVersion++
+                            }
+                        }
+                    )
+                }
+            }
+        }
+    }
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        _binding = FragmentSearchBinding.bind(view)
-        setSupportActionBar(binding.toolbar)
+        removeEmbeddedDetailFragment(immediate = true)
         materialSharedAxis(view)
-        view.applyHorizontalWindowInsets()
-
-        setupRecyclerView()
 
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
             viewModel.searchFilter.collect { searchFilter ->
                 if (searchFilter != null) {
-                    val compatibleModes = searchFilter.getCompatibleModes().map { it.chipId }
-
-                    binding.chipGroup.children.map { it as Chip }
-                        .filter { !compatibleModes.contains(it.id) }
-                        .forEach { it.isVisible = false }
-                    binding.chipGroup.isSelectionRequired = true
-                    binding.chipGroup.check(compatibleModes.first())
-
-                    binding.searchView.hint = searchFilter.getName()
-                    binding.filterScrollView.isVisible = searchFilter.getCompatibleModes().size > 1
+                    val compatibleModes = searchFilter.getCompatibleModes()
+                    if (selectedModeState !in compatibleModes) {
+                        val fallbackMode = compatibleModes.firstOrNull()
+                        selectedModeState = fallbackMode
+                        viewModel.updateQuery(mode = fallbackMode)
+                    }
                 }
-            }
-        }
-
-        viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
-            viewModel.searchResult.collect { result ->
-                searchAdapter.dataSet = result
             }
         }
 
@@ -124,209 +374,300 @@ class SearchFragment : AbsMainActivityFragment(R.layout.fragment_search),
             }
         }
 
-        // Observe playlists-related changes
+        viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
+            WindowInfoTracker.getOrCreate(requireActivity())
+                .windowLayoutInfo(requireActivity())
+                .collect { layoutInfo ->
+                    windowLayoutInfoState = layoutInfo
+                }
+        }
+
         libraryViewModel.getPlaylists().observe(viewLifecycleOwner) {
             viewModel.refresh()
         }
 
-        binding.appBar.setupStatusBarForeground()
-        binding.voiceSearch.setOnClickListener(this)
-        binding.clearText.setOnClickListener(this)
-        binding.chipGroup.setOnCheckedStateChangeListener(this)
-        binding.searchView.apply {
-            reactionToKey(KeyEvent.KEYCODE_ENTER) {
-                hideSoftKeyboard()
-            }
-            doAfterTextChanged {
-                search(it?.toString())
-            }
-            focusAndShowKeyboard()
-        }
-        binding.keyboardPopup.setOnClickListener {
-            if (!searchAdapter.isInQuickSelectMode) {
-                view.performHapticFeedback()
-                binding.searchView.focusAndShowKeyboard()
-            }
-        }
-
-        KeyboardVisibilityEvent.setEventListener(requireActivity(), viewLifecycleOwner) {
-            if (it) {
-                binding.keyboardPopup.hide()
-            } else {
-                binding.keyboardPopup.show()
-            }
-        }
-
-        voiceSearchLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-            if (it.resultCode == Activity.RESULT_OK && it.data != null) {
-                val result = it.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
-                val newQuery = result?.get(0)
-                binding.searchView.setText(newQuery, TextView.BufferType.EDITABLE)
-            }
-        }
-
-        if (savedInstanceState == null) {
-            val filterMode = arguments?.let {
-                BundleCompat.getSerializable(it, MODE, SearchQuery.FilterMode::class.java)
-            }
-            binding.chipGroup.check(filterMode?.chipId ?: View.NO_ID)
-            binding.searchView.setText(arguments?.getString(QUERY))
-            viewModel.updateFilter(arguments?.let {
-                BundleCompat.getParcelable(it, FILTER, SearchFilter::class.java)
-            })
-        }
-
-        if (Preferences.voiceSearchAsDefault) {
+        if (savedInstanceState == null &&
+            Preferences.voiceSearchAsDefault &&
+            !hasLaunchedInitialVoiceSearch
+        ) {
+            hasLaunchedInitialVoiceSearch = true
             startVoiceSearch()
         }
+    }
 
-        launchAndRepeatWithViewLifecycle {
-            playerViewModel.queueFlow.collect {
-                if (resources.isTablet) {
-                    if (playerViewModel.queue.isNotEmpty()) {
-                        view.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-                            bottomMargin = dip(R.dimen.mini_player_height)
-                        }
-                    } else {
-                        view.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-                            bottomMargin = 0
-                        }
-                    }
-                }else {
-                    if (playerViewModel.queue.isNotEmpty()) {
-                        view.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-                            bottomMargin = dip(R.dimen.bottom_nav_mini_player_height)
-                        }
-                    } else {
-                        view.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-                            bottomMargin = dip(R.dimen.bottom_nav_height)
-                        }
-                    }
+    private fun showAlbumDetail(album: Album) {
+        val key = searchDetailKeyFor(SearchListEntry.AlbumEntry(album)) ?: "album_${album.id}"
+        val detailFragment = AlbumDetailFragment().apply {
+            arguments = albumDetailArgs(album.id)
+        }
+        showDetailFragment(detailFragment, key)
+    }
+
+    private fun showArtistDetail(artist: Artist) {
+        val key = searchDetailKeyFor(SearchListEntry.ArtistEntry(artist))
+            ?: "artist_${artist.id}_${artist.name}"
+        val detailFragment = ArtistDetailFragment().apply {
+            arguments = artistDetailArgs(artist)
+        }
+        showDetailFragment(detailFragment, key)
+    }
+
+    private fun showPlaylistDetail(playlist: PlaylistWithSongs) {
+        val key = searchDetailKeyFor(SearchListEntry.PlaylistEntry(playlist))
+            ?: "playlist_${playlist.playlistEntity.playListId}"
+        val detailFragment = PlaylistDetailFragment().apply {
+            arguments = playlistDetailArgs(playlist.playlistEntity.playListId)
+        }
+        showDetailFragment(detailFragment, key)
+    }
+
+    private fun showGenreDetail(genre: Genre) {
+        val key = searchDetailKeyFor(SearchListEntry.GenreEntry(genre))
+            ?: "genre_${genre.id}_${genre.name}"
+        val detailFragment = GenreDetailFragment().apply {
+            arguments = genreDetailArgs(genre)
+        }
+        showDetailFragment(detailFragment, key)
+    }
+
+    private fun showDetailFromHandoff(handoff: MasterDetailHandoff, rawResults: List<Any>) {
+        when (handoff.detailDestinationId) {
+            R.id.nav_album_detail -> {
+                val albumId = AlbumDetailFragmentArgs.fromBundle(handoff.arguments).albumId
+                rawResults.filterIsInstance<Album>()
+                    .firstOrNull { it.id == albumId }
+                    ?.let(::showAlbumDetail)
+            }
+
+            R.id.nav_artist_detail -> {
+                val args = ArtistDetailFragmentArgs.fromBundle(handoff.arguments)
+                matchArtistForDetailArgs(
+                    artists = rawResults.filterIsInstance<Artist>(),
+                    artistId = args.artistId,
+                    artistName = args.artistName
+                )?.let(::showArtistDetail)
+            }
+
+            R.id.nav_playlist_detail -> {
+                val playlistId = PlaylistDetailFragmentArgs.fromBundle(handoff.arguments).playlistId
+                rawResults.filterIsInstance<PlaylistWithSongs>()
+                    .firstOrNull { it.playlistEntity.playListId == playlistId }
+                    ?.let(::showPlaylistDetail)
+            }
+
+            R.id.nav_genre_detail -> {
+                val target = GenreDetailFragmentArgs.fromBundle(handoff.arguments).extraGenre
+                val genres = rawResults.filterIsInstance<Genre>()
+                val matched = genres.firstOrNull {
+                    it.id == target.id && it.name.equals(target.name, ignoreCase = true)
+                } ?: genres.firstOrNull { it.id == target.id }
+                    ?: genres.firstOrNull { it.name.equals(target.name, ignoreCase = true) }
+                matched?.let(::showGenreDetail)
+            }
+        }
+    }
+
+    private fun showDetailForSelectedKey(selectedKey: String, rawResults: List<Any>) {
+        for (item in rawResults) {
+            when (item) {
+                is Album -> if (searchDetailKeyFor(SearchListEntry.AlbumEntry(item)) == selectedKey) {
+                    showAlbumDetail(item)
+                    return
+                }
+
+                is Artist -> if (searchDetailKeyFor(SearchListEntry.ArtistEntry(item)) == selectedKey) {
+                    showArtistDetail(item)
+                    return
+                }
+
+                is PlaylistWithSongs -> if (searchDetailKeyFor(SearchListEntry.PlaylistEntry(item)) == selectedKey) {
+                    showPlaylistDetail(item)
+                    return
+                }
+
+                is Genre -> if (searchDetailKeyFor(SearchListEntry.GenreEntry(item)) == selectedKey) {
+                    showGenreDetail(item)
+                    return
                 }
             }
         }
     }
 
-    private val adapterDataObserver = object : AdapterDataObserver() {
-        override fun onChanged() {
-            super.onChanged()
-            val isEmpty = searchAdapter.isEmpty
-            if (!isEmpty) {
-                binding.recyclerView.scheduleLayoutAnimation()
-            }
-            binding.empty.isVisible = isEmpty
+    private fun openAlbum(album: Album, isMasterDetailActive: Boolean) {
+        viewModel.saveRecentSearch(queryState)
+        if (isMasterDetailActive) {
+            view?.performHapticFeedback()
+            showAlbumDetail(album)
+            return
         }
-    }
-
-    @SuppressLint("ClickableViewAccessibility")
-    private fun setupRecyclerView() {
-        searchAdapter = SearchAdapter(requireActivity(), emptyList(), binding.recyclerView, 0,this).apply {
-            registerAdapterDataObserver(adapterDataObserver)
-        }
-        binding.recyclerView.apply {
-            layoutAnimation = AnimationUtils.loadLayoutAnimation(context, R.anim.layout_animation_fall_down)
-                .apply { animation.duration = resources.getInteger(R.integer.short_anim_time).toLong() }
-            layoutManager = LinearLayoutManager(activity)
-            adapter = searchAdapter
-            onVerticalScroll(viewLifecycleOwner,
-                onScrollDown = { binding.keyboardPopup.shrink() },
-                onScrollUp = { binding.keyboardPopup.extend() }
-            )
-        }
-    }
-
-    override fun onClick(view: View) {
-        when (view) {
-            binding.voiceSearch -> startVoiceSearch()
-            binding.clearText -> binding.searchView.text?.clear()
-        }
-    }
-
-    override fun onCheckedChanged(group: ChipGroup, checkedIds: MutableList<Int>) {
-        val searchMode = when {
-            checkedIds.isNotEmpty() -> SearchQuery.FilterMode.entries.firstOrNull { it.chipId == checkedIds.single() }
-            else -> null
-        }
-        viewModel.updateQuery(mode = searchMode)
-    }
-
-    override fun onCreateMenu(menu: Menu, menuInflater: MenuInflater) {}
-
-    override fun onMenuItemSelected(menuItem: MenuItem): Boolean {
-        return when (menuItem.itemId) {
-            android.R.id.home -> {
-                findNavController().navigateUp()
-                true
-            }
-
-            else -> false
-        }
-    }
-
-    override fun songClick(song: Song, results: List<Any>) {
-        viewModel.songClick(song, results)
-    }
-
-    override fun songMenuItemClick(song: Song, menuItem: MenuItem): Boolean {
-        return song.onSongMenu(this, menuItem, false)
-    }
-
-    override fun albumClick(album: Album, sharedElements: Array<Pair<View, String>>) {
         findNavController().navigate(
             R.id.nav_album_detail,
-            albumDetailArgs(album.id),
-            null,
-            sharedElements.asFragmentExtras()
+            albumDetailArgs(album.id).apply { putBoolean(EXTRA_FROM_SEARCH_RESULT, true) }
         )
     }
 
-    override fun albumMenuItemClick(
-        album: Album,
-        menuItem: MenuItem,
-        sharedElements: Array<Pair<View, String>>
-    ): Boolean {
-        return album.onAlbumMenu(this, menuItem)
-    }
-
-    override fun artistClick(artist: Artist, sharedElements: Array<Pair<View, String>>) {
+    private fun openArtist(artist: Artist, isMasterDetailActive: Boolean) {
+        viewModel.saveRecentSearch(queryState)
+        if (isMasterDetailActive) {
+            view?.performHapticFeedback()
+            showArtistDetail(artist)
+            return
+        }
         findNavController().navigate(
             R.id.nav_artist_detail,
-            artistDetailArgs(artist),
-            null,
-            sharedElements.asFragmentExtras()
+            artistDetailArgs(artist).apply { putBoolean(EXTRA_FROM_SEARCH_RESULT, true) }
         )
     }
 
-    override fun artistMenuItemClick(
-        artist: Artist,
-        menuItem: MenuItem,
-        sharedElements: Array<Pair<View, String>>
-    ): Boolean {
-        return artist.onArtistMenu(this, menuItem)
+    private fun openPlaylist(playlist: PlaylistWithSongs, isMasterDetailActive: Boolean) {
+        viewModel.saveRecentSearch(queryState)
+        if (isMasterDetailActive) {
+            view?.performHapticFeedback()
+            showPlaylistDetail(playlist)
+            return
+        }
+        findNavController().navigate(
+            R.id.nav_playlist_detail,
+            playlistDetailArgs(playlist.playlistEntity.playListId).apply {
+                putBoolean(EXTRA_FROM_SEARCH_RESULT, true)
+            }
+        )
     }
 
-    override fun playlistClick(playlist: PlaylistWithSongs) {
-        findNavController().navigate(R.id.nav_playlist_detail, playlistDetailArgs(playlist.playlistEntity.playListId))
+    private fun openGenre(genre: Genre, isMasterDetailActive: Boolean) {
+        viewModel.saveRecentSearch(queryState)
+        if (isMasterDetailActive) {
+            view?.performHapticFeedback()
+            showGenreDetail(genre)
+            return
+        }
+        findNavController().navigate(
+            R.id.nav_genre_detail,
+            genreDetailArgs(genre).apply { putBoolean(EXTRA_FROM_SEARCH_RESULT, true) }
+        )
     }
 
-    override fun playlistMenuItemClick(playlist: PlaylistWithSongs, menuItem: MenuItem): Boolean {
-        return playlist.onPlaylistMenu(this, menuItem)
+    private fun showSongMenu(song: Song) {
+        if (!isAdded) return
+        MenuBottomSheetDialog.showForHost(
+            host = this,
+            menuRes = R.menu.menu_item_song,
+            onPrepareMenu = { _, menu -> menu.removeItem(R.id.action_play) },
+            onMenuItemSelected = { host, menuItem -> song.onSongMenu(host, menuItem, false) }
+        )
     }
 
-    override fun onMultipleItemAction(menuItem: MenuItem, selection: List<Song>) {
-        selection.onSongsMenu(this, menuItem)
+    private fun showAlbumMenu(album: Album) {
+        if (!isAdded) return
+        MenuBottomSheetDialog.showForHost(
+            host = this,
+            menuRes = R.menu.menu_item_album,
+            onMenuItemSelected = { host, menuItem -> album.onAlbumMenu(host, menuItem) }
+        )
     }
 
-    override fun genreClick(genre: Genre) {
-        findNavController().navigate(R.id.nav_genre_detail, genreDetailArgs(genre))
+    private fun showArtistMenu(artist: Artist) {
+        if (!isAdded) return
+        MenuBottomSheetDialog.showForHost(
+            host = this,
+            menuRes = R.menu.menu_item_artist,
+            onMenuItemSelected = { host, menuItem -> artist.onArtistMenu(host, menuItem) }
+        )
     }
 
-    private fun search(query: String?) {
-        if (query == null) return
-        TransitionManager.beginDelayedTransition(binding.appBar)
-        binding.voiceSearch.isGone = query.isNotEmpty()
-        binding.clearText.isVisible = query.isNotEmpty()
-        viewModel.updateQuery(query = query)
+    private fun showPlaylistMenu(playlist: PlaylistWithSongs) {
+        if (!isAdded) return
+        MenuBottomSheetDialog.showForHost(
+            host = this,
+            menuRes = R.menu.menu_item_playlist,
+            onMenuItemSelected = { host, menuItem -> playlist.onPlaylistMenu(host, menuItem) }
+        )
+    }
+
+    private fun showSongsSelectionMenu(songs: List<Song>, onHandled: () -> Unit) {
+        if (!isAdded) return
+        MenuBottomSheetDialog.showForHost(
+            host = this,
+            menuRes = R.menu.menu_media_selection,
+            onPrepareMenu = { _, menu ->
+                menu.findItem(R.id.action_multi_select_adapter_check_all)?.isVisible = false
+            },
+            onMenuItemSelected = { host, menuItem ->
+                val handled = songs.onSongsMenu(host, menuItem)
+                onHandled()
+                handled
+            }
+        )
+    }
+
+    private fun showDetailFragment(fragment: Fragment, key: String) {
+        if (!isAdded) return
+        val container = view?.findViewById<ViewGroup>(R.id.search_detail_fragment_container)
+        activity?.hideSoftKeyboard()
+        val existing = childFragmentManager.findFragmentByTag(DETAIL_FRAGMENT_TAG)
+        val isAttachedToCurrentContainer = existing != null &&
+            container != null &&
+            existing.view?.parent === container
+        if (selectedDetailKeyState == key && isAttachedToCurrentContainer) {
+            return
+        }
+        selectedDetailKeyState = key
+        fragment.arguments = (fragment.arguments ?: Bundle()).apply {
+            putBoolean(MasterDetailHost.EXTRA_EMBEDDED_DETAIL, true)
+        }
+        if (container == null || !container.isAttachedToWindow) {
+            pendingDetailFragment = fragment to key
+            return
+        }
+        pendingDetailFragment = null
+        commitDetailFragment(container, fragment)
+    }
+
+    private fun commitDetailFragment(container: ViewGroup, fragment: Fragment) {
+        if (!isAdded || childFragmentManager.isDestroyed) return
+        val toRemove = linkedSetOf<Fragment>()
+        activeDetailFragment?.let { toRemove += it }
+        childFragmentManager.findFragmentByTag(DETAIL_FRAGMENT_TAG)?.let { toRemove += it }
+        childFragmentManager.findFragmentById(container.id)?.let { toRemove += it }
+        activeDetailFragment = fragment
+        childFragmentManager.beginTransaction().apply {
+            setTransition(FragmentTransaction.TRANSIT_FRAGMENT_FADE)
+            toRemove.forEach { existing ->
+                if (existing !== fragment) {
+                    remove(existing)
+                }
+            }
+            add(container, fragment, DETAIL_FRAGMENT_TAG)
+        }.commitAllowingStateLoss()
+    }
+
+    override fun clearDetailFragment() {
+        selectedDetailKeyState = null
+        pendingDetailFragment = null
+        removeEmbeddedDetailFragment()
+    }
+
+    private fun removeEmbeddedDetailFragment(immediate: Boolean = false) {
+        pendingDetailFragment = null
+        if (!isAdded || childFragmentManager.isDestroyed) {
+            activeDetailFragment = null
+            return
+        }
+        val toRemove = linkedSetOf<Fragment>()
+        activeDetailFragment?.let { toRemove += it }
+        childFragmentManager.findFragmentByTag(DETAIL_FRAGMENT_TAG)?.let { toRemove += it }
+        childFragmentManager.findFragmentById(R.id.search_detail_fragment_container)?.let { toRemove += it }
+        activeDetailFragment = null
+        if (toRemove.isEmpty()) return
+        val transaction = childFragmentManager.beginTransaction()
+        toRemove.forEach { existing ->
+            transaction.remove(existing)
+        }
+        if (immediate) {
+            transaction.commitNowAllowingStateLoss()
+        } else {
+            transaction.commitAllowingStateLoss()
+        }
     }
 
     private fun startVoiceSearch() {
@@ -346,9 +687,28 @@ class SearchFragment : AbsMainActivityFragment(R.layout.fragment_search),
         }
     }
 
-    private fun hideSoftKeyboard() {
-        activity?.hideSoftKeyboard()
-        binding.searchView.clearFocus()
+    override fun scrollToTop() {
+        focusAndScrollTopTrigger++
+    }
+
+    override fun onCreateMenu(menu: Menu, menuInflater: MenuInflater) {}
+
+    override fun onMenuItemSelected(menuItem: MenuItem): Boolean {
+        return when (menuItem.itemId) {
+            android.R.id.home -> {
+                findNavController().navigateUp()
+                true
+            }
+
+            else -> false
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(STATE_QUERY, queryState)
+        selectedModeState?.let { outState.putSerializable(STATE_MODE, it) }
+        selectedDetailKeyState?.let { outState.putString(STATE_SELECTED_DETAIL_KEY, it) }
     }
 
     override fun onMediaContentChanged() {
@@ -356,22 +716,24 @@ class SearchFragment : AbsMainActivityFragment(R.layout.fragment_search),
         viewModel.refresh()
     }
 
-    override fun onDestroyView() {
-        hideSoftKeyboard()
-        super.onDestroyView()
-        searchAdapter.unregisterAdapterDataObserver(adapterDataObserver)
-        binding.searchView.setOnKeyListener(null)
-        _binding = null
+    override fun onResume() {
+        super.onResume()
+        useCompactSearchLayoutState = Preferences.useCompactSearchLayout
     }
 
-    override fun onPause() {
-        super.onPause()
-        searchAdapter.actionMode?.finish()
+    override fun onDestroyView() {
+        activity?.hideSoftKeyboard()
+        removeEmbeddedDetailFragment(immediate = true)
+        super.onDestroyView()
     }
 
     companion object {
         const val MODE = "mode"
         const val QUERY = "query"
         private const val FILTER = "filter"
+        private const val DETAIL_FRAGMENT_TAG = "search_detail_pane"
+        private const val STATE_SELECTED_DETAIL_KEY = "state_selected_detail_key"
+        private const val STATE_QUERY = "state_query"
+        private const val STATE_MODE = "state_mode"
     }
 }

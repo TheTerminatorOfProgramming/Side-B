@@ -25,11 +25,17 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
-import android.provider.MediaStore.Audio.AudioColumns
 import android.util.Log
 import androidx.collection.LruCache
 import androidx.core.content.edit
 import androidx.core.content.pm.PackageInfoCompat
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.floatPreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.documentfile.provider.DocumentFile
 import com.ttop.audiodeck.coil.CustomArtistImageManager
 import com.ttop.audiodeck.core.appwidgets.config.WidgetConfigStore
@@ -47,10 +53,12 @@ import com.ttop.audiodeck.extensions.files.getFileProviderUri
 import com.ttop.audiodeck.extensions.files.getFormattedFileName
 import com.ttop.audiodeck.extensions.utilities.sanitize
 import com.ttop.audiodeck.playback.PersistentStorage
+import com.ttop.audiodeck.playback.equalizer.eqDataStore
 import com.ttop.audiodeck.util.FileTypeVerifier
 import com.ttop.audiodeck.util.FileUtil
 import com.ttop.audiodeck.util.m3u.M3UWriter
 import kotlinx.coroutines.Dispatchers.IO
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import org.koin.core.component.get
@@ -127,6 +135,13 @@ class BackupManager(
                         )
                     )
                     backedUpContents.add(BackupContent.Settings)
+                }
+
+                // Equalizer & Per-Device Audio Profiles
+                if (contents.contains(BackupContent.Equalizer)) {
+                    if (zipItems.addNotNull(createEqualizerContent())) {
+                        backedUpContents.add(BackupContent.Equalizer)
+                    }
                 }
 
                 // Lyrics
@@ -363,7 +378,7 @@ class BackupManager(
                     is Long -> PreferenceContent.Type.Long to value.toString()
                     is Float -> PreferenceContent.Type.Float to value.toString()
                     is Boolean -> PreferenceContent.Type.Boolean to value.toString()
-                    is Set<*> -> PreferenceContent.Type.Set to value.joinToString(",")
+                    is Set<*> -> PreferenceContent.Type.Set to json.encodeToString(value.map { elem -> elem.toString() })
                     else -> null
                 }
                 typeWithValue?.let { (type, value) ->
@@ -386,12 +401,53 @@ class BackupManager(
         )
     }
 
+    private suspend fun createEqualizerContent(): ZipItem? {
+        val dataStorePrefs = context.eqDataStore.data.first().asMap()
+        val contents = dataStorePrefs.mapNotNull { (key, value) ->
+            val typeWithValue = when (value) {
+                is String -> PreferenceContent.Type.String to value
+                is Int -> PreferenceContent.Type.Integer to value.toString()
+                is Long -> PreferenceContent.Type.Long to value.toString()
+                is Float -> PreferenceContent.Type.Float to value.toString()
+                is Boolean -> PreferenceContent.Type.Boolean to value.toString()
+                is Set<*> -> PreferenceContent.Type.Set to json.encodeToString(value.map { elem -> elem.toString() })
+                else -> null
+            }
+            typeWithValue?.let { (type, serialized) ->
+                PreferenceContent(
+                    key = key.name,
+                    value = serialized,
+                    type = type
+                )
+            }
+        }
+        if (contents.isEmpty()) return null
+        val backup = PreferenceBackup(mapOf(EQUALIZER_PATH to contents))
+        return ZipItem(
+            zipPath = EQUALIZER_PATH.child(EQUALIZER_SETTINGS_NAME),
+            fileContent = json.encodeToString(backup)
+        )
+    }
+
     private suspend fun createLyricsContent(): ZipItem? {
         val allLyrics = lyricsDao.getAllLyrics()
         if (allLyrics.isNotEmpty()) {
+            val songRepository = get<RealSongRepository>()
+            val pathBySongId = songRepository.songs(allLyrics.map { it.id })
+                .associate { it.id to it.data }
+            val entries = allLyrics.map { entity ->
+                LyricsBackupEntry(
+                    id = entity.id,
+                    lyrics = entity.lyrics,
+                    provider = entity.provider,
+                    instrumental = entity.instrumental,
+                    offset = entity.offset,
+                    path = pathBySongId[entity.id]
+                )
+            }
             return ZipItem(
                 zipPath = LYRICS_PATH.child("lyrics.json"),
-                fileContent = json.encodeToString(allLyrics)
+                fileContent = json.encodeToString(entries)
             )
         }
         return null
@@ -509,6 +565,12 @@ class BackupManager(
                             if (!restoreCustomArtistImages(zipFile, entry)) errors++
                         } else Log.d(TAG, "Skipping custom artist image entry")
                     }
+
+                    entry.isEqualizerEntry() -> {
+                        if (contents.contains(BackupContent.Equalizer)) {
+                            if (!restoreEqualizer(zipFile, entry)) errors++
+                        } else Log.d(TAG, "Skipping equalizer entry")
+                    }
                 }
             }
             errors == 0
@@ -532,15 +594,17 @@ class BackupManager(
             if (preferenceBackup.prefs.isNotEmpty()) {
                 for ((preferenceName, contents) in preferenceBackup.prefs) {
                     val appPackageName = packageInfo?.packageName
-                    val preferenceName =
+                    val resolvedPreferenceName =
                         if (appPackageName != null && metadata.appName != null &&
-                            appPackageName != metadata.appName) {
-                            if (preferenceName == "${metadata.appName}_preferences") null else preferenceName
-                        } else preferenceName
+                            appPackageName != metadata.appName &&
+                            preferenceName == "${metadata.appName}_preferences"
+                        ) {
+                            "${appPackageName}_preferences"
+                        } else {
+                            preferenceName
+                        }
 
-                    if (preferenceName == null) continue
-
-                    val sharedPrefs = context.getSharedPreferences(preferenceName, Context.MODE_PRIVATE)
+                    val sharedPrefs = context.getSharedPreferences(resolvedPreferenceName, Context.MODE_PRIVATE)
                     val modifiedKeys = mutableSetOf<String>()
                     val currentKeys = sharedPrefs.all.keys
                     sharedPrefs.edit(commit = true) {
@@ -552,7 +616,14 @@ class BackupManager(
                                 PreferenceContent.Type.Long -> putLong(prefKey, prefValue.toLong())
                                 PreferenceContent.Type.Float -> putFloat(prefKey, prefValue.toFloat())
                                 PreferenceContent.Type.Boolean -> putBoolean(prefKey, prefValue.toBoolean())
-                                PreferenceContent.Type.Set -> putStringSet(prefKey, prefValue.split(",").toSet())
+                                PreferenceContent.Type.Set -> {
+                                    val restoredSet = runCatching {
+                                        json.decodeFromString<List<String>>(prefValue).toSet()
+                                    }.getOrElse {
+                                        if (prefValue.isEmpty()) emptySet() else prefValue.split(",").toSet()
+                                    }
+                                    putStringSet(prefKey, restoredSet)
+                                }
                             }
                             modifiedKeys.add(prefKey)
                         }
@@ -573,6 +644,47 @@ class BackupManager(
         }
     }
 
+    private suspend fun restoreEqualizer(
+        zipFile: ZipFile,
+        entry: ZipEntry
+    ) = withContext(IO) {
+        try {
+            val preferenceBackup = zipFile.getInputStream(entry).use { stream ->
+                json.decodeFromString<PreferenceBackup>(stream.bufferedReader().use { it.readText() })
+            }
+            val eqContents = preferenceBackup.prefs[EQUALIZER_PATH]
+                ?: preferenceBackup.prefs.values.firstOrNull()
+                ?: return@withContext false
+            if (eqContents.isEmpty()) return@withContext false
+
+            context.eqDataStore.edit { prefs ->
+                prefs.clear()
+                for ((prefKey, prefValue, prefType) in eqContents) {
+                    if (prefKey.isEmpty()) continue
+                    when (prefType) {
+                        PreferenceContent.Type.String -> prefs[stringPreferencesKey(prefKey)] = prefValue
+                        PreferenceContent.Type.Integer -> prefs[intPreferencesKey(prefKey)] = prefValue.toInt()
+                        PreferenceContent.Type.Long -> prefs[longPreferencesKey(prefKey)] = prefValue.toLong()
+                        PreferenceContent.Type.Float -> prefs[floatPreferencesKey(prefKey)] = prefValue.toFloat()
+                        PreferenceContent.Type.Boolean -> prefs[booleanPreferencesKey(prefKey)] = prefValue.toBoolean()
+                        PreferenceContent.Type.Set -> {
+                            val restoredSet = runCatching {
+                                json.decodeFromString<List<String>>(prefValue).toSet()
+                            }.getOrElse {
+                                if (prefValue.isEmpty()) emptySet() else prefValue.split(",").toSet()
+                            }
+                            prefs[stringSetPreferencesKey(prefKey)] = restoredSet
+                        }
+                    }
+                }
+            }
+            true
+        } catch (e: Exception) {
+            Log.e(TAG, "Error restoring equalizer profiles", e)
+            false
+        }
+    }
+
     private suspend fun restoreLyrics(
         zipFile: ZipFile,
         entry: ZipEntry,
@@ -584,9 +696,27 @@ class BackupManager(
             val serializedLyrics = zipFile.getInputStream(entry).use { zis ->
                 zis.bufferedReader().use { it.readText() }
             }
-            val lyrics = json.decodeFromString<List<LyricsEntity>>(serializedLyrics)
-            if (lyrics.isNotEmpty()) {
-                lyricsDao.insertLyrics(lyrics)
+            val backupEntries = json.decodeFromString<List<LyricsBackupEntry>>(serializedLyrics)
+            if (backupEntries.isNotEmpty()) {
+                val songRepository = get<RealSongRepository>()
+                val paths = backupEntries.mapNotNull { it.path?.takeIf(String::isNotBlank) }.distinct()
+                val songIdByPath = HashMap<String, Long>(paths.size)
+                paths.chunked(900).forEach { chunk ->
+                    songRepository.songsByFilePaths(chunk).forEach { song ->
+                        songIdByPath[song.data] = song.id
+                    }
+                }
+                val resolvedLyrics = backupEntries.map { item ->
+                    val resolvedId = item.path?.let { songIdByPath[it] } ?: item.id
+                    LyricsEntity(
+                        id = resolvedId,
+                        lyrics = item.lyrics,
+                        provider = item.provider,
+                        instrumental = item.instrumental,
+                        offset = item.offset
+                    )
+                }
+                lyricsDao.insertLyrics(resolvedLyrics)
                 true
             } else {
                 throw IllegalArgumentException("Lyrics list is empty")
@@ -601,20 +731,20 @@ class BackupManager(
         zipFile: ZipFile,
         zipEntry: ZipEntry,
         databaseVersion: Int
-    ): Boolean {
+    ): Boolean = withContext(IO) {
         try {
             checkDatabaseVersion(databaseVersion, minDatabaseVersion = LEGACY_DB_VERSION)
 
             val playlistName = zipEntry.getFileName().substringBeforeLast(".")
             val songs = mutableListOf<Song>()
 
-            withContext(IO) {
-                zipFile.getInputStream(zipEntry)
-            }.bufferedReader().use {
-                it.lineSequence().forEach { line ->
-                    if (line.startsWith(File.separator)) {
-                        if (File(line).exists()) {
-                            songs.add(repository.songByFilePath(line, ignoreLibrarySettings = true))
+            zipFile.getInputStream(zipEntry).bufferedReader().use { reader ->
+                reader.lineSequence().forEach { line ->
+                    val trimmed = line.trim()
+                    if (trimmed.startsWith(File.separator) || trimmed.startsWith("content://")) {
+                        val song = repository.songByFilePath(trimmed, ignoreLibrarySettings = true)
+                        if (song != Song.emptySong) {
+                            songs.add(song)
                         }
                     }
                 }
@@ -633,10 +763,10 @@ class BackupManager(
                 }
                 repository.insertSongsInPlaylist(songEntities)
             }
-            return true
+            true
         } catch (e: Exception) {
             Log.e(TAG, "Error restoring playlist", e)
-            return false
+            false
         }
     }
 
@@ -646,22 +776,19 @@ class BackupManager(
         databaseVersion: Int
     ) = withContext(IO) {
         try {
-            checkDatabaseVersion(databaseVersion, minDatabaseVersion = LYRICS_MIN_DB_VERSION)
+            checkDatabaseVersion(databaseVersion, minDatabaseVersion = LEGACY_DB_VERSION)
 
             val playInfoBackup = zipFile.getInputStream(entry).use { stream ->
                 json.decodeFromString<PlayInfoBackup>(stream.bufferedReader().use { it.readText() })
             }
             if (playInfoBackup.playInfo.isNotEmpty()) {
-                val repository = get<RealSongRepository>()
+                val songRepository = get<RealSongRepository>()
 
                 val backupMap = playInfoBackup.playInfo.associateBy { it.path }
                 val paths = backupMap.keys.toList()
 
                 paths.chunked(900).forEach { chunk ->
-                    val selection = "${AudioColumns.DATA} IN (${chunk.joinToString(",") { "?" }})"
-                    val selectionArgs = chunk.toTypedArray()
-
-                    val songs = repository.songs(repository.makeSongCursor(selection, selectionArgs))
+                    val songs = songRepository.songsByFilePaths(chunk)
                     val entities = songs.mapNotNull { song ->
                         backupMap[song.data]?.let { backup ->
                             song.toPlayCount(

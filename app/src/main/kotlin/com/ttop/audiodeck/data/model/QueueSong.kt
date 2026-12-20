@@ -38,7 +38,8 @@ class QueueSong(
     override val artistName: String,
     override val albumArtistName: String?,
     override val genreName: String?,
-    override val volumeName: String? = null
+    override val volumeName: String? = null,
+    override val contentUri: String? = null
 ) : Song(
     id = id,
     data = data,
@@ -55,7 +56,8 @@ class QueueSong(
     artistName = artistName,
     albumArtistName = albumArtistName,
     genreName = genreName,
-    volumeName = volumeName
+    volumeName = volumeName,
+    contentUri = contentUri
 ) {
     constructor(key: Pair<Long, Int>, song: Song) : this(
         key = key,
@@ -75,6 +77,7 @@ class QueueSong(
         artistName = song.artistName,
         albumArtistName = song.albumArtistName,
         genreName = song.genreName,
-        volumeName = song.volumeName
+        volumeName = song.volumeName,
+        contentUri = song.contentUri
     )
 }

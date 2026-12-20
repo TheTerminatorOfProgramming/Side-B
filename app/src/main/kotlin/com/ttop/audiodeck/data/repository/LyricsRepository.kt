@@ -5,13 +5,17 @@ import android.content.SharedPreferences
 import android.net.Uri
 import android.util.Log
 import android.util.LruCache
+import androidx.core.net.toUri
 import com.ttop.audiodeck.data.local.EditTarget
+import com.ttop.audiodeck.data.local.MediaStoreUriResolver
 import com.ttop.audiodeck.data.local.MetadataReader
 import com.ttop.audiodeck.data.local.MetadataWriter
+import com.ttop.audiodeck.data.local.library.LibraryContentUriCache
 import com.ttop.audiodeck.data.local.lyrics.LyricsInfo
 import com.ttop.audiodeck.data.local.lyrics.LyricsParser
 import com.ttop.audiodeck.data.local.lyrics.lrc.LrcLyricsParser
 import com.ttop.audiodeck.data.local.lyrics.ttml.TtmlLyricsParser
+import com.ttop.audiodeck.data.local.room.LibraryDao
 import com.ttop.audiodeck.data.local.room.LyricsDao
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.data.model.lyrics.LyricsFile
@@ -53,13 +57,12 @@ class RealLyricsRepository(
     private val context: Context,
     private val preferences: SharedPreferences,
     private val lyricsDownloadService: LyricsDownloadService,
-    private val lyricsDao: LyricsDao
+    private val lyricsDao: LyricsDao,
+    private val libraryDao: LibraryDao
 ) : LyricsRepository {
 
     private val cachedRawLyrics = LruCache<Long, Map<LyricsSource, RawLyrics>>(20)
     private val cachedUserOffsets = LruCache<Long, Long>(1000)
-
-    private val charsetDetector = UniversalDetector()
 
     private val lrcLyricsParser = LrcLyricsParser()
     private val ttmlLyricsParser = TtmlLyricsParser()
@@ -140,7 +143,7 @@ class RealLyricsRepository(
     }
 
     private suspend fun getUserOffset(songId: Long): Long {
-        val cachedOffset = cachedUserOffsets[songId]
+        val cachedOffset = synchronized(cachedUserOffsets) { cachedUserOffsets[songId] }
         if (cachedOffset == null) {
             val offset = lyricsDao.getOffset(songId) ?: 0
             synchronized(cachedUserOffsets) {
@@ -196,6 +199,28 @@ class RealLyricsRepository(
     override suspend fun fileLyrics(song: Song): RawLyrics.File? {
         getCachedLyrics<RawLyrics.File>(LyricsSource.File, song.id)?.let { return it }
         try {
+            val safLyricsUri = LibraryContentUriCache.getLyricsFileUri(song.id)
+                ?: libraryDao.getSongById(song.id)?.lyricsFileUri
+                    ?.takeIf { it.isNotBlank() }
+                    ?.let { runCatching { it.toUri() }.getOrNull() }
+            if (safLyricsUri != null) {
+                val uriText = safLyricsUri.toString()
+                val format = if (uriText.lowercase().endsWith(".ttml")) {
+                    LyricsFile.Format.TTML
+                } else {
+                    LyricsFile.Format.LRC
+                }
+                val lyrics = runCatching {
+                    context.contentResolver.openInputStream(safLyricsUri)?.buffered()?.use { stream ->
+                        val charset = detectEncoding(stream)
+                        stream.reader(charset).use { it.readText() }
+                    }
+                }.getOrNull()
+                if (!lyrics.isNullOrEmpty()) {
+                    return cacheLyrics(song.id, RawLyrics.File(LyricsFile(uriText, format), lyrics))
+                }
+            }
+
             val rawLyricsList = mutableListOf<RawLyrics.File>()
             for (file in findLyricsFiles(song)) {
                 val actualFile = File(file.path)
@@ -208,7 +233,7 @@ class RealLyricsRepository(
 
                 if (lyrics.isNotEmpty()) {
                     val rawLyrics = RawLyrics.File(file, lyrics)
-                    if (file.format ==  LyricsFile.Format.LRC) {
+                    if (file.format == LyricsFile.Format.LRC) {
                         return cacheLyrics(song.id, rawLyrics)
                     }
                     rawLyricsList.add(rawLyrics)
@@ -292,6 +317,15 @@ class RealLyricsRepository(
         synchronized(cachedUserOffsets) {
             cachedUserOffsets.put(song.id, offset)
         }
+        synchronized(cachedRawLyrics) {
+            val existing = cachedRawLyrics[song.id]
+            val stored = existing?.get(LyricsSource.Downloaded) as? RawLyrics.Stored
+            if (stored != null) {
+                val updated = existing.toMutableMap()
+                updated[LyricsSource.Downloaded] = stored.copy(userOffset = offset)
+                cachedRawLyrics.put(song.id, updated)
+            }
+        }
     }
 
     override suspend fun saveLyrics(
@@ -355,19 +389,22 @@ class RealLyricsRepository(
     }
 
     override suspend fun writableUris(song: Song): List<Uri> {
-        return listOf(song.uri).filterNot { it == Uri.EMPTY }
+        val resolved = MediaStoreUriResolver.resolveWritableUri(context, song.uri, song.data)
+        return listOf(resolved).filterNot { it == Uri.EMPTY }
     }
 
     override suspend fun deleteAllLyrics() {
         lyricsDao.removeLyrics()
-        cachedRawLyrics.evictAll()
+        synchronized(cachedRawLyrics) {
+            cachedRawLyrics.evictAll()
+        }
     }
 
     private inline fun <reified T : RawLyrics> getCachedLyrics(
         source: LyricsSource,
         songId: Long
     ): T? {
-        val cachedLyrics = cachedRawLyrics[songId]
+        val cachedLyrics = synchronized(cachedRawLyrics) { cachedRawLyrics[songId] }
         if (cachedLyrics != null && cachedLyrics.containsKey(source)) {
             return cachedLyrics[source] as? T
         }
@@ -382,18 +419,22 @@ class RealLyricsRepository(
             else -> null
         }
         if (source != null) {
-            val cachedLyrics = cachedRawLyrics[songId]?.toMutableMap() ?: mutableMapOf()
-            cachedLyrics[source] = lyrics
-            cachedRawLyrics.put(songId, cachedLyrics)
+            synchronized(cachedRawLyrics) {
+                val cachedLyrics = cachedRawLyrics[songId]?.toMutableMap() ?: mutableMapOf()
+                cachedLyrics[source] = lyrics
+                cachedRawLyrics.put(songId, cachedLyrics)
+            }
         }
         return lyrics
     }
 
     private fun removeCachedLyrics(source: LyricsSource, songId: Long) {
-        val cachedLyrics = cachedRawLyrics[songId]?.toMutableMap()
-        if (cachedLyrics != null) {
-            cachedLyrics.remove(source)
-            cachedRawLyrics.put(songId, cachedLyrics)
+        synchronized(cachedRawLyrics) {
+            val cachedLyrics = cachedRawLyrics[songId]?.toMutableMap()
+            if (cachedLyrics != null) {
+                cachedLyrics.remove(source)
+                cachedRawLyrics.put(songId, cachedLyrics)
+            }
         }
     }
 
@@ -424,26 +465,28 @@ class RealLyricsRepository(
     private fun detectEncoding(bis: BufferedInputStream): Charset {
         return if (preferences.getBoolean(FORCE_UTF_8_ENCODING, true)) {
             Charsets.UTF_8
-        } else try {
-            charsetDetector.reset()
-            bis.mark(BUFFER_SIZE)
+        } else {
+            val detector = UniversalDetector()
+            try {
+                bis.mark(BUFFER_SIZE)
 
-            val buf = ByteArray(BUFFER_SIZE)
-            var nread: Int
-            while ((bis.read(buf).also { nread = it }) > 0 && !charsetDetector.isDone) {
-                charsetDetector.handleData(buf, 0, nread)
+                val buf = ByteArray(BUFFER_SIZE)
+                var nread: Int
+                while ((bis.read(buf).also { nread = it }) > 0 && !detector.isDone) {
+                    detector.handleData(buf, 0, nread)
+                }
+
+                detector.dataEnd()
+                detector.detectedCharset?.let {
+                    Charset.forName(it)
+                } ?: Charsets.UTF_8
+            } catch (e: java.io.IOException) {
+                Log.e(TAG, "Couldn't detect lyrics file encoding", e)
+                Charsets.UTF_8
+            } finally {
+                bis.reset()
+                detector.reset()
             }
-
-            charsetDetector.dataEnd()
-            charsetDetector.detectedCharset?.let {
-                Charset.forName(it)
-            } ?: Charsets.UTF_8
-        } catch (e: java.io.IOException) {
-            Log.e(TAG, "Couldn't detect lyrics file encoding", e)
-            Charsets.UTF_8
-        } finally {
-            bis.reset()
-            charsetDetector.reset()
         }
     }
 

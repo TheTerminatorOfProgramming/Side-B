@@ -18,36 +18,14 @@
 package com.ttop.audiodeck.data.local
 
 import android.content.ContentResolver
-import android.content.ContentValues
 import android.net.Uri
-import android.os.Environment
-import android.provider.MediaStore
-import com.ttop.audiodeck.util.FileUtil.PLAYLISTS_DIRECTORY_NAME
 import java.io.IOException
 import java.io.OutputStream
 
 /**
- * @author Christians M. A. (mardous)
+ * Helper for writing binary/text payloads to ContentResolver document URIs (SAF).
  */
 class MediaStoreWriter(private val contentResolver: ContentResolver) {
-
-    class Request(
-        val displayName: String,
-        val relativePath: String,
-        val mimeType: String,
-        val valuesInterceptor: ((ContentValues) -> Unit)? = null
-    ) {
-
-        companion object {
-            fun forPlaylist(displayName: String): Request {
-                return Request(
-                    displayName,
-                    String.format("%s/%s", Environment.DIRECTORY_MUSIC, PLAYLISTS_DIRECTORY_NAME),
-                    "vnd.android.cursor.dir/playlist"
-                )
-            }
-        }
-    }
 
     class Result(val resultCode: Int, val uri: Uri? = null) {
         class Code {
@@ -57,34 +35,6 @@ class MediaStoreWriter(private val contentResolver: ContentResolver) {
                 const val ERROR = 2
             }
         }
-    }
-
-    fun toMediaStore(
-        contentUri: Uri,
-        request: Request,
-        streamConsumer: (OutputStream) -> Boolean
-    ): Result {
-        val values = ContentValues().apply {
-            put(MediaStore.MediaColumns.DISPLAY_NAME, request.displayName)
-            put(MediaStore.MediaColumns.RELATIVE_PATH, request.relativePath)
-            put(MediaStore.MediaColumns.MIME_TYPE, request.mimeType)
-        }.also { contentValues ->
-            request.valuesInterceptor?.invoke(contentValues)
-        }
-
-        var uri: Uri? = null
-
-        try {
-            uri = contentResolver.insert(contentUri, values)
-            if (uri != null) {
-                return toContentResolver(contentUri, uri, streamConsumer)
-            }
-        } catch (e: IOException) {
-            if (uri != null) contentResolver.delete(uri, null, null)
-        } catch (e: SecurityException) {
-            if (uri != null) contentResolver.delete(uri, null, null)
-        }
-        return Result(Result.Code.ERROR)
     }
 
     fun toContentResolver(

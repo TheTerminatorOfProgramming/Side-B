@@ -43,7 +43,7 @@ import com.ttop.audiodeck.core.model.player.PlayerColorScheme
 import com.ttop.audiodeck.data.local.room.PlaylistEntity
 import com.ttop.audiodeck.data.local.room.PlaylistWithSongs
 import com.ttop.audiodeck.extensions.EXTRA_PLAYLISTS
-import com.ttop.audiodeck.extensions.extraNotNull
+import com.ttop.audiodeck.extensions.parcelableListExtra
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.extensions.toHtml
@@ -57,7 +57,7 @@ import kotlin.getValue
 class DeletePlaylistDialog : BottomSheetDialogFragment() {
 
     private val libraryViewModel: LibraryViewModel by activityViewModel()
-    private val playlists: List<PlaylistEntity> by extraNotNull(EXTRA_PLAYLISTS)
+    private val playlists: List<PlaylistEntity> by parcelableListExtra(EXTRA_PLAYLISTS)
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
         val titleRes: Int

@@ -18,6 +18,7 @@
 package com.ttop.audiodeck.data.remote
 
 import android.content.Context
+import com.ttop.audiodeck.BuildConfig
 import com.ttop.audiodeck.data.model.network.NetworkFeature
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
@@ -48,8 +49,11 @@ private fun cacheInterceptor(): Interceptor {
 
         val response = chain.proceed(originalRequest)
 
-        // Only cache Deezer and Last.fm API responses
-        if (url.contains("api.deezer.com") || url.contains("ws.audioscrobbler.com")) {
+        // Only cache successful GET Deezer and Last.fm API responses
+        if (originalRequest.method == "GET" &&
+            response.isSuccessful &&
+            (url.contains("api.deezer.com") || url.contains("ws.audioscrobbler.com"))
+        ) {
             val cacheControl = CacheControl.Builder()
                 .maxAge(4, TimeUnit.DAYS)
                 .build()
@@ -68,7 +72,8 @@ private fun offlineCacheInterceptor(): Interceptor {
         var request = chain.request()
         val url = request.url.toString()
 
-        if ((url.contains("api.deezer.com") || url.contains("ws.audioscrobbler.com")) &&
+        if (request.method == "GET" &&
+            (url.contains("api.deezer.com") || url.contains("ws.audioscrobbler.com")) &&
             !NetworkFeature.isOnline()
         ) {
             val cacheControl = CacheControl.Builder()
@@ -86,12 +91,14 @@ private fun offlineCacheInterceptor(): Interceptor {
 private fun headerInterceptor(context: Context): Interceptor {
     return Interceptor {
         val original = it.request()
-        val request = original.newBuilder()
-            .header("LastFmUser-Agent", context.packageName)
-            .addHeader("Content-Type", "application/json; charset=utf-8")
-            .method(original.method, original.body)
-            .build()
-        it.proceed(request)
+        val builder = original.newBuilder()
+        if (original.header("User-Agent") == null) {
+            builder.header("User-Agent", "AudioDeck/${BuildConfig.VERSION_NAME} (${context.packageName})")
+        }
+        if (original.url.host.contains("audioscrobbler.com", ignoreCase = true)) {
+            builder.header("LastFmUser-Agent", context.packageName)
+        }
+        it.proceed(builder.method(original.method, original.body).build())
     }
 }
 
@@ -100,8 +107,8 @@ fun provideOkHttp(context: Context): OkHttpClient {
         .addInterceptor(headerInterceptor(context))
         .addInterceptor(offlineCacheInterceptor())
         .addNetworkInterceptor(cacheInterceptor())
-        .connectTimeout(5, TimeUnit.SECONDS)
-        .readTimeout(5, TimeUnit.SECONDS)
+        .connectTimeout(15, TimeUnit.SECONDS)
+        .readTimeout(15, TimeUnit.SECONDS)
         .cache(provideDefaultCache(context))
         .build()
 }

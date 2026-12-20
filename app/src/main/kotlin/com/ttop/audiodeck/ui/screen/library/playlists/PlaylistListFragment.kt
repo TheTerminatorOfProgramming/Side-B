@@ -17,57 +17,288 @@
 
 package com.ttop.audiodeck.ui.screen.library.playlists
 
-import android.annotation.SuppressLint
 import android.os.Bundle
+import android.view.LayoutInflater
 import android.view.Menu
-import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
-import androidx.core.content.edit
+import android.view.ViewGroup
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.livedata.observeAsState
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.fragment.findNavController
-import androidx.recyclerview.widget.GridLayoutManager
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.core.model.GridViewType
+import com.ttop.audiodeck.coil.DEFAULT_PLAYLIST_IMAGE
 import com.ttop.audiodeck.core.sort.PlaylistSortMode
 import com.ttop.audiodeck.data.local.room.PlaylistWithSongs
-import com.ttop.audiodeck.extensions.isDeviceFoldable
 import com.ttop.audiodeck.extensions.isTablet
+import com.ttop.audiodeck.extensions.media.asNumberOfSongs
+import com.ttop.audiodeck.extensions.media.asSectionName
 import com.ttop.audiodeck.extensions.navigation.playlistDetailArgs
-import com.ttop.audiodeck.ui.IPlaylistCallback
-import com.ttop.audiodeck.ui.adapters.PlaylistAdapter
-import com.ttop.audiodeck.ui.component.base.AbsRecyclerViewCustomGridSizeFragment
+import com.ttop.audiodeck.extensions.resources.performHapticFeedback
+import com.ttop.audiodeck.extensions.resources.primaryColor
+import com.ttop.audiodeck.extensions.resources.surfaceColor
+import com.ttop.audiodeck.ui.component.base.AbsLibraryTabFragment
+import com.ttop.audiodeck.ui.component.base.MasterDetailHandoff
+import com.ttop.audiodeck.ui.component.compose.LibraryItemStyle
+import com.ttop.audiodeck.ui.component.compose.LibraryMediaItem
+import com.ttop.audiodeck.ui.component.compose.LibraryTabScaffold
 import com.ttop.audiodeck.ui.component.menu.onPlaylistMenu
 import com.ttop.audiodeck.ui.component.menu.onPlaylistsMenu
 import com.ttop.audiodeck.ui.dialogs.playlists.CreatePlaylistDialog
 import com.ttop.audiodeck.ui.dialogs.playlists.ImportPlaylistDialog
+import com.ttop.audiodeck.ui.dialogs.playlists.SmartPlaylistsBottomSheet
 import com.ttop.audiodeck.ui.screen.library.ReloadType
+import com.ttop.audiodeck.ui.theme.AudioDeckTheme
 
 /**
  * @author Christians M. A. (mardous)
  */
-class PlaylistListFragment : AbsRecyclerViewCustomGridSizeFragment<PlaylistAdapter, GridLayoutManager>(),
-    IPlaylistCallback {
+class PlaylistListFragment : AbsLibraryTabFragment() {
 
-    override val titleRes: Int = R.string.playlists_label
-    override val isShuffleVisible: Boolean = false
-    override val emptyMessageRes: Int
-        get() = R.string.no_device_playlists
+    override val supportsMasterDetail: Boolean = true
+    override val masterDetailEmptyTextRes: Int = R.string.master_detail_select_playlist
+    override val tabMenuTitleRes: Int = R.string.playlists_label
+    override val emptyMessageRes: Int = R.string.no_device_playlists
 
-    override val maxGridSize: Int
-        get() = resources.getInteger(R.integer.max_playlist_columns)
+    private var sortVersion by mutableIntStateOf(0)
 
-    override val itemLayoutRes: Int
-        get() = if (isGridMode) R.layout.item_playlist
-        else R.layout.item_list
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?
+    ): View {
+        return ComposeView(requireContext()).apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            setContent {
+                AudioDeckTheme {
+                    val context = LocalContext.current
+                    val isTablet = LocalResources.current.isTablet
+                    val primaryColor = Color(context.primaryColor())
+                    val surfaceColor = Color(context.surfaceColor())
 
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(view, savedInstanceState)
-        libraryViewModel.getPlaylists().observe(viewLifecycleOwner) { playlists ->
-            hasObservedData = true
-            adapter?.dataSet = playlists
+                    val playlistsState by libraryViewModel.getPlaylists().observeAsState()
+                    val queue by playerViewModel.queueFlow.collectAsStateWithLifecycle(
+                        initialValue = playerViewModel.queue
+                    )
+
+                    val hasObserved = playlistsState != null
+                    val playlists = playlistsState.orEmpty()
+                    val currentSortVersion = sortVersion
+
+                    val masterDetailActive = isMasterDetailActive
+                    val gridColumns = currentGridSize
+                    val itemStyle = LibraryItemStyle.ListRow
+
+                    LaunchedEffect(playlistsState, masterDetailActive, detailContainerVersion) {
+                        if (masterDetailActive && playlistsState != null) {
+                            val selectedKey = selectedDetailKeyState
+                            if (selectedKey != null) {
+                                val currentSelected = playlists.firstOrNull {
+                                    playlistDetailKey(it) == selectedKey
+                                }
+                                if (currentSelected == null) {
+                                    clearDetailFragment()
+                                } else {
+                                    showPlaylistDetail(currentSelected)
+                                }
+                            }
+                        }
+                    }
+
+                    val sectionLabels = remember(playlists, currentSortVersion, sortPrefsVersion) {
+                        playlists.map {
+                            it.playlistEntity.playlistName.asSectionName(PlaylistSortMode.AllPlaylists)
+                        }
+                    }
+
+                    var selectedIds by remember { mutableStateOf(emptySet<Long>()) }
+                    LaunchedEffect(clearSelectionTrigger) {
+                        if (clearSelectionTrigger > 0) selectedIds = emptySet()
+                    }
+                    LaunchedEffect(playlists) {
+                        if (selectedIds.isNotEmpty()) {
+                            val valid = playlists.mapTo(HashSet(playlists.size)) {
+                                it.playlistEntity.playListId
+                            }
+                            selectedIds = selectedIds.intersect(valid)
+                        }
+                    }
+
+                    val inSelectionMode = selectedIds.isNotEmpty()
+                    val selectedPlaylists = remember(playlists, selectedIds) {
+                        if (selectedIds.isEmpty()) emptyList()
+                        else playlists.filter { it.playlistEntity.playListId in selectedIds }
+                    }
+                    val selectionTitle = when (selectedPlaylists.size) {
+                        0 -> ""
+                        1 -> selectedPlaylists.first().playlistEntity.playlistName
+                        else -> stringResource(R.string.x_selected, selectedPlaylists.size)
+                    }
+
+                    LibraryTabScaffold(
+                        hasObservedData = hasObserved,
+                        itemCount = playlists.size,
+                        sectionLabels = sectionLabels,
+                        isYearIndexBar = false,
+                        gridColumns = gridColumns,
+                        itemStyle = itemStyle,
+                        emptyMessage = stringResource(emptyMessageRes),
+                        isTablet = isTablet,
+                        isMasterDetailActive = masterDetailActive,
+                        masterDetailEmptyText = stringResource(masterDetailEmptyTextRes),
+                        selectedDetailKey = selectedDetailKeyState,
+                        hasQueue = queue.isNotEmpty(),
+                        navRailExpanded = navRailExpandedState,
+                        selectedCount = selectedPlaylists.size,
+                        selectionTitle = selectionTitle,
+                        allSelected = playlists.isNotEmpty() && selectedIds.size == playlists.size,
+                        scrollToTopTrigger = scrollToTopTrigger,
+                        onClearSelection = { selectedIds = emptySet() },
+                        onToggleSelectAll = {
+                            selectedIds = if (selectedIds.size == playlists.size) {
+                                emptySet()
+                            } else {
+                                playlists.mapTo(LinkedHashSet(playlists.size)) {
+                                    it.playlistEntity.playListId
+                                }
+                            }
+                        },
+                        onSelectionMenuClick = {
+                            showHostSelectionMenu(
+                                menuRes = R.menu.menu_playlists_selection,
+                                onMenuItemSelected = { host, item ->
+                                    selectedPlaylists.onPlaylistsMenu(host, item)
+                                }
+                            )
+                        },
+                        onMenuFabClick = { showTabMenu() },
+                        onDetailContainerAttached = { onDetailContainerAttached(it) }
+                    ) {
+                        items(
+                            items = playlists,
+                            key = { playlist -> playlist.playlistEntity.playListId }
+                        ) { playlist ->
+                            val id = playlist.playlistEntity.playListId
+                            val isChecked = id in selectedIds
+                            val isMasterSelected = masterDetailActive &&
+                                selectedDetailKeyState == playlistDetailKey(playlist)
+
+                            LibraryMediaItem(
+                                cacheKey = "playlist_$id",
+                                model = playlist,
+                                placeholderIcon = DEFAULT_PLAYLIST_IMAGE,
+                                title = playlist.playlistEntity.playlistName,
+                                subtitle = playlist.songCount.asNumberOfSongs(context),
+                                style = itemStyle,
+                                isTablet = isTablet,
+                                isChecked = isChecked,
+                                isMasterSelected = isMasterSelected,
+                                showMenuButton = true,
+                                primaryColor = primaryColor,
+                                surfaceColor = surfaceColor,
+                                onClick = {
+                                    if (inSelectionMode) {
+                                        selectedIds = if (isChecked) {
+                                            selectedIds - id
+                                        } else {
+                                            selectedIds + id
+                                        }
+                                    } else {
+                                        openPlaylist(playlist)
+                                    }
+                                },
+                                onLongClick = {
+                                    selectedIds = if (isChecked) {
+                                        selectedIds - id
+                                    } else {
+                                        selectedIds + id
+                                    }
+                                },
+                                onMenuClick = {
+                                    showHostItemMenu(
+                                        menuRes = R.menu.menu_item_playlist,
+                                        onMenuItemSelected = { host, item ->
+                                            playlist.onPlaylistMenu(host, item)
+                                        }
+                                    )
+                                }
+                            )
+                        }
+                    }
+                }
+            }
         }
+    }
 
-        checkForMargins(recyclerView)
+    override fun resolveDetailKeyFromHandoff(handoff: MasterDetailHandoff): String? {
+        if (handoff.detailDestinationId != R.id.nav_playlist_detail) return null
+        val playlistId = PlaylistDetailFragmentArgs.fromBundle(handoff.arguments).playlistId
+        return "playlist_$playlistId"
+    }
+
+    private fun playlistDetailKey(playlist: PlaylistWithSongs) =
+        "playlist_${playlist.playlistEntity.playListId}"
+
+    private fun showPlaylistDetail(playlist: PlaylistWithSongs) {
+        val detailFragment = PlaylistDetailFragment().apply {
+            arguments = playlistDetailArgs(playlist.playlistEntity.playListId)
+        }
+        showDetailFragment(detailFragment, playlistDetailKey(playlist))
+    }
+
+    private fun openPlaylist(playlist: PlaylistWithSongs) {
+        if (isMasterDetailActive) {
+            view?.performHapticFeedback()
+            showPlaylistDetail(playlist)
+            return
+        }
+        findNavController().navigate(
+            R.id.nav_playlist_detail,
+            playlistDetailArgs(playlist.playlistEntity.playListId)
+        )
+    }
+
+    override fun onPrepareTabMenu(menu: Menu) {
+        menu.add(0, R.id.action_smart_playlists, 0, R.string.smart_playlists_title)
+        menu.add(0, R.id.action_new_playlist, 0, R.string.new_playlist_title)
+        menu.add(0, R.id.action_import_playlist, 0, R.string.action_import_playlist)
+        PlaylistSortMode.AllPlaylists.createMenu(menu)
+    }
+
+    override fun onTabMenuItemSelected(item: MenuItem): Boolean {
+        if (PlaylistSortMode.AllPlaylists.sortItemSelected(item)) {
+            sortVersion++
+            libraryViewModel.forceReload(ReloadType.Playlists)
+            return true
+        }
+        return when (item.itemId) {
+            R.id.action_smart_playlists -> {
+                SmartPlaylistsBottomSheet().show(childFragmentManager, "SMART_PLAYLISTS")
+                true
+            }
+            R.id.action_new_playlist -> {
+                CreatePlaylistDialog().show(childFragmentManager, "NEW_PLAYLIST")
+                true
+            }
+            R.id.action_import_playlist -> {
+                ImportPlaylistDialog().show(childFragmentManager, "IMPORT_PLAYLIST")
+                true
+            }
+            else -> false
+        }
     }
 
     override fun onResume() {
@@ -75,112 +306,13 @@ class PlaylistListFragment : AbsRecyclerViewCustomGridSizeFragment<PlaylistAdapt
         libraryViewModel.forceReload(ReloadType.Playlists)
     }
 
-    override fun createLayoutManager(): GridLayoutManager {
-        return GridLayoutManager(requireContext(), gridSize)
-    }
-
-    override fun createAdapter(): PlaylistAdapter {
-        notifyLayoutResChanged(itemLayoutRes)
-        val dataSet = adapter?.dataSet ?: ArrayList()
-        return PlaylistAdapter(mainActivity, dataSet, recyclerView, 200, itemLayoutRes, this)
-    }
-
-    override fun playlistClick(playlist: PlaylistWithSongs) {
-        findNavController().navigate(R.id.nav_playlist_detail, playlistDetailArgs(playlist.playlistEntity.playListId))
-    }
-
-    override fun playlistMenuItemClick(playlist: PlaylistWithSongs, menuItem: MenuItem): Boolean {
-        return playlist.onPlaylistMenu(this, menuItem)
-    }
-
-    override fun playlistsMenuItemClick(playlists: List<PlaylistWithSongs>, menuItem: MenuItem) {
-        playlists.onPlaylistsMenu(this, menuItem)
-    }
-
     override fun onMediaContentChanged() {
+        super.onMediaContentChanged()
         libraryViewModel.forceReload(ReloadType.Playlists)
     }
 
     override fun onFavoriteContentChanged() {
+        super.onFavoriteContentChanged()
         libraryViewModel.forceReload(ReloadType.Playlists)
-    }
-
-    override fun onPause() {
-        super.onPause()
-        adapter?.actionMode?.finish()
-    }
-
-    override fun onCreateMenu(menu: Menu, inflater: MenuInflater) {
-        super.onCreateMenu(menu, inflater)
-        menu.removeItem(R.id.action_view_type)
-        menu.add(0, R.id.action_new_playlist, 0, R.string.new_playlist_title)
-        menu.add(0, R.id.action_import_playlist, 0, R.string.action_import_playlist)
-        PlaylistSortMode.AllPlaylists.createMenu(menu)
-    }
-
-    override fun onMenuItemSelected(item: MenuItem): Boolean {
-        if (PlaylistSortMode.AllPlaylists.sortItemSelected(item)) {
-            libraryViewModel.forceReload(ReloadType.Playlists)
-            return true
-        }
-        return when (item.itemId) {
-            R.id.action_new_playlist -> {
-                CreatePlaylistDialog()
-                    .show(childFragmentManager, "NEW_PLAYLIST")
-                true
-            }
-            R.id.action_import_playlist -> {
-                ImportPlaylistDialog().show(childFragmentManager, "IMPORT_PLAYLIST")
-                true
-            }
-            else -> super.onMenuItemSelected(item)
-        }
-    }
-
-    override fun getSavedViewType(): GridViewType {
-        return GridViewType.Normal
-    }
-
-    override fun saveViewType(viewType: GridViewType) {}
-
-    override fun getSavedGridSize(): Int {
-        return if (isDeviceFoldable()) {
-            if (resources.isTablet) {
-                sharedPreferences.getInt(GRID_SIZE_FOLDABLE, defaultGridSize)
-            }else {
-                sharedPreferences.getInt(GRID_SIZE, defaultGridSize)
-            }
-        }else {
-            sharedPreferences.getInt(GRID_SIZE, defaultGridSize)
-        }
-    }
-
-    override fun saveGridSize(newGridSize: Int) {
-        if (isDeviceFoldable()) {
-            if (resources.isTablet) {
-                sharedPreferences.edit {
-                    putInt(GRID_SIZE_FOLDABLE, newGridSize)
-                }
-            }else {
-                sharedPreferences.edit {
-                    putInt(GRID_SIZE, newGridSize)
-                }
-            }
-        }else {
-            sharedPreferences.edit {
-                putInt(GRID_SIZE, newGridSize)
-            }
-        }
-    }
-
-    @SuppressLint("NotifyDataSetChanged")
-    override fun onGridSizeChanged(isLand: Boolean, gridColumns: Int) {
-        layoutManager?.spanCount = gridColumns
-        adapter?.notifyDataSetChanged()
-    }
-
-    companion object {
-        private const val GRID_SIZE = "playlists_grid_size"
-        private const val GRID_SIZE_FOLDABLE = "playlists_grid_size_foldable"
     }
 }

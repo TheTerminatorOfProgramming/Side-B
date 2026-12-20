@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.liveData
 import androidx.lifecycle.viewModelScope
 import androidx.media3.common.C
+import androidx.media3.common.DeviceInfo
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
@@ -15,6 +16,7 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionError
 import androidx.media3.session.SessionResult
+import com.ttop.audiodeck.App
 import com.ttop.audiodeck.core.model.PaletteColor
 import com.ttop.audiodeck.core.model.action.QueueClearingBehavior
 import com.ttop.audiodeck.core.model.action.SongClickBehavior
@@ -27,10 +29,12 @@ import com.ttop.audiodeck.core.model.shuffle.SpecialShuffleMode
 import com.ttop.audiodeck.core.sort.SongSortMode
 import com.ttop.audiodeck.data.SongProvider
 import com.ttop.audiodeck.data.model.Song
+import com.ttop.audiodeck.playback.AbLoopState
 import com.ttop.audiodeck.playback.Playback
 import com.ttop.audiodeck.playback.ProgressObserver
 import com.ttop.audiodeck.core.model.shuffle.OpenShuffleMode
 import com.ttop.audiodeck.playback.QueueStateHolder
+import com.ttop.audiodeck.playback.WaveformExtractor
 import com.ttop.audiodeck.playback.shuffle.ShuffleManager
 import com.ttop.audiodeck.util.EXTRA_INFO
 import com.ttop.audiodeck.util.Preferences
@@ -42,13 +46,11 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.guava.await
 import kotlin.random.Random
-import kotlin.time.Duration.Companion.milliseconds
 
 private fun List<Song>.toMediaItems() = mapNotNull { songs ->
     songs.toMediaItem().takeUnless { item -> item == MediaItem.EMPTY }
 }
 
-@OptIn(FlowPreview::class)
 @androidx.annotation.OptIn(UnstableApi::class)
 class PlayerViewModel(
     queueStateHolder: QueueStateHolder
@@ -74,6 +76,12 @@ class PlayerViewModel(
     )
     val currentSong get() = currentSongFlow.value
 
+    val previousSongFlow = queueStateHolder.previousSong.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = Song.emptySong
+    )
+
     val nextSongFlow = queueStateHolder.nextSong.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),
@@ -95,10 +103,20 @@ class PlayerViewModel(
     private val _playbackSpeed = MutableStateFlow(1f)
     val playbackSpeed = _playbackSpeed.asStateFlow()
 
+    private val _deviceInfoFlow = MutableStateFlow(DeviceInfo.UNKNOWN)
+    val deviceInfoFlow = _deviceInfoFlow.asStateFlow()
+
+    val isCastingFlow: Flow<Boolean> = _deviceInfoFlow.map {
+        it.playbackType == DeviceInfo.PLAYBACK_TYPE_REMOTE
+    }
+
+    private val extraInfoRefreshTrigger = MutableStateFlow(0)
+
     @OptIn(ExperimentalCoroutinesApi::class)
-    val extraInfoFlow = currentSongFlow
-        .debounce(500.milliseconds)
-        .distinctUntilChangedBy { it.id }
+    val extraInfoFlow = combine(
+        currentSongFlow.distinctUntilChangedBy { it.id },
+        extraInfoRefreshTrigger
+    ) { song, _ -> song }
         .mapLatest { song ->
             withContext(IO) {
                 getExtraInfo(song)
@@ -110,15 +128,166 @@ class PlayerViewModel(
             initialValue = null
         )
 
+    fun refreshExtraInfo() {
+        extraInfoRefreshTrigger.value += 1
+    }
+
     private val _colorScheme = MutableStateFlow(PlayerColorScheme.Unspecified)
     val colorSchemeFlow = _colorScheme.asStateFlow()
     val colorScheme get() = colorSchemeFlow.value
+
+    private val _miniPlayerPaletteFlow = MutableStateFlow<PaletteColor?>(null)
+    val miniPlayerPaletteFlow = _miniPlayerPaletteFlow.asStateFlow()
+
+    private var _miniPlayerPaletteSongId: Long = -1L
+    val miniPlayerPaletteSongId get() = _miniPlayerPaletteSongId
+
+    private val _isMiniPlayerColorReadyFlow = MutableStateFlow(false)
+    val isMiniPlayerColorReadyFlow = _isMiniPlayerColorReadyFlow.asStateFlow()
+    val isMiniPlayerColorReady get() = _isMiniPlayerColorReadyFlow.value
+
+    fun setMiniPlayerPalette(songId: Long, palette: PaletteColor?) {
+        _miniPlayerPaletteSongId = songId
+        _miniPlayerPaletteFlow.value = palette
+    }
+
+    fun setMiniPlayerColorReady(ready: Boolean) {
+        _isMiniPlayerColorReadyFlow.value = ready
+    }
 
     private val _shuffleOperationState = MutableStateFlow(ShuffleOperationState())
     val shuffleOperationState = _shuffleOperationState.asStateFlow()
 
     private val _stopAfterPosition = Channel<Pair<String?, Boolean>>(Channel.BUFFERED)
     val stopAfterPosition = _stopAfterPosition.receiveAsFlow()
+
+    sealed interface WaveformState {
+        data object Loading : WaveformState
+        class Ready(val songId: Long, val amplitudes: FloatArray?) : WaveformState {
+            override fun equals(other: Any?): Boolean {
+                if (this === other) return true
+                if (other !is Ready) return false
+                return songId == other.songId && amplitudes.contentEquals(other.amplitudes)
+            }
+
+            override fun hashCode(): Int {
+                var result = songId.hashCode()
+                result = 31 * result + (amplitudes?.contentHashCode() ?: 0)
+                return result
+            }
+        }
+    }
+
+    private val _waveformStateFlow = MutableStateFlow<WaveformState>(WaveformState.Loading)
+    val waveformStateFlow: StateFlow<WaveformState> = _waveformStateFlow.asStateFlow()
+
+    private val _abLoopFlow = MutableStateFlow(AbLoopState.Empty)
+    val abLoopFlow = _abLoopFlow.asStateFlow()
+    val abLoop: AbLoopState get() = _abLoopFlow.value
+
+    init {
+        viewModelScope.launch {
+            currentSongFlow
+                .map { it.id }
+                .distinctUntilChanged()
+                .collect { songId ->
+                    val currentLoop = _abLoopFlow.value
+                    if (currentLoop.hasStart && currentLoop.songId != songId) {
+                        _abLoopFlow.value = AbLoopState.Empty
+                    }
+                }
+        }
+
+        // Only extract and prefetch waveforms while UI observers are actively collecting
+        // waveformStateFlow (avoids background PCM decoding when stopped or in preview screens).
+        viewModelScope.launch {
+            _waveformStateFlow.subscriptionCount
+                .map { it > 0 }
+                .distinctUntilChanged()
+                .collectLatest { hasSubscribers ->
+                    if (!hasSubscribers) return@collectLatest
+                    coroutineScope {
+                        launch {
+                            currentSongFlow
+                                .distinctUntilChangedBy { it.id to it.dateModified.time }
+                                .collectLatest { song ->
+                                    if (song == Song.emptySong || song.id <= 0L) {
+                                        _waveformStateFlow.value = WaveformState.Ready(song.id, null)
+                                        return@collectLatest
+                                    }
+                                    val dateModified = song.dateModified.time
+                                    val cached = WaveformExtractor.getCachedWaveform(song.id, dateModified)
+                                    if (cached != null) {
+                                        _waveformStateFlow.value = WaveformState.Ready(song.id, cached)
+                                        return@collectLatest
+                                    }
+                                    _waveformStateFlow.value = WaveformState.Loading
+                                    val appContext = runCatching { App.appContext }.getOrNull()
+                                    val amplitudes = if (appContext != null) {
+                                        WaveformExtractor.extractWaveform(
+                                            context = appContext,
+                                            songId = song.id,
+                                            uri = song.uri,
+                                            dateModified = dateModified
+                                        )
+                                    } else {
+                                        null
+                                    }
+                                    _waveformStateFlow.value = WaveformState.Ready(song.id, amplitudes)
+                                }
+                        }
+
+                        launch {
+                            nextSongFlow
+                                .distinctUntilChangedBy { it.id to it.dateModified.time }
+                                .collectLatest { song -> prefetchWaveform(song) }
+                        }
+
+                        launch {
+                            previousSongFlow
+                                .distinctUntilChangedBy { it.id to it.dateModified.time }
+                                .collectLatest { song -> prefetchWaveform(song) }
+                        }
+                    }
+                }
+        }
+    }
+
+    private suspend fun prefetchWaveform(song: Song) {
+        if (song == Song.emptySong || song.id <= 0L) return
+        val dateModified = song.dateModified.time
+        if (WaveformExtractor.getCachedWaveform(song.id, dateModified) != null) return
+        val appContext = runCatching { App.appContext }.getOrNull() ?: return
+        WaveformExtractor.extractWaveform(
+            context = appContext,
+            songId = song.id,
+            uri = song.uri,
+            dateModified = dateModified
+        )
+    }
+
+    fun toggleAbLoopPoint(): AbLoopState {
+        val song = currentSong
+        if (song == Song.emptySong || song.id <= 0L) {
+            _abLoopFlow.value = AbLoopState.Empty
+            return AbLoopState.Empty
+        }
+        val currentPos = (mediaController?.contentPosition ?: progress).coerceAtLeast(0L)
+        val updated = _abLoopFlow.value.nextState(song.id, currentPos)
+        _abLoopFlow.value = updated
+        if (updated.isActive) {
+            val start = updated.startMs ?: 0L
+            val end = updated.endMs ?: 0L
+            if (currentPos >= end || currentPos < start) {
+                mediaController?.seekTo(start)
+            }
+        }
+        return updated
+    }
+
+    fun clearAbLoop() {
+        _abLoopFlow.value = AbLoopState.Empty
+    }
 
     override fun onCleared() {
         progressObserver.stop()
@@ -129,6 +298,7 @@ class PlayerViewModel(
         this.mediaController = mediaController
         if (mediaController != null) {
             setIsPlaying(mediaController.isPlaying)
+            _deviceInfoFlow.value = mediaController.deviceInfo
             if (progress == C.TIME_UNSET || duration == C.TIME_UNSET) {
                 _progressFlow.value = mediaController.contentPosition
                 _durationFlow.value = mediaController.contentDuration
@@ -141,8 +311,17 @@ class PlayerViewModel(
         if (isPlaying) {
             progressObserver.start {
                 mediaController?.let { controller ->
-                    _progressFlow.value = controller.contentPosition
-                    _durationFlow.value = controller.contentDuration
+                    val pos = controller.contentPosition
+                    val dur = controller.contentDuration
+                    val loop = _abLoopFlow.value
+                    if (loop.shouldLoopBack(currentSong.id, pos)) {
+                        val loopStart = loop.startMs ?: 0L
+                        controller.seekTo(loopStart)
+                        _progressFlow.value = loopStart
+                    } else {
+                        _progressFlow.value = pos
+                    }
+                    _durationFlow.value = dur
                 }
             }
         } else {
@@ -187,6 +366,10 @@ class PlayerViewModel(
         _playbackSpeed.value = playbackParameters.speed
     }
 
+    override fun onDeviceInfoChanged(deviceInfo: DeviceInfo) {
+        _deviceInfoFlow.value = deviceInfo
+    }
+
     fun toggleFavorite() {
         mediaController?.sendCustomCommand(SessionCommand(Playback.TOGGLE_FAVORITE, Bundle.EMPTY), Bundle.EMPTY)
     }
@@ -211,6 +394,10 @@ class PlayerViewModel(
         mediaController?.play()
     }
 
+    fun pause() {
+        mediaController?.pause()
+    }
+
     fun seekToNext() {
         mediaController?.seekToNext()
     }
@@ -231,11 +418,23 @@ class PlayerViewModel(
         mediaController?.seekTo(positionMillis)
     }
 
-    fun playSongAt(newPosition: Int) {
+    fun playSongAt(newPosition: Int, autoPlayWhenPaused: Boolean = false) {
         mediaController?.let { controller ->
-            if (controller.playbackState == Player.STATE_READY) {
-                if (!controller.currentTimeline.isEmpty) {
-                    controller.seekToDefaultPosition(position.getIndexForPosition(newPosition))
+            if (!controller.currentTimeline.isEmpty) {
+                val timelineIndex = position.getIndexForPosition(newPosition)
+                if (timelineIndex != C.INDEX_UNSET) {
+                    val shouldStartPlaying = shouldAutoPlayOnQueueSelection(
+                        autoPlayWhenPaused = autoPlayWhenPaused,
+                        isCurrentMediaItemDifferent = controller.currentMediaItemIndex != timelineIndex,
+                        isCurrentlyPlaying = controller.isPlaying || controller.playWhenReady
+                    )
+                    if (controller.playbackState == Player.STATE_IDLE) {
+                        controller.prepare()
+                    }
+                    controller.seekToDefaultPosition(timelineIndex)
+                    if (shouldStartPlaying) {
+                        controller.play()
+                    }
                 }
             }
         }
@@ -268,7 +467,7 @@ class PlayerViewModel(
             val shuffleMode = when (shuffleMode) {
                 OpenShuffleMode.On -> true
                 OpenShuffleMode.Off -> false
-                OpenShuffleMode.Remember -> true
+                OpenShuffleMode.Remember -> controller.shuffleModeEnabled
             }
             if (mediaItems.isNotEmpty()) {
                 controller.shuffleModeEnabled = shuffleMode
@@ -535,11 +734,11 @@ class PlayerViewModel(
     fun generatePlayerScheme(
         context: Context,
         mode: PlayerColorScheme.Mode,
-        color: PaletteColor
-    ) = viewModelScope.launch(Dispatchers.Default) {
+        color: PaletteColor?
+    ) {
         val currentScheme = colorScheme.mode.takeIf { it == PlayerColorSchemeMode.AppTheme }
-        if (currentScheme == mode && colorScheme.appThemeToken.isValid(context))
-            return@launch
+        if (currentScheme == mode && colorScheme.appThemeToken.isValid(context, color))
+            return
 
         val result = runCatching {
             PlayerColorScheme.autoColorScheme(context, color, mode)
@@ -555,3 +754,9 @@ class PlayerViewModel(
         private const val TAG = "PlayerViewModel"
     }
 }
+
+internal fun shouldAutoPlayOnQueueSelection(
+    autoPlayWhenPaused: Boolean,
+    isCurrentMediaItemDifferent: Boolean,
+    isCurrentlyPlaying: Boolean
+): Boolean = autoPlayWhenPaused && isCurrentMediaItemDifferent && !isCurrentlyPlaying

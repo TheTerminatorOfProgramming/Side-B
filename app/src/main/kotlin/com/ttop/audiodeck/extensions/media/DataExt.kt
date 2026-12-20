@@ -49,14 +49,18 @@ fun Album.albumInfo(): String = when {
 fun Album.songCountStr(context: Context) = songCount.asNumberOfSongs(context)
 
 fun Artist.artistInfo(context: Context): String {
-    return if (albumCount > 0) {
-        buildInfoString(albumCountStr(context), songCountStr(context))
-    } else {
-        buildInfoString(songCountStr(context))
-    }
+    val parts = ArrayList<String>(3)
+    if (albumCount > 0) parts.add(albumCountStr(context))
+    if (singleCount > 0) parts.add(singleCountStr(context))
+    parts.add(songCountStr(context))
+    return buildInfoString(*parts.toTypedArray())
 }
 
 fun Artist.albumCountStr(context: Context) = context.plurals(R.plurals.x_albums, albumCount)
+
+fun Artist.fullAlbumCountStr(context: Context) = context.plurals(R.plurals.x_albums, fullAlbumCount)
+
+fun Artist.singleCountStr(context: Context) = context.plurals(R.plurals.x_singles, singleCount)
 
 fun Artist.songCountStr(context: Context): String = songCount.asNumberOfSongs(context)
 

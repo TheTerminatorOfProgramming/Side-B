@@ -11,10 +11,17 @@
     <item name="action_sort_order_descending" type="id"/>
 
     <item name="action_album_artist" type="id"/>
+    <item name="action_split_artists_menu" type="id"/>
+    <item name="action_split_multi_artists" type="id"/>
+    <item name="action_artist_separators" type="id"/>
+    <item name="action_artist_split_whitelist" type="id"/>
     <item name="action_new_playlist" type="id"/>
     <item name="action_import_playlist" type="id"/>
+    <item name="action_smart_playlists" type="id"/>
     <item name="action_multi_select_adapter_check_all" type="id"/>
 
     <item name="id_inset_consumed" type="id"/>
     <item name="id_wave_amplitude_animator" type="id" />
+    <item name="detail_fragment_container" type="id" />
+    <item name="search_detail_fragment_container" type="id" />
 </resources>

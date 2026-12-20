@@ -17,51 +17,61 @@
 
 package com.ttop.audiodeck.ui.screen.library.artists
 
-import android.graphics.Color
 import android.os.Bundle
+import android.view.LayoutInflater
 import android.view.Menu
 import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
-import androidx.core.view.doOnPreDraw
-import androidx.core.view.updatePadding
+import android.view.ViewGroup
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.livedata.observeAsState
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.fragment.findNavController
 import androidx.navigation.fragment.navArgs
-import androidx.recyclerview.widget.ConcatAdapter
-import androidx.recyclerview.widget.GridLayoutManager
-import androidx.recyclerview.widget.RecyclerView
-import coil3.request.crossfade
-import com.google.android.material.transition.MaterialArcMotion
-import com.google.android.material.transition.MaterialContainerTransform
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.coil.artistImage
+import com.ttop.audiodeck.core.model.action.SongClickBehavior
+import com.ttop.audiodeck.core.model.shuffle.OpenShuffleMode
 import com.ttop.audiodeck.core.sort.AlbumSortMode
 import com.ttop.audiodeck.core.sort.SongSortMode
 import com.ttop.audiodeck.core.sort.SortMode
 import com.ttop.audiodeck.data.mapper.searchFilter
-import com.ttop.audiodeck.data.model.Album
 import com.ttop.audiodeck.data.model.Artist
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.data.remote.lastfm.model.LastFmArtist
-import com.ttop.audiodeck.databinding.FragmentArtistDetailBinding
-import com.ttop.audiodeck.extensions.*
-import com.ttop.audiodeck.extensions.media.artistInfo
+import com.ttop.audiodeck.extensions.defaultGridColumns
+import com.ttop.audiodeck.extensions.getCurrentScreenId
+import com.ttop.audiodeck.extensions.isLandscape
+import com.ttop.audiodeck.extensions.isTablet
+import com.ttop.audiodeck.extensions.materialSharedAxis
 import com.ttop.audiodeck.extensions.media.displayName
-import com.ttop.audiodeck.extensions.navigation.*
-import com.ttop.audiodeck.extensions.resources.*
-import com.ttop.audiodeck.core.model.shuffle.OpenShuffleMode
-import com.ttop.audiodeck.ui.IAlbumCallback
-import com.ttop.audiodeck.ui.IArtistCallback
-import com.ttop.audiodeck.ui.ISongCallback
-import com.ttop.audiodeck.ui.adapters.HeaderAdapter
-import com.ttop.audiodeck.ui.adapters.HorizontalListAdapter
-import com.ttop.audiodeck.ui.adapters.SectionHeaderAdapter
-import com.ttop.audiodeck.ui.adapters.WikiAdapter
-import com.ttop.audiodeck.ui.adapters.album.SimpleAlbumAdapter
-import com.ttop.audiodeck.ui.adapters.artist.ArtistAdapter
-import com.ttop.audiodeck.ui.adapters.song.SimpleSongAdapter
+import com.ttop.audiodeck.extensions.navigation.albumDetailArgs
+import com.ttop.audiodeck.extensions.navigation.artistDetailArgs
+import com.ttop.audiodeck.extensions.navigation.playInfoArgs
+import com.ttop.audiodeck.extensions.navigation.searchArgs
 import com.ttop.audiodeck.ui.component.base.AbsMainActivityFragment
-import com.ttop.audiodeck.ui.component.menu.*
+import com.ttop.audiodeck.ui.component.base.EmbeddedDetailMenuProvider
+import com.ttop.audiodeck.ui.component.base.MasterDetailHost
+import com.ttop.audiodeck.ui.component.compose.openDetailSong
+import com.ttop.audiodeck.ui.component.compose.resolveArtistAlbumGridColumns
+import com.ttop.audiodeck.ui.component.compose.resolveArtistSingleGridColumns
+import com.ttop.audiodeck.ui.component.compose.showDetailAlbumMenu
+import com.ttop.audiodeck.ui.component.compose.showDetailOverflowMenu
+import com.ttop.audiodeck.ui.component.compose.showDetailSongsSelectionMenu
+import com.ttop.audiodeck.ui.component.menu.MenuBottomSheetDialog
+import com.ttop.audiodeck.ui.component.menu.onArtistMenu
+import com.ttop.audiodeck.ui.component.menu.onSongMenu
+import com.ttop.audiodeck.ui.theme.AudioDeckTheme
 import com.ttop.audiodeck.util.Preferences
 import org.koin.androidx.viewmodel.ext.android.viewModel
 import org.koin.core.parameter.parametersOf
@@ -70,295 +80,179 @@ import java.util.Locale
 /**
  * @author Christians M. A. (mardous)
  */
-class ArtistDetailFragment : AbsMainActivityFragment(R.layout.fragment_artist_detail),
-    IAlbumCallback, IArtistCallback, ISongCallback {
+class ArtistDetailFragment : AbsMainActivityFragment(), EmbeddedDetailMenuProvider {
 
     private val arguments by navArgs<ArtistDetailFragmentArgs>()
     private val detailViewModel by viewModel<ArtistDetailViewModel> {
         parametersOf(arguments.artistId, arguments.artistName)
     }
 
-    private var _binding: FragmentArtistDetailBinding? = null
-    private val binding get() = _binding!!
-
-    private var headerAdapter: HeaderAdapter? = null
-    private lateinit var albumHeaderAdapter: SectionHeaderAdapter
-    private lateinit var albumGridAdapter: SimpleAlbumAdapter
-    private lateinit var albumHorizontalAdapter: HorizontalListAdapter
-    private lateinit var songHeaderAdapter: SectionHeaderAdapter
-    private lateinit var songAdapter: SimpleSongAdapter
-    private lateinit var similarArtistAdapter: HorizontalListAdapter
-    private lateinit var wikiAdapter: WikiAdapter
-    private lateinit var concatAdapter: ConcatAdapter
+    private var horizontalAlbumsState by mutableStateOf(Preferences.horizontalArtistAlbums)
+    private var compactSongViewState by mutableStateOf(Preferences.compactArtistSongView)
+    private var songSortVersion by mutableIntStateOf(0)
+    private var similarArtistsState by mutableStateOf<List<Artist>>(emptyList())
+    private var wikiTitleState by mutableStateOf<String?>(null)
+    private var wikiContentState by mutableStateOf<String?>(null)
 
     private var lang: String? = null
     private var biography: String? = null
+    private var navigatedAway: Boolean = false
 
-    private val isAlbumArtist: Boolean
-        get() = !arguments.artistName.isNullOrEmpty()
+    private val isEmbeddedInMasterDetail: Boolean
+        get() = parentFragment is MasterDetailHost ||
+            getArguments()?.getBoolean(MasterDetailHost.EXTRA_EMBEDDED_DETAIL, false) == true
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        sharedElementEnterTransition = MaterialContainerTransform().apply {
-            drawingViewId = R.id.fragment_container
-            scrimColor = Color.TRANSPARENT
-            setAllContainerColors(surfaceColor())
-            setPathMotion(MaterialArcMotion())
+    private val isDetailMenuHandledByHost: Boolean
+        get() = isEmbeddedInMasterDetail &&
+            (parentFragment as? MasterDetailHost)?.handlesEmbeddedDetailMenu == true
+
+    override val detailMenuTitle: String
+        get() = getArtist().displayName().ifBlank { getString(R.string.artist) }
+
+    override val detailMenuRes: Int = R.menu.menu_artist_detail
+
+    override val registerActivityMenuProvider: Boolean = false
+
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?
+    ): View {
+        return ComposeView(requireContext()).apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            setContent {
+                AudioDeckTheme {
+                    val localResources = LocalResources.current
+                    val isTablet = localResources.isTablet
+                    val isLandscape = localResources.isLandscape
+                    val artistState by detailViewModel.getArtistDetail().observeAsState()
+                    val queue by playerViewModel.queueFlow.collectAsStateWithLifecycle(
+                        initialValue = playerViewModel.queue
+                    )
+                    val currentSong by playerViewModel.currentSongFlow.collectAsState()
+                    val isPlaying by playerViewModel.isPlayingFlow.collectAsState()
+
+                    val artist = artistState ?: Artist.empty
+                    val currentSortVersion = songSortVersion
+                    val songSortKey = remember(currentSortVersion) {
+                        SongSortMode.ArtistSongs.selectedKey
+                    }
+                    val miniPlayerBottomDp = if (queue.isNotEmpty()) {
+                        dimensionResource(R.dimen.mini_player_height)
+                    } else {
+                        0.dp
+                    }
+                    val albumGridColumns = resolveArtistAlbumGridColumns(
+                        isEmbeddedInMasterDetail = isEmbeddedInMasterDetail,
+                        isLandscape = isLandscape,
+                        isHorizontalAlbums = horizontalAlbumsState,
+                        defaultColumns = defaultGridColumns()
+                    )
+                    val singleGridColumns = resolveArtistSingleGridColumns(
+                        isEmbeddedInMasterDetail = isEmbeddedInMasterDetail,
+                        isLandscape = isLandscape,
+                        isHorizontalAlbums = horizontalAlbumsState
+                    )
+
+                    ArtistDetailScreen(
+                        artist = artist,
+                        isLoading = artistState == null,
+                        horizontalAlbums = horizontalAlbumsState,
+                        compactSongView = compactSongViewState,
+                        songSortKey = songSortKey,
+                        similarArtists = similarArtistsState,
+                        wikiTitle = wikiTitleState,
+                        wikiContent = wikiContentState,
+                        albumGridColumns = albumGridColumns,
+                        singleGridColumns = singleGridColumns,
+                        currentSongId = currentSong.id,
+                        isPlaying = isPlaying,
+                        isTablet = isTablet,
+                        isEmbedded = isEmbeddedInMasterDetail,
+                        miniPlayerBottomPadding = miniPlayerBottomDp,
+                        onNavigateUp = { findNavController().navigateUp() },
+                        onPlayAll = {
+                            playerViewModel.openQueue(
+                                artist.sortedSongs,
+                                shuffleMode = OpenShuffleMode.Off
+                            )
+                        },
+                        onShuffleAll = {
+                            playerViewModel.openAndShuffleQueue(artist.sortedSongs)
+                        },
+                        onSearchClick = { goToSearch() },
+                        onOverflowClick = if (isDetailMenuHandledByHost) {
+                            null
+                        } else {
+                            { showArtistOverflowMenu() }
+                        },
+                        onAlbumSortClick = {
+                            showSortOrderMenu(AlbumSortMode.ArtistAlbums)
+                        },
+                        onSongSortClick = {
+                            showSortOrderMenu(SongSortMode.ArtistSongs)
+                        },
+                        onAlbumClick = { album ->
+                            findNavController().navigate(
+                                R.id.nav_album_detail,
+                                albumDetailArgs(album.id)
+                            )
+                        },
+                        onAlbumMenuClick = { album ->
+                            showDetailAlbumMenu(album)
+                        },
+                        onSongClick = { index, _ ->
+                            openDetailSong(artist.sortedSongs, index)
+                        },
+                        onSongMenuClick = { index, song ->
+                            showArtistSongMenu(artist.sortedSongs, index, song)
+                        },
+                        onSongsSelectionMenuClick = { selectedSongs, clearSelection ->
+                            showDetailSongsSelectionMenu(selectedSongs, clearSelection)
+                        },
+                        onSimilarArtistClick = { similar ->
+                            openSimilarArtist(similar)
+                        }
+                    )
+                }
+            }
         }
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        _binding = FragmentArtistDetailBinding.bind(view)
-        setSupportActionBar(binding.toolbar, "")
-        setupToolbarBottomSheet(
-            binding.toolbar,
-            R.menu.menu_artist_detail,
-            onPrepareMenu = { menu ->
-                menu.findItem(R.id.action_horizontal_albums)?.isChecked = Preferences.horizontalArtistAlbums
-                menu.findItem(R.id.action_toggle_compact_song_view)?.isChecked = Preferences.compactArtistSongView
-                menu.findItem(R.id.action_ignore_singles)?.isChecked = Preferences.ignoreSingles
-            }
-        ) { item -> onMenuItemSelected(item) }
-        materialSharedAxis(view, prepareTransition = false)
-
-        view.applyHorizontalWindowInsets()
-
-        binding.appBarLayout.setupStatusBarForeground()
-
-        postponeEnterTransition()
-        detailViewModel.getArtistDetail().observe(viewLifecycleOwner) { result ->
-            view.doOnPreDraw {
-                startPostponedEnterTransition()
-            }
-            showArtist(result)
+        if (!isEmbeddedInMasterDetail) {
+            materialSharedAxis(view, prepareTransition = false)
         }
 
-        libraryViewModel.getMiniPlayerMargin().observe(viewLifecycleOwner) {
-            binding.recyclerView.updatePadding(bottom = it.getWithSpace(16.dp(resources)))
+        detailViewModel.getArtistDetail().observe(viewLifecycleOwner) { artist ->
+            handleArtistLoaded(artist)
         }
-
-        setupRecyclerView()
 
         detailViewModel.loadArtistDetail()
-
-        binding.appBarLayout.isLiftOnScroll = false
     }
 
-    private fun getArtist() = detailViewModel.getArtist()
+    private fun getArtist(): Artist = detailViewModel.getArtist()
 
-    private fun createSongAdapter() {
-        val itemLayoutRes = if (Preferences.compactArtistSongView) {
-            R.layout.item_song
-        } else {
-            R.layout.item_song_detailed
-        }
-        songAdapter = SimpleSongAdapter(
-            context = requireActivity(),
-            songs = getArtist().sortedSongs,
-            recyclerView = binding.recyclerView,
-            margin = 0,
-            layoutRes = itemLayoutRes,
-            sortMode = SongSortMode.ArtistSongs,
-            callback = this
-        )
-    }
-
-    private fun imageandText() {
-        binding.image?.transitionName = if (isAlbumArtist) {
-            arguments.artistName
-        } else {
-            arguments.artistId.toString()
-        }
-        binding.image?.artistImage(getArtist()) { crossfade(false) }
-
-        binding.title?.text = getArtist().artistInfo(requireContext())
-
-        binding.subtitle?.text = getArtist().artistInfo(requireContext())
-        binding.playAction?.setOnClickListener {
-            playerViewModel.openQueue(
-                getArtist().sortedSongs,
-                shuffleMode = OpenShuffleMode.Off
-            )
-        }
-        binding.shuffleAction?.setOnClickListener {
-            playerViewModel.openAndShuffleQueue(getArtist().sortedSongs)
-        }
-        binding.searchAction?.setOnClickListener { goToSearch() }
-    }
-
-    private fun setupRecyclerView() {
-        // Header
-        if (!resources.isTablet) {
-            headerAdapter = HeaderAdapter { headerBinding ->
-                headerBinding.image.transitionName = if (isAlbumArtist) {
-                    arguments.artistName
-                } else {
-                    arguments.artistId.toString()
-                }
-                headerBinding.image.artistImage(getArtist()) { crossfade(false) }
-
-                headerBinding.title.text = getArtist().displayName()
-                headerBinding.subtitle.text = getArtist().artistInfo(requireContext())
-
-                headerBinding.playAction.setOnClickListener {
-                    playerViewModel.openQueue(
-                        getArtist().sortedSongs,
-                        shuffleMode = OpenShuffleMode.Off
-                    )
-                }
-                headerBinding.shuffleAction.setOnClickListener {
-                    playerViewModel.openAndShuffleQueue(getArtist().sortedSongs)
-                }
-                headerBinding.searchAction.setOnClickListener { goToSearch() }
-            }
-        }
-
-        // Grid albums
-        albumHeaderAdapter = SectionHeaderAdapter(getString(R.string.albums_label)) {
-            createSortOrderMenu(it, AlbumSortMode.ArtistAlbums)
-        }
-        albumGridAdapter = SimpleAlbumAdapter(
-            requireActivity(),
-            if (Preferences.horizontalArtistAlbums) getArtist().sortedAlbums else getArtist().albums,
-            R.layout.item_album,
-            callback = this
-        )
-
-        // Horizontal albums
-        val horizontalAlbumAdapter = SimpleAlbumAdapter(
-            requireActivity(),
-            getArtist().sortedAlbums,
-            R.layout.item_image,
-            callback = this
-        )
-        albumHorizontalAdapter = HorizontalListAdapter("", horizontalAlbumAdapter) {
-            createSortOrderMenu(it, AlbumSortMode.ArtistAlbums)
-        }
-
-        // Songs
-        songHeaderAdapter = SectionHeaderAdapter(getString(R.string.songs_label)) {
-            createSortOrderMenu(it, SongSortMode.ArtistSongs)
-        }
-        createSongAdapter()
-
-        // Similar artists
-        val similarAdapter = ArtistAdapter(
-            activity = requireActivity(),
-            dataSet = emptyList(),
-            itemLayoutRes = R.layout.item_artist,
-            callback = this,
-            recyclerView = binding.recyclerView,
-            margin = 0
-        )
-        similarArtistAdapter = HorizontalListAdapter(getString(R.string.similar_artists), similarAdapter)
-
-        // Wiki
-        wikiAdapter = WikiAdapter()
-
-        val targetSpanCount = if (resources.isLandscape && !Preferences.horizontalArtistAlbums) 4 else defaultGridColumns()
-        val layoutManager = GridLayoutManager(requireContext(), targetSpanCount)
-        layoutManager.spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
-            override fun getSpanSize(position: Int): Int {
-                val adapterAndPosition = concatAdapter.getWrappedAdapterAndPosition(position)
-                val currentSpan = if (resources.isLandscape && !Preferences.horizontalArtistAlbums) 4 else defaultGridColumns()
-                return if (adapterAndPosition.first == albumGridAdapter && !Preferences.horizontalArtistAlbums) 1 else currentSpan
-            }
-        }
-
-        updateConcatAdapter()
-        binding.recyclerView.layoutManager = layoutManager
-    }
-
-    private fun updateConcatAdapter() {
-        val config = ConcatAdapter.Config.Builder()
-            .setStableIdMode(ConcatAdapter.Config.StableIdMode.ISOLATED_STABLE_IDS)
-            .build()
-
-        val adapters = mutableListOf<RecyclerView.Adapter<*>>()
-
-        if (!resources.isTablet) {
-            adapters.add(headerAdapter!!)
-        }
-
-        if (Preferences.horizontalArtistAlbums) {
-            adapters.add(albumHorizontalAdapter)
-        } else {
-            adapters.add(albumHeaderAdapter)
-            adapters.add(albumGridAdapter)
-        }
-
-        adapters.add(songHeaderAdapter)
-        adapters.add(songAdapter)
-        adapters.add(similarArtistAdapter)
-        adapters.add(wikiAdapter)
-
-        concatAdapter = ConcatAdapter(config, adapters)
-        if (_binding != null) {
-            binding.recyclerView.adapter = concatAdapter
-            (binding.recyclerView.layoutManager as? GridLayoutManager)?.let { layoutManager ->
-                val targetSpanCount = if (resources.isLandscape && !Preferences.horizontalArtistAlbums) 4 else defaultGridColumns()
-                layoutManager.spanCount = targetSpanCount
-                layoutManager.spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
-                    override fun getSpanSize(position: Int): Int {
-                        val adapterAndPosition = concatAdapter.getWrappedAdapterAndPosition(position)
-                        val currentSpan = if (resources.isLandscape && !Preferences.horizontalArtistAlbums) 4 else defaultGridColumns()
-                        return if (adapterAndPosition.first == albumGridAdapter && !Preferences.horizontalArtistAlbums) 1 else currentSpan
-                    }
-                }
-            }
-        }
-    }
-
-    private fun createSortOrderMenu(view: View, sortMode: SortMode) {
-        val fragmentActivity = activity ?: return
-        MenuBottomSheetDialog.show(
-            fragmentActivity.supportFragmentManager,
-            0,
-            onPrepareMenu = { menu -> sortMode.createMenu(menu, hasSubMenu = false) },
-            onMenuItemSelected = { item ->
-                if (sortMode.sortItemSelected(item)) {
-                    detailViewModel.loadArtistDetail()
-                    true
-                } else false
-            }
-        )
-    }
-
-    private fun showArtist(artist: Artist) {
+    private fun handleArtistLoaded(artist: Artist) {
         if (artist == Artist.empty || artist.songCount == 0) {
-            findNavController().navigateUp()
+            if (!navigatedAway) {
+                navigatedAway = true
+                if (isEmbeddedInMasterDetail) {
+                    (parentFragment as? MasterDetailHost)?.clearDetailFragment()
+                } else {
+                    findNavController().navigateUp()
+                }
+            }
             return
         }
 
-        imageandText()
-
-        val songText = plurals(R.plurals.tracks, artist.songCount)
-        val albumText = plurals(R.plurals.albums, artist.albumCount)
-
-        headerAdapter?.notifyItemChanged(0)
         loadBiography(artist.name)
-
-        songHeaderAdapter.updateTitle(songText)
-        songAdapter.dataSet = artist.sortedSongs
-
-        albumHeaderAdapter.updateTitle(albumText)
-        albumGridAdapter.dataSet = if (Preferences.horizontalArtistAlbums) artist.sortedAlbums else artist.albums
-
-        albumHorizontalAdapter.updateTitle(albumText)
-        (albumHorizontalAdapter.innerAdapter as SimpleAlbumAdapter).dataSet = artist.sortedAlbums
-
-        updateAlbumsVisibility()
-
         if (artist.isAlbumArtist) {
             loadSimilarArtists(artist)
+        } else {
+            similarArtistsState = emptyList()
         }
-    }
-
-    private fun updateAlbumsVisibility() {
-        val hasAlbums = getArtist().sortedAlbums.isNotEmpty()
-        albumHorizontalAdapter.setVisible(hasAlbums && Preferences.horizontalArtistAlbums)
-        albumHeaderAdapter.setVisible(hasAlbums && !Preferences.horizontalArtistAlbums)
     }
 
     private fun loadBiography(name: String, lang: String? = Locale.getDefault().language) {
@@ -372,12 +266,11 @@ class ArtistDetailFragment : AbsMainActivityFragment(R.layout.fragment_artist_de
     }
 
     private fun artistInfo(lastFmArtist: LastFmArtist?) {
-        if (lastFmArtist?.artist?.bio != null) {
-            val bioContent = lastFmArtist.artist.bio.content
-            if (bioContent != null && bioContent.trim().isNotEmpty()) {
-                biography = bioContent
-                wikiAdapter.update(getString(R.string.about_x_title, getArtist().name), biography)
-            }
+        val bioContent = lastFmArtist?.artist?.bio?.content
+        if (!bioContent.isNullOrBlank()) {
+            biography = bioContent
+            wikiTitleState = getString(R.string.about_x_title, getArtist().name)
+            wikiContentState = biography
         }
 
         // If the "lang" parameter is set and no biography is given, retry with default language
@@ -388,77 +281,87 @@ class ArtistDetailFragment : AbsMainActivityFragment(R.layout.fragment_artist_de
 
     private fun loadSimilarArtists(artist: Artist) {
         detailViewModel.getSimilarArtists(artist).observe(viewLifecycleOwner) { artists ->
-            similarArtists(artists)
+            similarArtistsState = artists
         }
     }
 
-    private fun similarArtists(artists: List<Artist>) {
-        if (artists.isNotEmpty()) {
-            similarArtistAdapter.setVisible(true)
-            (similarArtistAdapter.innerAdapter as ArtistAdapter).dataSet = artists
-        } else {
-            similarArtistAdapter.setVisible(false)
+    private fun openSimilarArtist(artist: Artist) {
+        if (isEmbeddedInMasterDetail) {
+            val master = parentFragment as? ArtistListFragment
+            if (master != null) {
+                master.openArtist(artist)
+                return
+            }
         }
+        findNavController().navigate(R.id.nav_artist_detail, artistDetailArgs(artist))
     }
 
-    override fun albumClick(album: Album, sharedElements: Array<Pair<View, String>>?) {
-        findNavController().navigate(
-            R.id.nav_album_detail,
-            albumDetailArgs(album.id),
-            null,
-            sharedElements.asFragmentExtras()
+    private fun showArtistSongMenu(songs: List<Song>, index: Int, song: Song) {
+        if (!isAdded) return
+        MenuBottomSheetDialog.showForHost(
+            host = this,
+            menuRes = R.menu.menu_item_song,
+            onPrepareMenu = { _, menu ->
+                menu.findItem(R.id.action_play)?.isVisible = !SongClickBehavior.PlayWholeList.isAbleToPlay
+            },
+            onMenuItemSelected = { host, item ->
+                when (item.itemId) {
+                    R.id.action_play -> {
+                        host.playerViewModel.openSongs(
+                            position = index,
+                            songs = songs,
+                            behavior = SongClickBehavior.PlayOnlyThisSong,
+                            sourceScreen = host.requireActivity().getCurrentScreenId()
+                        )
+                        true
+                    }
+
+                    R.id.action_go_to_artist -> true
+                    else -> song.onSongMenu(host, item, false)
+                }
+            }
         )
     }
 
-    override fun albumMenuItemClick(
-        album: Album,
-        menuItem: MenuItem,
-        sharedElements: Array<Pair<View, String>>?
-    ): Boolean {
-        return false
-    }
-
-    override fun albumsMenuItemClick(albums: List<Album>, menuItem: MenuItem) {
-        albums.onAlbumsMenu(this, menuItem)
-    }
-
-    override fun artistClick(artist: Artist, sharedElements: Array<Pair<View, String>>?) {
-        findNavController().navigate(
-            R.id.nav_artist_detail,
-            artistDetailArgs(artist),
-            null,
-            sharedElements.asFragmentExtras()
+    private fun showSortOrderMenu(sortMode: SortMode) {
+        if (!isAdded) return
+        MenuBottomSheetDialog.showForHost(
+            host = this,
+            menuRes = 0,
+            onPrepareMenu = { _, menu -> sortMode.createMenu(menu, hasSubMenu = false) },
+            onMenuItemSelected = { host, item ->
+                if (sortMode.sortItemSelected(item)) {
+                    host.songSortVersion++
+                    host.detailViewModel.loadArtistDetail()
+                    true
+                } else {
+                    false
+                }
+            }
         )
     }
 
-    override fun artistMenuItemClick(
-        artist: Artist,
-        menuItem: MenuItem,
-        sharedElements: Array<Pair<View, String>>?
-    ): Boolean = false
-
-    override fun artistsMenuItemClick(artists: List<Artist>, menuItem: MenuItem) {
-        artists.onArtistsMenu(this, menuItem)
+    override fun prepareDetailMenu(menu: Menu) {
+        menu.findItem(R.id.action_search)?.isVisible = false
+        menu.findItem(R.id.action_horizontal_albums)?.isChecked =
+            Preferences.horizontalArtistAlbums
+        menu.findItem(R.id.action_toggle_compact_song_view)?.isChecked =
+            Preferences.compactArtistSongView
+        menu.findItem(R.id.action_ignore_singles)?.isChecked =
+            Preferences.ignoreSingles
     }
 
-    override fun songMenuItemClick(
-        song: Song,
-        menuItem: MenuItem,
-        sharedElements: Array<Pair<View, String>>?
-    ): Boolean {
-        return menuItem.itemId == R.id.action_go_to_artist || song.onSongMenu(this, menuItem, false)
+    override fun selectDetailMenuItem(item: MenuItem): Boolean = onMenuItemSelected(item)
+
+    private fun showArtistOverflowMenu() {
+        showDetailOverflowMenu(
+            menuRes = detailMenuRes,
+            onPrepareMenu = { host, menu -> host.prepareDetailMenu(menu) },
+            onMenuItemSelected = { host, item -> host.selectDetailMenuItem(item) }
+        )
     }
 
-    override fun songsMenuItemClick(songs: List<Song>, menuItem: MenuItem) {
-        songs.onSongsMenu(this, menuItem)
-    }
-
-    override fun onCreateMenu(menu: Menu, menuInflater: MenuInflater) {
-        menuInflater.inflate(R.menu.menu_artist_detail, menu)
-        menu.findItem(R.id.action_horizontal_albums)?.isChecked = Preferences.horizontalArtistAlbums
-        menu.findItem(R.id.action_ignore_singles)?.isChecked = Preferences.ignoreSingles
-        menu.findItem(R.id.action_toggle_compact_song_view)?.isChecked = Preferences.compactArtistSongView
-    }
+    override fun onCreateMenu(menu: Menu, menuInflater: MenuInflater) {}
 
     override fun onMenuItemSelected(menuItem: MenuItem): Boolean {
         return when (menuItem.itemId) {
@@ -473,29 +376,23 @@ class ArtistDetailFragment : AbsMainActivityFragment(R.layout.fragment_artist_de
             }
 
             R.id.action_horizontal_albums -> {
-                val isChecked = !menuItem.isChecked
+                val isChecked = !Preferences.horizontalArtistAlbums
                 Preferences.horizontalArtistAlbums = isChecked
-                menuItem.isChecked = isChecked
-                albumGridAdapter.dataSet = if (isChecked) getArtist().sortedAlbums else getArtist().albums
-                updateAlbumsVisibility()
-                updateConcatAdapter()
+                horizontalAlbumsState = isChecked
                 true
             }
 
             R.id.action_ignore_singles -> {
-                val isChecked = !menuItem.isChecked
+                val isChecked = !Preferences.ignoreSingles
                 Preferences.ignoreSingles = isChecked
-                menuItem.isChecked = isChecked
                 detailViewModel.loadArtistDetail()
                 true
             }
 
             R.id.action_toggle_compact_song_view -> {
-                val isChecked = !menuItem.isChecked
+                val isChecked = !Preferences.compactArtistSongView
                 Preferences.compactArtistSongView = isChecked
-                menuItem.isChecked = isChecked
-                createSongAdapter()
-                updateConcatAdapter()
+                compactSongViewState = isChecked
                 true
             }
 
@@ -504,7 +401,10 @@ class ArtistDetailFragment : AbsMainActivityFragment(R.layout.fragment_artist_de
     }
 
     private fun goToSearch() {
-        findNavController().navigate(R.id.nav_search, searchArgs(getArtist().searchFilter(requireContext())))
+        findNavController().navigate(
+            R.id.nav_search,
+            searchArgs(getArtist().searchFilter(requireContext()))
+        )
     }
 
     private fun goToPlayInfo() {
@@ -514,12 +414,5 @@ class ArtistDetailFragment : AbsMainActivityFragment(R.layout.fragment_artist_de
     override fun onMediaContentChanged() {
         super.onMediaContentChanged()
         detailViewModel.loadArtistDetail()
-    }
-
-    override fun onDestroyView() {
-        binding.recyclerView.layoutManager = null
-        binding.recyclerView.adapter = null
-        super.onDestroyView()
-        _binding = null
     }
 }

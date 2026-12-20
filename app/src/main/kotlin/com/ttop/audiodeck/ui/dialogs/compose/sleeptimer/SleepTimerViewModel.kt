@@ -5,6 +5,8 @@ import android.content.Context
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -31,13 +33,19 @@ class SleepTimerViewModel(
         sleepTimer.waitingFor,
         application.sleepTimerDataStore.data
     ) { isRunning, waitingFor, prefs ->
+        val mode = prefs[Keys.MODE]?.let { raw ->
+            SleepTimerMode.entries.firstOrNull { it.name == raw }
+        } ?: SleepTimerMode.Time
         SleepTimerUiState(
             isRunning = isRunning,
             waitingFor = waitingFor,
+            mode = mode,
             isFinishMusic = prefs[Keys.IS_FINISH_MUSIC] ?: false,
             isFadeOut = prefs[Keys.IS_FADE_OUT] ?: false,
+            isShakeToExtend = prefs[Keys.IS_SHAKE_TO_EXTEND] ?: false,
             fadeOutDuration = prefs[Keys.FADE_OUT_DURATION] ?: 5f,
-            timerValue = prefs[Keys.TIMER_VALUE] ?: 5f
+            timerValue = prefs[Keys.TIMER_VALUE] ?: 5f,
+            songCountValue = prefs[Keys.SONG_COUNT_VALUE] ?: 3
         )
     }
 
@@ -47,10 +55,13 @@ class SleepTimerViewModel(
         initialValue = SleepTimerUiState(
             isRunning = false,
             waitingFor = null,
+            mode = SleepTimerMode.Time,
             isFinishMusic = false,
             isFadeOut = false,
+            isShakeToExtend = false,
             fadeOutDuration = 5f,
-            timerValue = 5f
+            timerValue = 5f,
+            songCountValue = 3
         )
     )
 
@@ -59,28 +70,58 @@ class SleepTimerViewModel(
 
     fun setTimerState(
         value: Float = uiState.value.timerValue,
+        songCount: Int = uiState.value.songCountValue,
+        mode: SleepTimerMode = uiState.value.mode,
         isFinishMusic: Boolean = uiState.value.isFinishMusic,
         isFadeOut: Boolean = uiState.value.isFadeOut,
+        isShakeToExtend: Boolean = uiState.value.isShakeToExtend,
         fadeOutDuration: Float = uiState.value.fadeOutDuration
     ) = viewModelScope.launch(Dispatchers.IO) {
         getApplication<App>().sleepTimerDataStore.edit {
             it[Keys.TIMER_VALUE] = value
+            it[Keys.SONG_COUNT_VALUE] = songCount
+            it[Keys.MODE] = mode.name
             it[Keys.IS_FINISH_MUSIC] = isFinishMusic
             it[Keys.IS_FADE_OUT] = isFadeOut
+            it[Keys.IS_SHAKE_TO_EXTEND] = isShakeToExtend
             it[Keys.FADE_OUT_DURATION] = fadeOutDuration
         }
     }
 
     fun startTimer() = viewModelScope.launch(Dispatchers.IO) {
-        sleepTimer.set(
-            millisInFuture = uiState.value.timerValue.toLong() * 60 * 1000,
-            allowPendingQuit = uiState.value.isFinishMusic,
-            fadeOut = uiState.value.isFadeOut,
-            fadeDuration = uiState.value.fadeOutDuration.toLong() * 1000
-        )
-        _sleepTimerEvent.send(
-            SleepTimerEvent.Set
-        )
+        val state = uiState.value
+        when (state.mode) {
+            SleepTimerMode.Time -> {
+                sleepTimer.set(
+                    millisInFuture = state.timerValue.toLong() * 60 * 1000,
+                    allowPendingQuit = state.isFinishMusic,
+                    fadeOut = state.isFadeOut,
+                    fadeDuration = state.fadeOutDuration.toLong() * 1000,
+                    shakeToExtend = state.isShakeToExtend
+                )
+            }
+            SleepTimerMode.Songs -> {
+                sleepTimer.setBySongs(
+                    songCount = state.songCountValue,
+                    fadeOut = state.isFadeOut,
+                    fadeDuration = state.fadeOutDuration.toLong() * 1000,
+                    shakeToExtend = state.isShakeToExtend
+                )
+            }
+        }
+        _sleepTimerEvent.send(SleepTimerEvent.Set)
+    }
+
+    fun extendTimer(extraMinutes: Int) = viewModelScope.launch(Dispatchers.IO) {
+        if (sleepTimer.extend(extraMinutes * 60L * 1000L)) {
+            _sleepTimerEvent.send(SleepTimerEvent.Extended)
+        }
+    }
+
+    fun extendSongs(extraSongs: Int = 1) = viewModelScope.launch(Dispatchers.IO) {
+        if (sleepTimer.extendSongs(extraSongs)) {
+            _sleepTimerEvent.send(SleepTimerEvent.Extended)
+        }
     }
 
     fun cancelTimer() = viewModelScope.launch(Dispatchers.IO) {
@@ -91,10 +132,13 @@ class SleepTimerViewModel(
 
     private interface Keys {
         companion object {
+            val MODE = stringPreferencesKey("mode")
             val IS_FINISH_MUSIC = booleanPreferencesKey("finish_music")
             val IS_FADE_OUT = booleanPreferencesKey("fade_out")
+            val IS_SHAKE_TO_EXTEND = booleanPreferencesKey("shake_to_extend")
             val FADE_OUT_DURATION = floatPreferencesKey("fade_out_duration")
             val TIMER_VALUE = floatPreferencesKey("timer_value")
+            val SONG_COUNT_VALUE = intPreferencesKey("song_count_value")
         }
     }
 }

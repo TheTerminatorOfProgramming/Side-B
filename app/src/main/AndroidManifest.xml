@@ -1,26 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
           xmlns:tools="http://schemas.android.com/tools">
-    <!-- For reading cover files (i.e. cover.jpg, albumart.jpg, etc.) -->
-    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES"
-        android:minSdkVersion="33"/>
-    <uses-permission
-        android:name="android.permission.POST_NOTIFICATIONS"
-        android:minSdkVersion="33"/>
-    <uses-permission
-        android:name="android.permission.READ_MEDIA_AUDIO"
-        android:minSdkVersion="33"/>
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
-    <uses-permission
-        android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"
-        android:minSdkVersion="34"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/>
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.WAKE_LOCK"/>
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"/>
-    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30"/>
-    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30"/>
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>
 
     <application
@@ -35,16 +24,15 @@
         android:label="@string/app_name_launcher"
         android:largeHeap="true"
         android:restoreAnyVersion="true"
-        android:requestLegacyExternalStorage="true"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:theme="@style/Theme.AudioDeck.FollowSystem"
         tools:ignore="UnusedAttribute">
 
         <activity
             android:name=".ui.screen.MainActivity"
-            android:targetActivity=".ui.screen.MainActivity"
             android:exported="true"
             android:enabled="true"
+            android:launchMode="singleTop"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
@@ -99,8 +87,53 @@
                 <data android:mimeType="audio/*" />
                 <data android:mimeType="application/ogg" />
                 <data android:mimeType="application/x-ogg" />
+                <data android:mimeType="application/flac" />
                 <data android:mimeType="application/x-flac" />
+                <data android:mimeType="application/opus" />
+                <data android:mimeType="application/x-opus" />
                 <data android:mimeType="application/itunes" />
+                <data android:mimeType="application/x-wav" />
+                <data android:mimeType="application/x-aiff" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+
+                <data android:scheme="content" />
+                <data android:scheme="file" />
+                <data android:host="*" />
+                <data android:mimeType="application/octet-stream" />
+                <data android:pathPattern=".*\\.mp3" />
+                <data android:pathPattern=".*\\.MP3" />
+                <data android:pathPattern=".*\\.flac" />
+                <data android:pathPattern=".*\\.FLAC" />
+                <data android:pathPattern=".*\\.opus" />
+                <data android:pathPattern=".*\\.OPUS" />
+                <data android:pathPattern=".*\\.ogg" />
+                <data android:pathPattern=".*\\.oga" />
+                <data android:pathPattern=".*\\.m4a" />
+                <data android:pathPattern=".*\\.m4b" />
+                <data android:pathPattern=".*\\.aac" />
+                <data android:pathPattern=".*\\.wav" />
+                <data android:pathPattern=".*\\.aiff" />
+                <data android:pathPattern=".*\\.aif" />
+                <data android:pathPattern=".*\\.aifc" />
+                <data android:pathPattern=".*\\.alac" />
+                <data android:pathPattern=".*\\.wma" />
+                <data android:pathPattern=".*\\.mka" />
+                <data android:pathPattern=".*\\.weba" />
+                <data android:pathPattern=".*\\.ape" />
+                <data android:pathPattern=".*\\.wv" />
+                <data android:pathPattern=".*\\.mpc" />
+                <data android:pathPattern=".*\\.dsf" />
+                <data android:pathPattern=".*\\.dff" />
+                <data android:pathPattern=".*\\.ac3" />
+                <data android:pathPattern=".*\\.eac3" />
+                <data android:pathPattern=".*\\.dts" />
+                <data android:pathPattern=".*\\.amr" />
+                <data android:pathPattern=".*\\.mid" />
+                <data android:pathPattern=".*\\.midi" />
             </intent-filter>
         </activity>
 
@@ -146,7 +179,14 @@
             android:label="@string/action_tag_editor"
             android:name=".ui.screen.tageditor.ArtistTagEditorActivity"/>
 
+        <activity
+            android:label="@string/batch_tag_editor_title"
+            android:name=".ui.screen.tageditor.BatchTagEditorActivity"/>
+
         <activity android:name=".ui.screen.onboard.OnboardActivity"/>
+        <activity
+            android:name=".ui.screen.whatsnew.WhatsNewActivity"
+            android:label="@string/whats_new_title"/>
         <activity android:name=".ui.screen.error.ErrorActivity"/>
 
         <activity
@@ -262,12 +302,58 @@
             android:grantUriPermissions="true"
             tools:ignore="ExportedContentProvider" />
 
+        <!-- Google Cast (Media3 Cast) -->
         <meta-data
-            android:name="android.max_aspect"
-            android:value="2.1"/>
-        <meta-data
-            android:name="com.lge.support.SPLIT_WINDOW"
-            android:value="true"/>
+            android:name="com.google.android.gms.cast.framework.OPTIONS_PROVIDER_CLASS_NAME"
+            android:value="androidx.media3.cast.DefaultCastOptionsProvider" />
+
+        <receiver
+            android:name="androidx.mediarouter.media.MediaTransferReceiver"
+            android:exported="false" />
+
+        <!-- Quick Settings Tiles -->
+        <service
+            android:name=".service.PlaybackQuickSettingsTileService"
+            android:exported="true"
+            android:icon="@drawable/icon_web"
+            android:label="@string/qs_tile_playback_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <service
+            android:name=".service.CarModeQuickSettingsTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_qs_car_mode_24dp"
+            android:label="@string/qs_tile_car_mode_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <!-- Android AppFunctions -->
+        <service
+            android:name="com.ttop.audiodeck.appfunctions.AudioDeckAppFunctionService"
+            android:exported="true"
+            android:permission="android.permission.BIND_APP_FUNCTION_SERVICE"
+            tools:targetApi="36">
+            <property
+                android:name="android.app.appfunctions.schema"
+                android:value="app_functions_schema.xsd" />
+            <property
+                android:name="android.app.appfunctions.v2"
+                android:value="audiodeck_app_function_service.xml" />
+            <intent-filter>
+                <action android:name="android.app.appfunctions.AppFunctionService" />
+            </intent-filter>
+        </service>
+
+        <property
+            android:name="android.app.appfunctions.app_metadata"
+            android:resource="@xml/app_metadata" />
 
         <!-- Android Auto -->
         <meta-data

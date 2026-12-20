@@ -26,6 +26,7 @@ import com.ttop.audiodeck.core.model.player.MetadataField.Content.Format
 import com.ttop.audiodeck.core.model.player.MetadataField.Content.SampleRate
 import com.ttop.audiodeck.core.model.player.MetadataField.Content.Extension
 import com.ttop.audiodeck.data.local.MetadataReader
+import com.ttop.audiodeck.data.local.library.AudioFormatSupport
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.extensions.files.toAudioFile
 import com.ttop.audiodeck.extensions.utilities.DEFAULT_INFO_DELIMITER
@@ -65,24 +66,30 @@ class MetadataField(
                 return null
 
             val metadataReader = MetadataReader(song.uri)
-            if (metadataReader.hasMetadata) {
-                return fields.filter { it.isEnabled }
+            if (metadataReader.hasMetadata || metadataReader.hasAudioProperties || song.data.isNotBlank()) {
+                val result = fields.filter { it.isEnabled }
                     .mapNotNull {
                         when (it.content.key) {
                             null -> when (it.content) {
                                 Bitrate -> metadataReader.bitrate()
                                 SampleRate -> metadataReader.sampleRate()
-                                Format -> File(song.data).toAudioFile()
+                                Format -> File(song.data).takeIf { f -> f.canRead() }
+                                    ?.toAudioFile()
                                     ?.audioHeader
                                     ?.format
-                                Extension -> File(song.data).extension.toUpperCase(Locale.current)
+                                    ?.takeIf { fmt -> fmt.isNotBlank() }
+                                    ?: AudioFormatSupport.displayFormatName(song.data)
+                                Extension -> AudioFormatSupport.extensionOf(song.data)
+                                    .toUpperCase(Locale.current)
+                                    .takeIf { ext -> ext.isNotEmpty() }
                                 else -> null
                             }
-                            MetadataReader.GENRE -> metadataReader.genre()
+                            MetadataReader.GENRE -> metadataReader.mergedGenres()
                             else -> metadataReader.first(it.content.key)
                         }
                     }
                     .joinToString(separator = DEFAULT_INFO_DELIMITER)
+                return result.takeIf { it.isNotEmpty() }
             }
             return null
         }

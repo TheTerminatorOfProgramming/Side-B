@@ -18,171 +18,210 @@
 package com.ttop.audiodeck.ui.screen.library.folders
 
 import android.os.Bundle
+import android.view.LayoutInflater
 import android.view.Menu
 import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
-import androidx.core.graphics.BlendModeColorFilterCompat
-import androidx.core.graphics.BlendModeCompat.SRC_IN
-import androidx.core.view.updatePadding
+import android.view.ViewGroup
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.livedata.observeAsState
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import androidx.navigation.fragment.navArgs
-import androidx.recyclerview.widget.LinearLayoutManager
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.core.model.shuffle.OpenShuffleMode
+import com.ttop.audiodeck.core.model.sort.SortKey
 import com.ttop.audiodeck.core.sort.SongSortMode
 import com.ttop.audiodeck.data.mapper.searchFilter
 import com.ttop.audiodeck.data.model.Folder
-import com.ttop.audiodeck.data.model.Song
-import com.ttop.audiodeck.databinding.FragmentDetailListBinding
-import com.ttop.audiodeck.extensions.applyHorizontalWindowInsets
 import com.ttop.audiodeck.extensions.materialSharedAxis
 import com.ttop.audiodeck.extensions.media.songCountStr
 import com.ttop.audiodeck.extensions.media.songsDurationStr
 import com.ttop.audiodeck.extensions.navigation.searchArgs
-import com.ttop.audiodeck.extensions.resources.primaryColor
-import com.ttop.audiodeck.extensions.setSupportActionBar
-import com.ttop.audiodeck.extensions.utilities.buildInfoString
-import com.ttop.audiodeck.core.model.shuffle.OpenShuffleMode
-import com.ttop.audiodeck.ui.ISongCallback
-import com.ttop.audiodeck.ui.adapters.song.SongAdapter
-import com.ttop.audiodeck.ui.component.base.AbsMainActivityFragment
-import com.ttop.audiodeck.ui.component.menu.onSongMenu
-import com.ttop.audiodeck.ui.component.menu.onSongsMenu
-import androidx.lifecycle.lifecycleScope
 import com.ttop.audiodeck.extensions.showToast
+import com.ttop.audiodeck.extensions.utilities.buildInfoString
+import com.ttop.audiodeck.ui.component.base.AbsMainActivityFragment
+import com.ttop.audiodeck.ui.component.base.EmbeddedDetailMenuProvider
+import com.ttop.audiodeck.ui.component.base.MasterDetailHost
+import com.ttop.audiodeck.ui.component.compose.DetailSongListScreen
+import com.ttop.audiodeck.ui.component.compose.openDetailSong
+import com.ttop.audiodeck.ui.component.compose.showDetailOverflowMenu
+import com.ttop.audiodeck.ui.component.compose.showDetailSongMenu
+import com.ttop.audiodeck.ui.component.compose.showDetailSongsSelectionMenu
+import com.ttop.audiodeck.ui.component.menu.onSongsMenu
+import com.ttop.audiodeck.ui.theme.AudioDeckTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.koin.androidx.viewmodel.ext.android.viewModel
 import org.koin.core.parameter.parametersOf
 
-class FolderDetailFragment : AbsMainActivityFragment(R.layout.fragment_detail_list), ISongCallback {
+class FolderDetailFragment : AbsMainActivityFragment(), EmbeddedDetailMenuProvider {
 
     private val arguments by navArgs<FolderDetailFragmentArgs>()
     private val detailViewModel: FolderDetailViewModel by viewModel {
         parametersOf(arguments.extraFolderPath)
     }
 
-    private var _binding: FragmentDetailListBinding? = null
-    private val binding get() = _binding!!
+    private val isEmbeddedInMasterDetail: Boolean
+        get() = parentFragment is MasterDetailHost ||
+            getArguments()?.getBoolean(MasterDetailHost.EXTRA_EMBEDDED_DETAIL, false) == true
 
-    private lateinit var songAdapter: SongAdapter
+    private val isDetailMenuHandledByHost: Boolean
+        get() = isEmbeddedInMasterDetail &&
+            (parentFragment as? MasterDetailHost)?.handlesEmbeddedDetailMenu == true
 
-    private val folder: Folder
-        get() = detailViewModel.getFolder().value ?: Folder.empty
+    override val detailMenuTitle: String
+        get() = detailViewModel.getFolder().value?.fileName?.ifBlank { null }
+            ?: java.io.File(arguments.extraFolderPath).name.ifBlank {
+                getString(R.string.folders_label)
+            }
 
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(view, savedInstanceState)
-        _binding = FragmentDetailListBinding.bind(view)
-        materialSharedAxis(view)
-        setSupportActionBar(binding.toolbar)
-        setupToolbarBottomSheet(binding.toolbar, R.menu.menu_folder_detail) { item -> onMenuItemSelected(item) }
-        view.applyHorizontalWindowInsets()
+    override val detailMenuRes: Int = R.menu.menu_folder_detail
 
-        libraryViewModel.getMiniPlayerMargin().observe(viewLifecycleOwner) {
-            binding.recyclerView.updatePadding(bottom = it.getWithSpace())
-        }
+    override val registerActivityMenuProvider: Boolean = false
 
-        setupButtons()
-        setupRecyclerView()
-        detailViewModel.getFolder().observe(viewLifecycleOwner) {
-            binding.collapsingAppBarLayout.title = it.fileName
-            binding.title.text = it.fileName
-            songs(it.songs)
+    private val sortVersion = mutableIntStateOf(0)
+
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?
+    ): View {
+        return ComposeView(requireContext()).apply {
+            setViewCompositionStrategy(
+                ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed
+            )
+            setContent {
+                AudioDeckTheme {
+                    val context = LocalContext.current
+                    val folderState by detailViewModel.getFolder().observeAsState()
+                    val queue by playerViewModel.queueFlow.collectAsStateWithLifecycle(
+                        initialValue = playerViewModel.queue
+                    )
+                    val currentSong by playerViewModel.currentSongFlow.collectAsState()
+                    val isPlaying by playerViewModel.isPlayingFlow.collectAsState()
+                    val currentSortVersion = sortVersion.intValue
+
+                    var navigatedAway by remember { mutableStateOf(false) }
+                    LaunchedEffect(folderState) {
+                        if (folderState != null && folderState!!.songs.isEmpty() && !navigatedAway) {
+                            navigatedAway = true
+                            if (isEmbeddedInMasterDetail) {
+                                (parentFragment as? MasterDetailHost)?.clearDetailFragment()
+                            } else {
+                                findNavController().popBackStack()
+                            }
+                        }
+                    }
+
+                    val songs = folderState?.songs.orEmpty()
+                    val subtitle = remember(songs, context) {
+                        if (songs.isEmpty()) {
+                            ""
+                        } else {
+                            buildInfoString(songs.songCountStr(context), songs.songsDurationStr())
+                        }
+                    }
+                    val miniPlayerBottomDp = if (queue.isNotEmpty()) {
+                        dimensionResource(R.dimen.mini_player_height)
+                    } else {
+                        0.dp
+                    }
+                    val useFileNameAsTitle = remember(currentSortVersion) {
+                        SongSortMode.FolderSongs.selectedKey == SortKey.FileName
+                    }
+
+                    DetailSongListScreen(
+                        title = folderState?.fileName.orEmpty(),
+                        subtitle = subtitle,
+                        songs = songs,
+                        isLoading = folderState == null,
+                        isEmbedded = isEmbeddedInMasterDetail,
+                        currentSongId = currentSong.id,
+                        isPlaying = isPlaying,
+                        useFileNameAsTitle = useFileNameAsTitle,
+                        miniPlayerBottomPadding = miniPlayerBottomDp,
+                        onNavigateUp = { findNavController().navigateUp() },
+                        onPlayAll = {
+                            playerViewModel.openQueue(songs, shuffleMode = OpenShuffleMode.Off)
+                        },
+                        onShuffleAll = {
+                            playerViewModel.openAndShuffleQueue(songs)
+                        },
+                        onSongClick = { index, _ ->
+                            openDetailSong(songs, index)
+                        },
+                        onSongMenuClick = { index, song ->
+                            showDetailSongMenu(songs, index, song)
+                        },
+                        onSelectionMenuClick = { selectedSongs, clearSelection ->
+                            showDetailSongsSelectionMenu(selectedSongs, clearSelection)
+                        },
+                        onOverflowClick = if (isDetailMenuHandledByHost) {
+                            null
+                        } else {
+                            {
+                                showDetailOverflowMenu(
+                                    menuRes = detailMenuRes,
+                                    onPrepareMenu = { host, menu -> host.prepareDetailMenu(menu) },
+                                    onMenuItemSelected = { host, item -> host.selectDetailMenuItem(item) }
+                                )
+                            }
+                        }
+                    )
+                }
+            }
         }
     }
 
-    private fun setupButtons() {
-        binding.playAction.setOnClickListener {
-            playerViewModel.openQueue(songAdapter.dataSet, shuffleMode = OpenShuffleMode.Off)
-        }
-        binding.shuffleAction.setOnClickListener {
-            playerViewModel.openAndShuffleQueue(songAdapter.dataSet)
-        }
-    }
-
-    private fun setupRecyclerView() {
-        songAdapter = SongAdapter(
-            activity = requireActivity(),
-            dataSet = ArrayList(),
-            recyclerView = binding.recyclerView,
-            margin = 0,
-            itemLayoutRes = R.layout.item_list,
-            sortMode = SongSortMode.FolderSongs,
-            callback = this
-        )
-        binding.recyclerView.apply {
-            layoutManager = LinearLayoutManager(requireContext())
-            adapter = songAdapter
-        }
-    }
-
-    fun songs(songs: List<Song>) {
-        if (songs.isEmpty()) {
-            findNavController().popBackStack()
-            return
-        }
-        binding.progressIndicator.hide()
-        val subtitle = binding.subtitle
-        subtitle.text =
-            buildInfoString(songs.songCountStr(requireContext()), songs.songsDurationStr())
-        songAdapter.dataSet = songs
-    }
-
-    override fun songMenuItemClick(
-        song: Song,
-        menuItem: MenuItem,
-        sharedElements: Array<Pair<View, String>>?
-    ): Boolean = song.onSongMenu(this, menuItem, false)
-
-    override fun songsMenuItemClick(songs: List<Song>, menuItem: MenuItem) {
-        songs.onSongsMenu(this, menuItem)
-    }
-
-    override fun onCreateMenu(menu: Menu, inflater: MenuInflater) {
-        inflater.inflate(R.menu.menu_folder_detail, menu)
+    override fun prepareDetailMenu(menu: Menu) {
+        menu.findItem(R.id.action_search)?.isVisible = true
         SongSortMode.FolderSongs.createMenu(menu)
     }
 
-    override fun onPrepareMenu(menu: Menu) {
-        binding.toolbar.overflowIcon?.colorFilter = BlendModeColorFilterCompat.createBlendModeColorFilterCompat(
-            requireContext().primaryColor(),
-            SRC_IN
-        )
-
-        menu.findItem(R.id.action_search)?.icon?.let { yourdrawable ->
-            yourdrawable.mutate()
-            yourdrawable.colorFilter = BlendModeColorFilterCompat.createBlendModeColorFilterCompat(
-                requireContext().primaryColor(),
-                SRC_IN
-            )
-        }
-    }
-
-    override fun onMenuItemSelected(item: MenuItem): Boolean {
+    override fun selectDetailMenuItem(item: MenuItem): Boolean {
+        val currentFolder = detailViewModel.getFolder().value ?: Folder.empty
         return when {
-            SongSortMode.FolderSongs.sortItemSelected(item) -> {
-                detailViewModel.loadDetail()
-                true
-            }
-
             item.itemId == R.id.action_search -> {
                 findNavController().navigate(
                     R.id.nav_search,
-                    searchArgs(folder.searchFilter(requireContext()))
+                    searchArgs(currentFolder.searchFilter(requireContext()))
                 )
                 true
             }
 
-            item.itemId == android.R.id.home -> {
-                findNavController().navigateUp()
+            SongSortMode.FolderSongs.sortItemSelected(item) -> {
+                sortVersion.intValue++
+                detailViewModel.loadDetail()
                 true
             }
 
             item.itemId == R.id.action_sync_folder_playlist -> {
                 lifecycleScope.launch(Dispatchers.IO) {
-                    val isCreated = libraryViewModel.syncFolderAsPlaylist(folder.filePath, folder.fileName, folder.songs)
-                    val messageRes = if (isCreated) R.string.folder_playlist_created else R.string.folder_playlist_synced
+                    val isCreated = libraryViewModel.syncFolderAsPlaylist(
+                        currentFolder.filePath,
+                        currentFolder.fileName,
+                        currentFolder.songs
+                    )
+                    val messageRes = if (isCreated) {
+                        R.string.folder_playlist_created
+                    } else {
+                        R.string.folder_playlist_synced
+                    }
                     withContext(Dispatchers.Main) {
                         showToast(messageRes)
                     }
@@ -190,12 +229,23 @@ class FolderDetailFragment : AbsMainActivityFragment(R.layout.fragment_detail_li
                 true
             }
 
-            else -> songAdapter.dataSet.onSongsMenu(this, item)
+            else -> currentFolder.songs.onSongsMenu(this, item)
         }
     }
 
-    override fun onDestroyView() {
-        super.onDestroyView()
-        _binding = null
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        if (!isEmbeddedInMasterDetail) {
+            materialSharedAxis(view)
+        }
     }
+
+    override fun onMediaContentChanged() {
+        super.onMediaContentChanged()
+        detailViewModel.loadDetail()
+    }
+
+    override fun onCreateMenu(menu: Menu, inflater: MenuInflater) {}
+
+    override fun onMenuItemSelected(item: MenuItem): Boolean = false
 }

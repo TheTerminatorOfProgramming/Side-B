@@ -1,12 +1,17 @@
 package com.ttop.audiodeck.ui.screen.onboard
 
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Bundle
 import android.view.ViewGroup
 import androidx.activity.compose.setContent
+import androidx.core.app.ActivityCompat
 import androidx.lifecycle.lifecycleScope
 import com.ttop.audiodeck.App
+import com.ttop.audiodeck.data.local.library.CustomLibraryScanner
+import com.ttop.audiodeck.extensions.EXTRA_IS_ONBOARD_RERUN
 import com.ttop.audiodeck.extensions.EXTRA_IS_PERMISSION_REQUEST
+import com.ttop.audiodeck.extensions.getRequiredOnboardPermissions
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.playback.equalizer.EqualizerManager
 import com.ttop.audiodeck.ui.component.base.AbsBaseActivity
@@ -25,15 +30,28 @@ class OnboardActivity : AbsBaseActivity() {
 
     private val equalizerManager: EqualizerManager by inject()
     private val equalizerViewModel: EqualizerViewModel by inject()
+    private val customLibraryScanner: CustomLibraryScanner by inject()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         val isPermissionRequest = intent.getBooleanExtra(EXTRA_IS_PERMISSION_REQUEST, false)
+        val isOnboardRerun =
+            intent.getBooleanExtra(EXTRA_IS_ONBOARD_RERUN, false) || Preferences.onboardShown
+        val isFirstLaunch = !isOnboardRerun && !isPermissionRequest
+        val hasAllRequiredPermissions = customLibraryScanner.hasAccessibleFolders() &&
+            getRequiredOnboardPermissions().all { permission ->
+                ActivityCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED
+            }
+        val availableSteps = resolveOnboardSteps(
+            isPermissionRequest = isPermissionRequest,
+            isRerun = isOnboardRerun,
+            hasAllRequiredPermissions = hasAllRequiredPermissions
+        )
 
         val contentContainer = findViewById<ViewGroup>(android.R.id.content)
 
-        if (!Preferences.onboardShown) {
+        if (isFirstLaunch) {
             lifecycleScope.launch(IO) {
                 equalizerManager.resetConfiguration()
                 equalizerViewModel.syncAutoEqDatabase()
@@ -70,11 +88,8 @@ class OnboardActivity : AbsBaseActivity() {
                         finishAffinity()
                     },
                     onRestartRequired = { App.restart(this) },
-                    availableSteps = if (isPermissionRequest) {
-                        listOf(OnboardStep.PERMISSIONS)
-                    } else {
-                        OnboardStep.entries
-                    }
+                    isFirstLaunch = isFirstLaunch,
+                    availableSteps = availableSteps
                 )
             }
         }

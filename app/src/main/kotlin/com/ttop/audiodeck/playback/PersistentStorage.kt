@@ -40,8 +40,15 @@ class PersistentStorage(
     private val repository: Repository by inject()
     private val preferences = context.getSharedPreferences(PREFERENCE_NAME, Context.MODE_PRIVATE)
 
-    // Tracks the latest save operation to prevent overlapping writes
+    // Tracks the latest debounced save operation to prevent overlapping writes
     private var saveJob: Job? = null
+    private var pendingPlaylistSave: Boolean = false
+
+    // Serialized IO scope that outlives serviceScope teardown so immediate saves
+    // triggered from onDestroy() complete without blocking the main thread.
+    private val writeDispatcher = Dispatchers.IO.limitedParallelism(1)
+    private val writeScope = CoroutineScope(SupervisorJob() + writeDispatcher)
+    private var pendingWriteJob: Job? = null
 
     private val simpleListeners = LinkedHashSet<Runnable>()
     private val mediaItemsListeners = LinkedHashSet<RestorationListener>()
@@ -64,12 +71,16 @@ class PersistentStorage(
      * If restoration is already done, the listener runs immediately.
      */
     fun waitForRestoration(listener: Runnable) {
-        if (restorationState.isRestored) {
-            listener.run()
-        } else {
-            synchronized(lock) {
+        val runImmediately = synchronized(lock) {
+            if (restorationState.isRestored) {
+                true
+            } else {
                 simpleListeners.add(listener)
+                false
             }
+        }
+        if (runImmediately) {
+            listener.run()
         }
     }
 
@@ -78,8 +89,8 @@ class PersistentStorage(
      * Ignored if restoration has already completed.
      */
     fun waitForMediaItems(listener: RestorationListener) {
-        if (!restorationState.isRestored) {
-            synchronized(lock) {
+        synchronized(lock) {
+            if (!restorationState.isRestored) {
                 mediaItemsListeners.add(listener)
             }
         }
@@ -160,7 +171,7 @@ class PersistentStorage(
                 }
 
                 val repeatMode = preferences.getInt(REPEAT_MODE, Player.REPEAT_MODE_OFF)
-                val shuffleModeEnabled = preferences.getBoolean(SHUFFLE_MODE, false)
+                val shuffleModeEnabled = preferences.getBoolean(SHUFFLE_MODE, true)
 
                 // Load serialized shuffle order
                 val serializedOrder = preferences.getString(SHUFFLE_ORDER, null)?.let {
@@ -214,7 +225,9 @@ class PersistentStorage(
         } finally {
             // Always mark as restored to unblock future listeners, and release anyone already
             // waiting
-            state.store(RestorationState.Restored)
+            synchronized(lock) {
+                state.store(RestorationState.Restored)
+            }
             withContext(NonCancellable + Dispatchers.Main) { runSimpleListeners() }
         }
     }
@@ -230,10 +243,15 @@ class PersistentStorage(
         if (restorationState == RestorationState.Restoring)
             return
 
+        if (savePlaylist) {
+            pendingPlaylistSave = true
+        }
+
         // Save playlist requests have higher priority
         if (!savePlaylist && !immediate && saveJob?.isActive == true)
             return
 
+        val effectiveSavePlaylist = savePlaylist || pendingPlaylistSave
         saveJob?.cancel()
         if (immediate) {
             try {
@@ -247,7 +265,9 @@ class PersistentStorage(
                     else -> null
                 }
 
-                preferences.edit(commit = true) {
+                // apply() updates in-memory prefs immediately and flushes asynchronously
+                // without blocking the main/service looper.
+                preferences.edit {
                     putInt(REPEAT_MODE, repeatMode)
                     putBoolean(SHUFFLE_MODE, shuffleModeEnabled)
                     putString(SHUFFLE_ORDER, shuffleOrder?.toString())
@@ -255,18 +275,25 @@ class PersistentStorage(
                     putLong(POSITION_IN_TRACK, positionInTrack)
                 }
 
-                if (savePlaylist) {
+                if (effectiveSavePlaylist) {
+                    pendingPlaylistSave = false
                     val queueItems = mediaItems.mapIndexedNotNull { index, item ->
                         if (item.mediaMetadata.extras?.getBoolean(RESOLVED_FROM_FILE) != true)
                             QueueEntity(id = item.mediaId, order = index)
                         else null
                     }
-                    runBlocking(Dispatchers.IO) {
-                        queueDao.replaceQueue(queueItems)
+                    pendingWriteJob = writeScope.launch {
+                        withContext(NonCancellable) {
+                            try {
+                                queueDao.replaceQueue(queueItems)
+                            } catch (e: Throwable) {
+                                Log.e(TAG, "Failed to persist queue immediately", e)
+                            }
+                        }
                     }
                 }
             } catch (e: Throwable) {
-                Log.e(TAG, "Failed to write current state immediately", e)
+                Log.e(TAG, "Failed to capture current state immediately", e)
             }
         } else {
             saveJob = coroutineScope.launch {
@@ -275,6 +302,7 @@ class PersistentStorage(
                     delay(500.milliseconds)
 
                     // Read player state (on main thread)
+                    val shouldSavePlaylist = effectiveSavePlaylist || pendingPlaylistSave
                     val repeatMode = player.repeatMode
                     val shuffleModeEnabled = player.shuffleModeEnabled
                     val position = player.currentMediaItemIndex
@@ -297,7 +325,7 @@ class PersistentStorage(
                             }
 
                             // Optionally save playlist order
-                            if (savePlaylist) {
+                            if (shouldSavePlaylist) {
                                 val queueItems = mediaItems.mapIndexedNotNull { index, item ->
                                     if (item.mediaMetadata.extras?.getBoolean(RESOLVED_FROM_FILE) != true)
                                         QueueEntity(id = item.mediaId, order = index)
@@ -305,6 +333,7 @@ class PersistentStorage(
                                 }
                                 if (isActive) {
                                     queueDao.replaceQueue(queueItems)
+                                    pendingPlaylistSave = false
                                 }
                             }
                         }
@@ -319,9 +348,12 @@ class PersistentStorage(
     /** Suspends until nothing is queued for writing */
     suspend fun awaitPendingSave() {
         repeat(MAX_SAVE_WAITS) {
-            val job = saveJob ?: return
-            job.join()
-            if (job === saveJob) return
+            val debounced = saveJob
+            val write = pendingWriteJob
+            if (debounced == null && write == null) return
+            debounced?.join()
+            write?.join()
+            if (debounced === saveJob && write === pendingWriteJob) return
         }
     }
 
@@ -331,16 +363,15 @@ class PersistentStorage(
         shuffleOrder: ShuffleOrder?
     ) {
         withContext(Dispatchers.Main) {
-            // Before the listeners run, otherwise would be dropped by [saveState]
-            state.store(RestorationState.Restored)
-            synchronized(lock) {
-                if (!mediaItemsListeners.contains(callback)) {
-                    callback(items, shuffleOrder)
-                }
-
-                mediaItemsListeners.forEach { it(items, null) }
-                mediaItemsListeners.clear()
+            val listenersToRun = synchronized(lock) {
+                // Before the listeners run, otherwise would be dropped by [saveState]
+                state.store(RestorationState.Restored)
+                mediaItemsListeners.toList().also { mediaItemsListeners.clear() }
             }
+            if (!listenersToRun.contains(callback)) {
+                callback(items, shuffleOrder)
+            }
+            listenersToRun.forEach { it(items, null) }
             runSimpleListeners()
         }
     }
@@ -348,6 +379,7 @@ class PersistentStorage(
     /** Runs after the queue is back in the player, so a waiter sees the restored state. */
     private fun runSimpleListeners() {
         val pending = synchronized(lock) {
+            state.store(RestorationState.Restored)
             simpleListeners.toList().also { simpleListeners.clear() }
         }
         pending.forEach { it.run() }

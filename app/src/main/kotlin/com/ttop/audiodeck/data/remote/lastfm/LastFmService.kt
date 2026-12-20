@@ -22,6 +22,7 @@ import com.ttop.audiodeck.data.remote.lastfm.model.LastFmAlbum
 import com.ttop.audiodeck.data.remote.lastfm.model.LastFmArtist
 import com.ttop.audiodeck.data.remote.lastfm.model.LastFmError
 import com.ttop.audiodeck.data.remote.lastfm.model.LastFmSessionResponse
+import com.ttop.audiodeck.data.remote.lastfm.model.LastFmTrackResponse
 import com.ttop.audiodeck.data.remote.lastfm.model.LastFmUserResponse
 import com.ttop.audiodeck.data.remote.lastfm.model.NowPlayingResponse
 import com.ttop.audiodeck.data.remote.lastfm.model.ScrobbleResponse
@@ -65,6 +66,14 @@ class LastFmService(private val client: HttpClient) {
         client.lastfm("user.getInfo") {
             parameter("user", username)
         }.body<LastFmUserResponse>()
+
+    suspend fun trackInfo(trackName: String, artistName: String): LastFmTrackResponse {
+        val raw = client.lastfm("track.getInfo") {
+            url.encodedParameters.append("track", trackName.encodeURLParameter())
+            url.encodedParameters.append("artist", artistName.encodeURLParameter())
+        }.bodyAsText()
+        return json.decodeFromString<LastFmTrackResponse>(raw)
+    }
 
     suspend fun createSession(username: String, password: String): Any {
         val response = client.lastfmPost(

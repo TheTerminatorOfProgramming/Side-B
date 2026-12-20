@@ -29,6 +29,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.core.net.toUri
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -47,7 +49,7 @@ import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.player.PlayerColorScheme
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.extensions.EXTRA_SONGS
-import com.ttop.audiodeck.extensions.extraNotNull
+import com.ttop.audiodeck.extensions.parcelableListExtra
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.extensions.showToast
@@ -62,7 +64,7 @@ import kotlin.getValue
 class CreatePlaylistDialog : BottomSheetDialogFragment() {
 
     private val libraryViewModel: LibraryViewModel by activityViewModel()
-    private val songs: List<Song> by extraNotNull(EXTRA_SONGS, arrayListOf())
+    private val songs: List<Song> by parcelableListExtra(EXTRA_SONGS, arrayListOf())
 
     private var callback: PlaylistCreatedCallback? = null
     private var selectedCoverUri by mutableStateOf<Uri?>(null)
@@ -73,6 +75,18 @@ class CreatePlaylistDialog : BottomSheetDialogFragment() {
                 selectedCoverUri = uri
             }
         }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        if (savedInstanceState != null) {
+            selectedCoverUri = savedInstanceState.getString(STATE_SELECTED_COVER_URI)?.toUri()
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        selectedCoverUri?.let { outState.putString(STATE_SELECTED_COVER_URI, it.toString()) }
+    }
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
         val view = ComposeView(requireContext()).apply {
@@ -134,6 +148,8 @@ class CreatePlaylistDialog : BottomSheetDialogFragment() {
     }
 
     companion object {
+        private const val STATE_SELECTED_COVER_URI = "state_selected_cover_uri"
+
         fun create(song: Song) = create(listOf(song))
 
         fun create(songs: List<Song>? = null): CreatePlaylistDialog {
@@ -157,9 +173,9 @@ fun CreatePlaylistBottomSheet(
 ) {
     val context = LocalContext.current
 
-    var playlistName by remember { mutableStateOf("") }
-    var description by remember { mutableStateOf("") }
-    var nameError by remember { mutableStateOf(false) }
+    var playlistName by rememberSaveable { mutableStateOf("") }
+    var description by rememberSaveable { mutableStateOf("") }
+    var nameError by rememberSaveable { mutableStateOf(false) }
 
     val subtitleText = when {
         songs.isEmpty() -> stringResource(R.string.create_a_playlist)

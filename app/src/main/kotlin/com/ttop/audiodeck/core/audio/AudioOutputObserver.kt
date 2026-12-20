@@ -27,9 +27,9 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.media.AudioDeviceCallback
 import android.media.AudioDeviceInfo
+import android.media.AudioFormat
 import android.media.AudioManager
 import android.media.AudioMixerAttributes
-import android.os.Build
 import android.util.Log
 import androidx.core.content.ContextCompat
 import androidx.core.content.getSystemService
@@ -37,6 +37,7 @@ import androidx.media.AudioManagerCompat.getStreamMaxVolume
 import androidx.media.AudioManagerCompat.getStreamMinVolume
 import androidx.mediarouter.media.MediaControlIntent
 import androidx.mediarouter.media.MediaRouter
+import androidx.mediarouter.media.MediaRouterParams
 import com.ttop.audiodeck.core.model.audiodevice.AudioDevice
 import com.ttop.audiodeck.core.model.audiodevice.AudioDeviceType
 import com.ttop.audiodeck.core.model.audiodevice.BitPerfectState
@@ -63,7 +64,12 @@ class AudioOutputObserver(private val context: Context) : BroadcastReceiver() {
     val availableBitPerfectDevices = _availableBitPerfectDevices.asStateFlow()
 
     private var mediaRouter: MediaRouter? = try {
-        MediaRouter.getInstance(context)
+        MediaRouter.getInstance(context).apply {
+            routerParams = MediaRouterParams.Builder()
+                .setOutputSwitcherEnabled(true)
+                .setTransferToLocalEnabled(true)
+                .build()
+        }
     } catch (e: Exception) {
         Log.e(TAG, "Error getting MediaRouter instance", e)
         null
@@ -71,12 +77,22 @@ class AudioOutputObserver(private val context: Context) : BroadcastReceiver() {
     var audioManager = context.getSystemService<AudioManager>()
         private set
 
+    private data class ActiveBitPerfectConfig(
+        val deviceId: Int,
+        val sampleRate: Int,
+        val channelCount: Int,
+        val encoding: Int
+    )
+
+    private val bitPerfectLock = Any()
     private var bitPerfectDevice: AudioDeviceInfo? = null
+    private var activeBitPerfectConfig: ActiveBitPerfectConfig? = null
     private var isObserving = false
 
     private var userEnabledBitPerfect = false
     private var activeSampleRate: Int = -1
     private var activeChannelCount: Int = -1
+    private var activePcmEncoding: Int = -1
 
     var onBluetoothA2dpConnected: ((BluetoothDevice?) -> Unit)? = null
     var onBluetoothA2dpDisconnected: (() -> Unit)? = null
@@ -85,7 +101,7 @@ class AudioOutputObserver(private val context: Context) : BroadcastReceiver() {
     init {
         requestVolume()
         requestAudioDevice()
-        //scanForBitPerfectDevices()
+        scanForBitPerfectDevices()
     }
 
     override fun onReceive(context: Context, intent: Intent?) {
@@ -143,6 +159,7 @@ class AudioOutputObserver(private val context: Context) : BroadcastReceiver() {
     }
 
     fun stopObserver() {
+        disableBitPerfect()
         if (isObserving) try {
             context.unregisterReceiver(this)
             audioManager?.unregisterAudioDeviceCallback(audioDeviceCallback)
@@ -157,63 +174,75 @@ class AudioOutputObserver(private val context: Context) : BroadcastReceiver() {
     }
 
     fun setBitPerfectEnabled(enabled: Boolean) {
-        if (userEnabledBitPerfect != enabled) {
-            userEnabledBitPerfect = enabled
-            if (enabled) {
-                checkAndConfigureBitPerfect()
-            } else {
-                disableBitPerfect()
+        synchronized(bitPerfectLock) {
+            if (userEnabledBitPerfect != enabled) {
+                userEnabledBitPerfect = enabled
+                if (enabled) {
+                    scanForBitPerfectDevices()
+                    checkAndConfigureBitPerfectLocked()
+                } else {
+                    disableBitPerfectLocked()
+                }
             }
         }
     }
 
-    fun updatePlaybackFormat(sampleRate: Int, channelCount: Int) {
-        if (activeSampleRate != sampleRate || activeChannelCount != channelCount) {
-            activeSampleRate = sampleRate
-            activeChannelCount = channelCount
-            if (userEnabledBitPerfect) {
-                checkAndConfigureBitPerfect()
+    fun updatePlaybackFormat(sampleRate: Int, channelCount: Int, pcmEncoding: Int = -1) {
+        synchronized(bitPerfectLock) {
+            if (activeSampleRate != sampleRate ||
+                activeChannelCount != channelCount ||
+                activePcmEncoding != pcmEncoding
+            ) {
+                activeSampleRate = sampleRate
+                activeChannelCount = channelCount
+                activePcmEncoding = pcmEncoding
+                if (userEnabledBitPerfect) {
+                    checkAndConfigureBitPerfectLocked()
+                }
             }
         }
     }
 
     /**
-     * Scan and update the list of available bit-perfect capable devices.
+     * Scan and update the list of available bit-perfect capable USB DAC devices.
      */
-    private fun scanForBitPerfectDevices() {
-        try {
+    private fun scanForBitPerfectDevices(): List<AudioDeviceInfo> {
+        return try {
             val devices = audioManager?.getDevices(AudioManager.GET_DEVICES_OUTPUTS) ?: emptyArray()
             val bitPerfectCapable = devices.filter { device ->
                 isDeviceUsbAudio(device) && hasBitPerfectSupport(device)
             }
             _availableBitPerfectDevices.value = bitPerfectCapable
+            bitPerfectCapable
         } catch (e: Exception) {
             Log.e(TAG, "Error scanning for bit-perfect devices", e)
             _availableBitPerfectDevices.value = emptyList()
+            emptyList()
         }
     }
 
-    private fun checkAndConfigureBitPerfect() {
+    private fun checkAndConfigureBitPerfectLocked() {
         if (!userEnabledBitPerfect) {
             return
         }
 
-        audioManager?.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
-            ?.firstOrNull { device ->
-                isDeviceUsbAudio(device) && hasBitPerfectSupport(device)
-            }?.let { device ->
-                configureBitPerfect(device)
-            } ?: run {
-            disableBitPerfect()
+        val capableDevices = scanForBitPerfectDevices()
+        val targetDevice = capableDevices.firstOrNull { it.id == bitPerfectDevice?.id }
+            ?: capableDevices.firstOrNull()
+
+        if (targetDevice != null) {
+            configureBitPerfectLocked(targetDevice)
+        } else {
+            disableBitPerfectLocked()
         }
     }
 
-    private fun configureBitPerfect(device: AudioDeviceInfo): Boolean {
+    private fun configureBitPerfectLocked(device: AudioDeviceInfo): Boolean {
         try {
             val supportedAttributes = audioManager?.getSupportedMixerAttributes(device)
             if (supportedAttributes.isNullOrEmpty()) {
                 Log.w(TAG, "No mixer attributes supported for device: ${device.productName}")
-                disableBitPerfect()
+                disableBitPerfectLocked()
                 return false
             }
 
@@ -222,31 +251,40 @@ class AudioOutputObserver(private val context: Context) : BroadcastReceiver() {
 
             if (bitPerfectAttributes.isEmpty()) {
                 Log.w(TAG, "No bit-perfect mixer attributes found for device: ${device.productName}")
-                disableBitPerfect()
+                disableBitPerfectLocked()
                 return false
             }
 
-            var bitPerfectAttribute: AudioMixerAttributes? = null
-            if (activeSampleRate > 0 && activeChannelCount > 0) {
-                bitPerfectAttribute = bitPerfectAttributes.firstOrNull { attr ->
-                    attr.format.sampleRate == activeSampleRate &&
-                            attr.format.channelCount == activeChannelCount
-                }
-                if (bitPerfectAttribute == null) {
-                    Log.i(TAG, "No exact bit-perfect match for ${activeSampleRate}Hz, ${activeChannelCount}ch; falling back to maximum supported attributes")
-                }
+            val candidates = bitPerfectAttributes.mapIndexed { index, attr ->
+                MixerFormatCandidate(
+                    index = index,
+                    sampleRate = attr.format.sampleRate,
+                    channelCount = attr.format.channelCount,
+                    encoding = attr.format.encoding
+                )
             }
-
-            if (bitPerfectAttribute == null) {
-                bitPerfectAttribute = bitPerfectAttributes.maxByOrNull { attr ->
-                    attr.format.sampleRate * attr.format.channelCount
-                }
-            }
+            val chosenIndex = selectBestBitPerfectCandidateIndex(
+                candidates = candidates,
+                targetSampleRate = activeSampleRate,
+                targetChannelCount = activeChannelCount,
+                targetEncoding = activePcmEncoding
+            )
+            val bitPerfectAttribute = chosenIndex?.let { bitPerfectAttributes[it] }
 
             if (bitPerfectAttribute == null) {
                 Log.w(TAG, "No bit-perfect mixer attribute found for device: ${device.productName}")
-                disableBitPerfect()
+                disableBitPerfectLocked()
                 return false
+            }
+
+            val desiredConfig = ActiveBitPerfectConfig(
+                deviceId = device.id,
+                sampleRate = bitPerfectAttribute.format.sampleRate,
+                channelCount = bitPerfectAttribute.format.channelCount,
+                encoding = bitPerfectAttribute.format.encoding
+            )
+            if (activeBitPerfectConfig == desiredConfig && bitPerfectDevice?.id == device.id) {
+                return true
             }
 
             val attributes = android.media.AudioAttributes.Builder()
@@ -254,9 +292,15 @@ class AudioOutputObserver(private val context: Context) : BroadcastReceiver() {
                 .setContentType(android.media.AudioAttributes.CONTENT_TYPE_MUSIC)
                 .build()
 
+            // Clear any previous preferred mixer attributes when switching USB DACs.
+            bitPerfectDevice?.takeIf { it.id != device.id }?.let { previous ->
+                runCatching { audioManager?.clearPreferredMixerAttributes(attributes, previous) }
+            }
+
             val success = audioManager?.setPreferredMixerAttributes(attributes, device, bitPerfectAttribute)
             if (success == true) {
                 bitPerfectDevice = device
+                activeBitPerfectConfig = desiredConfig
                 _bitPerfectState.value = BitPerfectState.Active(
                     deviceName = device.productName?.toString() ?: "Unknown",
                     sampleRate = bitPerfectAttribute.format.sampleRate,
@@ -265,25 +309,27 @@ class AudioOutputObserver(private val context: Context) : BroadcastReceiver() {
                     isVolumeFixed = audioManager?.isVolumeFixed == true
                 )
                 requestVolume()
-                Log.i(TAG, "Bit-perfect configured: ${device.productName}, ${bitPerfectAttribute.format.sampleRate}Hz, ${bitPerfectAttribute.format.channelCount}ch")
+                Log.i(TAG, "Bit-perfect configured: ${device.productName}, ${bitPerfectAttribute.format.sampleRate}Hz, ${bitPerfectAttribute.format.channelCount}ch, enc=${bitPerfectAttribute.format.encoding}")
                 return true
             } else {
-                Log.w(TAG, "Failed to set preferred mixer attributes")
-                disableBitPerfect()
+                Log.w(TAG, "Failed to set preferred mixer attributes for ${device.productName}")
+                disableBitPerfectLocked()
                 return false
             }
         } catch (e: Exception) {
             Log.e(TAG, "Error configuring bit-perfect mode", e)
-            disableBitPerfect()
+            disableBitPerfectLocked()
             return false
         }
     }
 
     private fun disableBitPerfect() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            return
+        synchronized(bitPerfectLock) {
+            disableBitPerfectLocked()
         }
+    }
 
+    private fun disableBitPerfectLocked() {
         try {
             val audioAttributes = android.media.AudioAttributes.Builder()
                 .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
@@ -298,6 +344,7 @@ class AudioOutputObserver(private val context: Context) : BroadcastReceiver() {
             Log.e(TAG, "Error clearing preferred mixer attributes", e)
         } finally {
             bitPerfectDevice = null
+            activeBitPerfectConfig = null
             _bitPerfectState.value = BitPerfectState.Inactive(audioManager?.isVolumeFixed == true)
         }
     }
@@ -319,23 +366,33 @@ class AudioOutputObserver(private val context: Context) : BroadcastReceiver() {
 
     private fun getCurrentAudioDevice(): AudioDevice {
         return try {
+            val outputDevices = audioManager?.getDevices(AudioManager.GET_DEVICES_OUTPUTS) ?: emptyArray()
             var audioDevice: AudioDevice? = null
             val route = mediaRouter?.selectedRoute
             val isConnected = route?.connectionState == MediaRouter.RouteInfo.CONNECTION_STATE_CONNECTED
             if (isConnected && route.isEnabled && route.supportsControlCategory(MediaControlIntent.CATEGORY_LIVE_AUDIO)) {
+                val routeType = route.getMediaRouteType()
+                val matchingInfo = outputDevices.firstOrNull { info ->
+                    info.getDeviceType() == routeType &&
+                        info.productName?.toString().equals(route.name, ignoreCase = true)
+                } ?: outputDevices.firstOrNull { info ->
+                    info.getDeviceType() == routeType
+                }
                 audioDevice = AudioDevice(
-                    type = route.getMediaRouteType(),
-                    productName = route.name
+                    type = routeType,
+                    productName = route.name,
+                    address = matchingInfo?.address?.takeIf { it.isNotBlank() }
                 )
             }
-            audioDevice ?: audioManager?.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
-                ?.minByOrNull { info ->
+            audioDevice ?: outputDevices
+                .minByOrNull { info ->
                     AudioDeviceType.entries.indexOf(info.getDeviceType())
                 }
                 ?.let { chosen ->
                     AudioDevice(
                         type = chosen.getDeviceType(),
-                        productName = chosen.productName.toString()
+                        productName = chosen.productName?.toString(),
+                        address = chosen.address.takeIf { it.isNotBlank() }
                     )
                 } ?: AudioDevice.Unknown
         } catch (e: Exception) {
@@ -369,23 +426,135 @@ class AudioOutputObserver(private val context: Context) : BroadcastReceiver() {
 
     private val audioDeviceCallback: AudioDeviceCallback = object : AudioDeviceCallback() {
         override fun onAudioDevicesAdded(addedDevices: Array<out AudioDeviceInfo>?) {
-            //scanForBitPerfectDevices()
+            synchronized(bitPerfectLock) {
+                scanForBitPerfectDevices()
+                if (userEnabledBitPerfect) {
+                    checkAndConfigureBitPerfectLocked()
+                }
+            }
             requestAudioDevice()
             requestVolume()
-//            if (userEnabledBitPerfect) {
-//                checkAndConfigureBitPerfect()
-//            }
         }
 
         override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>?) {
-            //scanForBitPerfectDevices()
+            synchronized(bitPerfectLock) {
+                val remaining = scanForBitPerfectDevices()
+                val activeDeviceId = bitPerfectDevice?.id
+                if (activeDeviceId != null && remaining.none { it.id == activeDeviceId }) {
+                    disableBitPerfectLocked()
+                }
+                if (userEnabledBitPerfect && bitPerfectDevice == null && remaining.isNotEmpty()) {
+                    checkAndConfigureBitPerfectLocked()
+                }
+            }
             requestAudioDevice()
             requestVolume()
         }
     }
 
+    internal data class MixerFormatCandidate(
+        val index: Int,
+        val sampleRate: Int,
+        val channelCount: Int,
+        val encoding: Int
+    )
+
     companion object {
         private const val TAG = "AudioOutputObserver"
         private const val VOLUME_CHANGED_ACTION = "android.media.VOLUME_CHANGED_ACTION"
+
+        private fun encodingPriority(encoding: Int): Int = when (encoding) {
+            AudioFormat.ENCODING_PCM_32BIT -> 4
+            AudioFormat.ENCODING_PCM_24BIT_PACKED -> 3
+            AudioFormat.ENCODING_PCM_FLOAT -> 2
+            AudioFormat.ENCODING_PCM_16BIT -> 1
+            else -> 0
+        }
+
+        /**
+         * Selects the best USB DAC bit-perfect mixer attribute for the active playback format:
+         * 1. Exact `(sampleRate, channelCount, encoding)` match.
+         * 2. Exact `(sampleRate, channelCount)` match preferring highest PCM precision.
+         * 3. Exact `sampleRate` match with closest channel count (preferring stereo).
+         * 4. Closest sample rate >= `targetSampleRate` (avoiding extreme 384kHz jumps for 44.1/48kHz),
+         *    or standard 48kHz/44.1kHz when no active track format is known yet.
+         */
+        internal fun selectBestBitPerfectCandidateIndex(
+            candidates: List<MixerFormatCandidate>,
+            targetSampleRate: Int,
+            targetChannelCount: Int,
+            targetEncoding: Int = -1
+        ): Int? {
+            if (candidates.isEmpty()) return null
+
+            val desiredChannels = if (targetChannelCount > 0) targetChannelCount else 2
+
+            if (targetSampleRate > 0) {
+                if (targetEncoding > 0) {
+                    candidates.firstOrNull {
+                        it.sampleRate == targetSampleRate &&
+                            it.channelCount == desiredChannels &&
+                            it.encoding == targetEncoding
+                    }?.let { return it.index }
+                }
+
+                val exactRateAndChannels = candidates.filter {
+                    it.sampleRate == targetSampleRate && it.channelCount == desiredChannels
+                }
+                if (exactRateAndChannels.isNotEmpty()) {
+                    return exactRateAndChannels.maxByOrNull { encodingPriority(it.encoding) }?.index
+                }
+
+                val exactRate = candidates.filter { it.sampleRate == targetSampleRate }
+                if (exactRate.isNotEmpty()) {
+                    return exactRate
+                        .sortedWith(
+                            compareBy<MixerFormatCandidate> { kotlin.math.abs(it.channelCount - desiredChannels) }
+                                .thenByDescending { encodingPriority(it.encoding) }
+                        )
+                        .firstOrNull()?.index
+                }
+
+                // Prefer the smallest supported rate >= targetSampleRate (preferring integer multiples first)
+                val channelMatched = candidates.filter { it.channelCount == desiredChannels }.ifEmpty { candidates }
+                val higherOrEqual = channelMatched.filter { it.sampleRate >= targetSampleRate }
+                if (higherOrEqual.isNotEmpty()) {
+                    return higherOrEqual
+                        .sortedWith(
+                            compareBy<MixerFormatCandidate> { it.sampleRate % targetSampleRate != 0 }
+                                .thenBy { it.sampleRate }
+                                .thenByDescending { encodingPriority(it.encoding) }
+                        )
+                        .firstOrNull()?.index
+                }
+
+                // Target rate exceeds DAC max; pick highest supported rate <= target.
+                return channelMatched
+                    .sortedWith(
+                        compareByDescending<MixerFormatCandidate> { it.sampleRate }
+                            .thenByDescending { encodingPriority(it.encoding) }
+                    )
+                    .firstOrNull()?.index
+            }
+
+            // No active track format yet: prefer standard 48kHz or 44.1kHz stereo rather than 384kHz.
+            val stereoCandidates = candidates.filter { it.channelCount == desiredChannels }.ifEmpty { candidates }
+            val standardRates = stereoCandidates.filter { it.sampleRate == 48000 || it.sampleRate == 44100 }
+            if (standardRates.isNotEmpty()) {
+                return standardRates
+                    .sortedWith(
+                        compareByDescending<MixerFormatCandidate> { it.sampleRate == 48000 }
+                            .thenByDescending { encodingPriority(it.encoding) }
+                    )
+                    .firstOrNull()?.index
+            }
+
+            return stereoCandidates
+                .sortedWith(
+                    compareBy<MixerFormatCandidate> { it.sampleRate }
+                        .thenByDescending { encodingPriority(it.encoding) }
+                )
+                .firstOrNull()?.index
+        }
     }
 }

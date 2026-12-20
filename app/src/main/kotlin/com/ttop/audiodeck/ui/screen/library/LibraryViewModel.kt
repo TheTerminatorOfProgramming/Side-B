@@ -18,12 +18,9 @@
 package com.ttop.audiodeck.ui.screen.library
 
 import android.animation.Animator
-import android.animation.AnimatorSet
 import android.animation.ValueAnimator
 import android.content.Context
 import android.content.Intent
-import android.media.MediaScannerConnection
-import android.os.Environment
 import android.provider.MediaStore
 import android.util.Log
 import androidx.core.animation.doOnEnd
@@ -34,30 +31,31 @@ import com.ttop.audiodeck.core.model.LibraryMargin
 import com.ttop.audiodeck.core.model.filesystem.FileSystemItem
 import com.ttop.audiodeck.core.model.filesystem.FileSystemQuery
 import com.ttop.audiodeck.data.SongProvider
-import com.ttop.audiodeck.data.repository.Repository
+import com.ttop.audiodeck.data.local.library.CustomLibraryScanner
 import com.ttop.audiodeck.data.local.room.*
 import com.ttop.audiodeck.data.mapper.toSongEntity
 import com.ttop.audiodeck.data.mapper.toSongsEntity
 import com.ttop.audiodeck.data.model.*
 import com.ttop.audiodeck.data.model.network.LoginParams
 import com.ttop.audiodeck.data.model.network.ScrobblingService
+import com.ttop.audiodeck.data.repository.Repository
 import com.ttop.audiodeck.extensions.files.getCanonicalPathSafe
 import com.ttop.audiodeck.extensions.media.indexOfSong
 import com.ttop.audiodeck.ui.dialogs.playlists.AddToPlaylistUiState
 import com.ttop.audiodeck.util.Preferences
-import com.ttop.audiodeck.util.StorageUtil
 import kotlinx.coroutines.Dispatchers.IO
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlin.coroutines.resume
 
 class LibraryViewModel(
     private val repository: Repository,
-    private val customPlaylistImageManager: CustomPlaylistImageManager
+    private val customPlaylistImageManager: CustomPlaylistImageManager,
+    private val customLibraryScanner: CustomLibraryScanner
 ) : ViewModel() {
+
+    val scanState = customLibraryScanner.scanState
 
     init {
         viewModelScope.launch(IO) {
@@ -72,8 +70,8 @@ class LibraryViewModel(
     private val genres = MutableLiveData<List<Genre>>()
     private val years = MutableLiveData<List<ReleaseYear>>()
     private val fileSystem = MutableLiveData<FileSystemQuery>()
-    private val fabMargin = MutableLiveData(LibraryMargin(0))
     private val miniPlayerMargin = MutableLiveData(LibraryMargin(0))
+    private var marginAnimator: Animator? = null
     private val songHistory = MutableLiveData<List<Song>>()
     fun getSongs(): LiveData<List<Song>> = songs
     fun getAlbums(): LiveData<List<Album>> = albums
@@ -88,26 +86,30 @@ class LibraryViewModel(
         return ValueAnimator.ofInt(oldValue, newValue).apply {
             addUpdateListener { setter(it.animatedValue as Int) }
             doOnEnd { setter(newValue) }
-            start()
         }
     }
 
+    @Suppress("UNUSED_PARAMETER")
     fun setLibraryMargins(fabBottomMargin: LibraryMargin, bottomSheetMargin: LibraryMargin) {
-        val fabAnimator = createValueAnimator(
-            oldValue = fabMargin.value!!.margin,
-            newValue = fabBottomMargin.margin
-        ) {
-            fabMargin.postValue(fabBottomMargin.copy(margin = it))
+        marginAnimator?.cancel()
+        val oldMargin = miniPlayerMargin.value?.margin ?: 0
+        if (oldMargin == bottomSheetMargin.margin) {
+            miniPlayerMargin.postValue(bottomSheetMargin)
+            return
         }
         val miniPlayerAnimator = createValueAnimator(
-            oldValue = miniPlayerMargin.value!!.margin,
+            oldValue = oldMargin,
             newValue = bottomSheetMargin.margin
         ) {
             miniPlayerMargin.postValue(bottomSheetMargin.copy(margin = it))
         }
-        val animatorSet = AnimatorSet()
-        animatorSet.playTogether(fabAnimator, miniPlayerAnimator)
-        animatorSet.start()
+        marginAnimator = miniPlayerAnimator
+        miniPlayerAnimator.start()
+    }
+
+    override fun onCleared() {
+        marginAnimator?.cancel()
+        marginAnimator = null
     }
 
     suspend fun albumById(id: Long) = repository.albumById(id)
@@ -115,6 +117,18 @@ class LibraryViewModel(
     suspend fun devicePlaylistById(id: Long) = repository.devicePlaylist(id)
     fun genreBySong(song: Song): LiveData<Genre> = liveData(IO) {
         emit(repository.genreBySong(song))
+    }
+
+    fun genresBySong(song: Song): LiveData<List<Genre>> = liveData(IO) {
+        emit(repository.genresBySong(song))
+    }
+
+    fun songsByGenre(genreId: Long): LiveData<List<Song>> = liveData(IO) {
+        emit(repository.songsByGenre(genreId))
+    }
+
+    fun songsByGenres(genres: List<Genre>): LiveData<List<Song>> = liveData(IO) {
+        emit(repository.songsByGenres(genres))
     }
 
     fun allSongs() = liveData(IO) {
@@ -201,34 +215,18 @@ class LibraryViewModel(
         }
     }
 
+    @Suppress("UNUSED_PARAMETER")
     fun scanPaths(context: Context, paths: Array<String>): LiveData<Int> = liveData(IO) {
-        val scanResult = runCatching {
-            suspendCancellableCoroutine { continuation ->
-                var progress = 0
-                val total = paths.size
-
-                MediaScannerConnection.scanFile(context, paths, null) { _, _ ->
-                    progress++
-                    if (progress == total && continuation.isActive) {
-                        continuation.resume(total)
-                    }
-                }
-            }
-        }
-        emit(scanResult.getOrElse { 0 })
+        val result = customLibraryScanner.scanLibrary(forceFullRescan = true)
+        forceReload(ReloadType.Songs)
+        emit(result.totalTracks)
     }
 
-    fun scanAllPaths(context: Context): LiveData<Int> {
-        // We attempt to retrieve all storage roots using our StorageManager-based utility.
-        // If that fails for some reason, we fall back to Environment.getExternalStorageDirectory()
-        // to scan at least the device's primary storage root.
-        val storageRoots = StorageUtil.refreshStorageVolumes()
-            .map { it.filePath }
-            .plus(Environment.getExternalStorageDirectory().path)
-            .distinct()
-            .toTypedArray()
-
-        return scanPaths(context, storageRoots)
+    @Suppress("UNUSED_PARAMETER")
+    fun scanAllPaths(context: Context): LiveData<Int> = liveData(IO) {
+        val result = customLibraryScanner.scanLibrary(forceFullRescan = true)
+        forceReload(ReloadType.Songs)
+        emit(result.totalTracks)
     }
 
     fun listSongsFromFiles(
@@ -298,6 +296,38 @@ class LibraryViewModel(
 
     fun notRecentlyPlayedSongs(): LiveData<List<Song>> = liveData(IO) {
         emit(repository.notRecentlyPlayedSongs())
+    }
+
+    fun neverPlayedSongs(): LiveData<List<Song>> = liveData(IO) {
+        emit(repository.neverPlayedSongs())
+    }
+
+    fun mostSkippedSongs(): LiveData<List<Song>> = liveData(IO) {
+        emit(repository.mostSkippedSongs())
+    }
+
+    fun forgottenFavoriteSongs(): LiveData<List<Song>> = liveData(IO) {
+        emit(repository.forgottenFavoriteSongs())
+    }
+
+    fun losslessAudioSongs(): LiveData<List<Song>> = liveData(IO) {
+        emit(repository.losslessAudioSongs())
+    }
+
+    fun smartPlaylistCounts(): LiveData<Map<ContentType, Int>> = liveData(IO) {
+        emit(
+            mapOf(
+                ContentType.ForgottenFavorites to repository.forgottenFavoriteSongs().size,
+                ContentType.NeverPlayed to repository.neverPlayedSongs().size,
+                ContentType.MostSkipped to repository.mostSkippedSongs().size,
+                ContentType.LosslessAudio to repository.losslessAudioSongs().size,
+                ContentType.RecentSongs to repository.recentSongs().size,
+                ContentType.TopTracks to repository.playCountSongs().size,
+                ContentType.Favorites to repository.favoriteSongs().size,
+                ContentType.NotRecentlyPlayed to repository.notRecentlyPlayedSongs().size,
+                ContentType.History to repository.historySongs().size
+            )
+        )
     }
 
     private val _addToPlaylistUiState = MutableStateFlow<AddToPlaylistUiState?>(null)
@@ -480,10 +510,8 @@ class LibraryViewModel(
     }
 
     private suspend fun initializeWhitelist() {
-        if (!Preferences.initializedWhitelist) {
-            repository.initializeWhitelist()
-            Preferences.initializedWhitelist = true
-        }
+        repository.initializeWhitelist()
+        Preferences.initializedWhitelist = true
     }
 
     fun getLoginState(service: ScrobblingService) = repository.getLoginState(service)

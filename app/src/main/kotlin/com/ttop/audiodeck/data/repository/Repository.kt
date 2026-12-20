@@ -23,6 +23,7 @@ import androidx.lifecycle.LiveData
 import androidx.media3.common.MediaItem
 import com.ttop.audiodeck.core.model.filesystem.FileSystemQuery
 import com.ttop.audiodeck.data.SearchFilter
+import com.ttop.audiodeck.data.local.library.CustomLibraryScanner
 import com.ttop.audiodeck.data.local.room.PlayCountEntity
 import com.ttop.audiodeck.data.local.room.PlaylistEntity
 import com.ttop.audiodeck.data.local.room.PlaylistWithSongs
@@ -38,12 +39,13 @@ import com.ttop.audiodeck.data.model.search.SearchQuery
 import com.ttop.audiodeck.data.remote.deezer.model.DeezerAlbum
 import com.ttop.audiodeck.data.remote.deezer.model.DeezerArtist
 import com.ttop.audiodeck.data.remote.deezer.model.DeezerTrack
+import com.ttop.audiodeck.data.remote.discogs.model.DiscogsReleaseDetails
+import com.ttop.audiodeck.data.remote.discogs.model.DiscogsSearchResponse
 import com.ttop.audiodeck.data.remote.lastfm.model.LastFmAlbum
 import com.ttop.audiodeck.data.remote.lastfm.model.LastFmArtist
 import com.ttop.audiodeck.data.remote.musicbrainz.model.MusicBrainzRecording
 import com.ttop.audiodeck.data.remote.musicbrainz.model.MusicBrainzSearchResponse
 import kotlinx.coroutines.flow.Flow
-import java.io.File
 
 const val MAX_ITEMS_PER_CHUNK = 900
 
@@ -93,12 +95,15 @@ interface Repository {
     suspend fun albumByIdAsync(albumId: Long): Album
     suspend fun similarAlbums(album: Album): List<Album>
     fun artistById(artistId: Long): Artist
+    fun artistByName(name: String): Artist
     fun albumArtistByName(name: String): Artist
     suspend fun similarAlbumArtists(artist: Artist): List<Artist>
     suspend fun songById(songId: Long): Song
     suspend fun songsByGenre(genreId: Long): List<Song>
+    suspend fun songsByGenres(genres: List<Genre>): List<Song>
     fun songByGenre(genreId: Long): Song
     suspend fun genreBySong(song: Song): Genre
+    suspend fun genresBySong(song: Song): List<Genre>
     suspend fun yearById(year: Int): ReleaseYear
     suspend fun songsByYear(year: Int): List<Song>
     suspend fun folderByPath(path: String): Folder
@@ -135,6 +140,10 @@ interface Repository {
     fun historySongsFlow(): Flow<List<Song>>
     suspend fun historySongIds(limit: Int): List<Long>
     suspend fun notRecentlyPlayedSongs(): List<Song>
+    suspend fun neverPlayedSongs(): List<Song>
+    suspend fun mostSkippedSongs(): List<Song>
+    suspend fun forgottenFavoriteSongs(): List<Song>
+    suspend fun losslessAudioSongs(): List<Song>
     suspend fun initializeWhitelist()
     suspend fun search(query: SearchQuery, filter: SearchFilter?): List<Any>
     suspend fun searchSongs(query: String): List<Song>
@@ -148,6 +157,8 @@ interface Repository {
     suspend fun deezerAlbum(artist: String, name: String): DeezerAlbum?
     suspend fun musicBrainzRecording(title: String, artist: String): MusicBrainzSearchResponse?
     suspend fun musicBrainzRecordingDetails(id: String): MusicBrainzRecording?
+    suspend fun discogsSearchReleases(query: String): DiscogsSearchResponse?
+    suspend fun discogsReleaseDetails(id: Long): DiscogsReleaseDetails?
     suspend fun artistInfo(name: String, lang: String?, cache: String?): LastFmArtist?
     suspend fun albumInfo(artist: String, album: String, lang: String?): LastFmAlbum?
 }
@@ -162,7 +173,8 @@ class RealRepository(
     private val specialRepository: SpecialRepository,
     private val playlistRepository: PlaylistRepository,
     private val searchRepository: SearchRepository,
-    private val networkRepository: NetworkRepository
+    private val networkRepository: NetworkRepository,
+    private val libraryScanner: CustomLibraryScanner
 ) : Repository {
 
     override suspend fun allSongs(): List<Song> = songRepository.songs()
@@ -271,8 +283,8 @@ class RealRepository(
 
         val isCreated: Boolean
         val playlistId = if (existingPlaylistId != null) {
-            val existing = try { devicePlaylist(existingPlaylistId) } catch (_: Exception) { null }
-            if (existing != null && existing != Playlist.EmptyPlaylist) {
+            val existing = try { playlistWithSongs(existingPlaylistId) } catch (_: Exception) { null }
+            if (existing != null && existing != PlaylistWithSongs.Empty) {
                 val oldSongs = playlistSongs(existingPlaylistId)
                 if (oldSongs.isNotEmpty()) {
                     deleteSongsInPlaylist(oldSongs)
@@ -322,13 +334,27 @@ class RealRepository(
         playlistRepository.updatePlaylistsContainingIds(songIds)
 
     override suspend fun deleteMissingContent() {
-        // Clean up playlists
+        // Never prune playlists while scanning or when the indexed library is empty
+        if (!libraryScanner.isSafeToPrune()) return
+
+        // Clean up playlists against the custom indexed library using batched queries
         val playlists = playlistRepository.playlistsWithSongs()
+        val allSongs = playlists.flatMap { it.songs }
+        if (allSongs.isEmpty()) return
+
+        val (presentIds, presentUris) = libraryScanner.findPresentSongKeys(
+            songIds = allSongs.map { it.id },
+            contentUris = allSongs.mapNotNull { it.contentUri?.takeIf(String::isNotBlank) }
+        )
+
         playlists.forEach { playlistWithSongs ->
-            val missingSongs = playlistWithSongs.songs.filterNot {
-                File(it.data).exists()
+            val missingSongs = playlistWithSongs.songs.filterNot { song ->
+                val uri = song.contentUri
+                song.id in presentIds || (!uri.isNullOrBlank() && uri in presentUris)
             }
-            playlistRepository.deleteSongsFromPlaylist(missingSongs)
+            if (missingSongs.isNotEmpty()) {
+                playlistRepository.deleteSongsFromPlaylist(missingSongs)
+            }
         }
     }
 
@@ -341,6 +367,8 @@ class RealRepository(
 
     override fun artistById(artistId: Long): Artist = artistRepository.artist(artistId)
 
+    override fun artistByName(name: String): Artist = artistRepository.artistByName(name)
+
     override fun albumArtistByName(name: String): Artist = artistRepository.albumArtist(name)
 
     override suspend fun similarAlbumArtists(artist: Artist): List<Artist> =
@@ -350,9 +378,13 @@ class RealRepository(
 
     override suspend fun songsByGenre(genreId: Long): List<Song> = genreRepository.songs(genreId)
 
+    override suspend fun songsByGenres(genres: List<Genre>): List<Song> = genreRepository.songs(genres)
+
     override fun songByGenre(genreId: Long): Song = genreRepository.song(genreId)
 
     override suspend fun genreBySong(song: Song): Genre = genreRepository.genre(song)
+
+    override suspend fun genresBySong(song: Song): List<Genre> = genreRepository.genres(song)
 
     override suspend fun yearById(year: Int): ReleaseYear = specialRepository.releaseYear(year)
 
@@ -473,6 +505,18 @@ class RealRepository(
     override suspend fun notRecentlyPlayedSongs(): List<Song> =
         smartRepository.notRecentlyPlayedSongs()
 
+    override suspend fun neverPlayedSongs(): List<Song> =
+        smartRepository.neverPlayedSongs()
+
+    override suspend fun mostSkippedSongs(): List<Song> =
+        smartRepository.mostSkippedSongs()
+
+    override suspend fun forgottenFavoriteSongs(): List<Song> =
+        smartRepository.forgottenFavoriteSongs()
+
+    override suspend fun losslessAudioSongs(): List<Song> =
+        smartRepository.losslessAudioSongs()
+
     override suspend fun initializeWhitelist() {
         songRepository.initializeWhitelist()
     }
@@ -511,6 +555,12 @@ class RealRepository(
 
     override suspend fun musicBrainzRecordingDetails(id: String) =
         networkRepository.musicBrainzRecordingDetails(id)
+
+    override suspend fun discogsSearchReleases(query: String) =
+        networkRepository.discogsSearchReleases(query)
+
+    override suspend fun discogsReleaseDetails(id: Long) =
+        networkRepository.discogsReleaseDetails(id)
 
     override suspend fun artistInfo(name: String, lang: String?, cache: String?) =
         networkRepository.artistInfo(name, lang, cache)

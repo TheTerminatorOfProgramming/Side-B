@@ -18,11 +18,10 @@
 package com.ttop.audiodeck.data.repository
 
 import android.content.Context
-import android.database.Cursor
-import android.provider.MediaStore.Audio.AudioColumns
 import androidx.room.withTransaction
 import com.ttop.audiodeck.core.AudioDeckDatabase
-import com.ttop.audiodeck.data.local.MediaQueryDispatcher
+import com.ttop.audiodeck.data.local.library.AudioFormatSupport
+import com.ttop.audiodeck.data.local.library.CustomLibraryScanner
 import com.ttop.audiodeck.data.local.room.HistoryDao
 import com.ttop.audiodeck.data.local.room.HistoryEntity
 import com.ttop.audiodeck.data.local.room.PlayCountDao
@@ -39,7 +38,6 @@ import kotlinx.coroutines.Dispatchers.IO
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
-import java.io.File
 
 interface SmartRepository {
     suspend fun topAlbums(): List<Album>
@@ -49,6 +47,10 @@ interface SmartRepository {
     suspend fun recentAlbums(): List<Album>
     suspend fun recentAlbumArtists(): List<Artist>
     suspend fun notRecentlyPlayedSongs(): List<Song>
+    suspend fun neverPlayedSongs(): List<Song>
+    suspend fun mostSkippedSongs(): List<Song>
+    suspend fun forgottenFavoriteSongs(): List<Song>
+    suspend fun losslessAudioSongs(): List<Song>
     suspend fun playCountSongs(): List<Song>
     fun playCountSongsFlow(): Flow<List<Song>>
     suspend fun playCountSongIds(limit: Int): List<Long>
@@ -74,6 +76,7 @@ class RealSmartRepository(
     private val songRepository: RealSongRepository,
     private val albumRepository: RealAlbumRepository,
     private val artistRepository: RealArtistRepository,
+    private val libraryScanner: CustomLibraryScanner,
     private val historyDao: HistoryDao,
     private val playCountDao: PlayCountDao,
     private val database: AudioDeckDatabase,
@@ -86,10 +89,10 @@ class RealSmartRepository(
         artistRepository.splitIntoAlbumArtists(topAlbums())
 
     override suspend fun recentSongs(): List<Song> =
-        songRepository.songs(makeLastAddedCursor(null, ContentType.RecentSongs))
+        queryLastAddedSongs(null, ContentType.RecentSongs)
 
     override suspend fun recentSongs(query: String, contentType: ContentType): List<Song> =
-        songRepository.songs(makeLastAddedCursor(query, contentType))
+        queryLastAddedSongs(query, contentType)
 
     override suspend fun recentAlbums(): List<Album> =
         albumRepository.splitIntoAlbums(recentSongs(), sorted = false)
@@ -101,19 +104,41 @@ class RealSmartRepository(
         return buildList {
             addAll(songRepository.songs())
 
-            val playedSongIds = historyDao.playedSongIds()
+            val playedSongIds = historyDao.playedSongIds().toHashSet()
             removeAll { it.id in playedSongIds }
 
             val oldSongIds = historyDao.notPlayedSongIds(
                 cutoff = Preferences.getHistoryCutoff(context).interval
             )
-            val oldSongs = songRepository.songs(
-                songRepository.makeSongCursor(
-                    selection = "${AudioColumns._ID} IN (${oldSongIds.joinToString(",") { "?" }})",
-                    selectionValues = oldSongIds.map { it.toString() }.toTypedArray()
-                )
-            )
-            addAll(oldSongs)
+            if (oldSongIds.isNotEmpty()) {
+                addAll(songRepository.songs(oldSongIds))
+            }
+        }
+    }
+
+    override suspend fun neverPlayedSongs(): List<Song> {
+        val playedFromHistory = historyDao.playedSongIds(cutoff = 0, limit = Int.MAX_VALUE).toHashSet()
+        val playedFromCount = playCountDao.allPlayedSongIds().toHashSet()
+        return songRepository.songs().filter { it.id !in playedFromHistory && it.id !in playedFromCount }
+    }
+
+    override suspend fun mostSkippedSongs(): List<Song> =
+        playCountDao.mostSkippedSongs().fromPlayCountToSongs()
+
+    override suspend fun forgottenFavoriteSongs(): List<Song> {
+        val thirtyDaysMs = 30L * 24L * 60L * 60L * 1000L
+        val sevenDaysMs = 7L * 24L * 60L * 60L * 1000L
+        val now = System.currentTimeMillis()
+        val olderThan30Days = playCountDao.forgottenFavoriteSongs(cutoff = now - thirtyDaysMs)
+            .fromPlayCountToSongs()
+        if (olderThan30Days.isNotEmpty()) return olderThan30Days
+        return playCountDao.forgottenFavoriteSongs(cutoff = now - sevenDaysMs)
+            .fromPlayCountToSongs()
+    }
+
+    override suspend fun losslessAudioSongs(): List<Song> {
+        return songRepository.songs().filter { song ->
+            AudioFormatSupport.isLosslessPath(song.data)
         }
     }
 
@@ -184,8 +209,8 @@ class RealSmartRepository(
     }
 
     override suspend fun historySongs(): List<Song> =
-        historyDao.historySongs(Preferences.getHistoryCutoff(context).interval).
-        fromHistoryToSongs()
+        historyDao.historySongs(Preferences.getHistoryCutoff(context).interval)
+            .fromHistoryToSongs()
 
     override fun historySongsFlow(): Flow<List<Song>> =
         historyDao.historySongsFlow(Preferences.getHistoryCutoff(context).interval)
@@ -212,27 +237,33 @@ class RealSmartRepository(
         historyDao.clearHistory()
     }
 
-    private fun makeLastAddedCursor(query: String?, contentType: ContentType): Cursor? {
+    private fun queryLastAddedSongs(query: String?, contentType: ContentType): List<Song> {
         val cutoff = Preferences.getLastAddedCutoff(context).interval
-        val queryDispatcher = MediaQueryDispatcher()
-            .setProjection(RealSongRepository.getBaseProjection())
-            .setSelection("${AudioColumns.DATE_ADDED}>?")
-            .setSelectionArguments(arrayOf(cutoff.toString()))
-            .setSortOrder("${AudioColumns.DATE_ADDED} DESC")
-        if (!query.isNullOrEmpty()) {
-            when (contentType) {
-                ContentType.RecentAlbums -> queryDispatcher.addSelection("${AudioColumns.ALBUM} LIKE ?")
-                ContentType.RecentArtists -> queryDispatcher.addSelection("${AudioColumns.ALBUM_ARTIST} LIKE ?")
-                ContentType.RecentSongs -> queryDispatcher.addSelection("${AudioColumns.TITLE} LIKE ?")
-                else -> error("Content type is not valid: $contentType")
+        val songs = songRepository.songsAddedAfter(cutoff)
+        if (query.isNullOrEmpty()) return songs
+        return when (contentType) {
+            ContentType.RecentAlbums -> songs.filter { it.albumName.contains(query, ignoreCase = true) }
+            ContentType.RecentArtists -> songs.filter {
+                (it.albumArtistName ?: it.artistName).contains(query, ignoreCase = true)
             }
-            queryDispatcher.addArguments("%$query%")
+            ContentType.RecentSongs -> songs.filter { it.title.contains(query, ignoreCase = true) }
+            else -> error("Content type is not valid: $contentType")
         }
-        return songRepository.makeSongCursor(queryDispatcher)
     }
 
     private suspend fun List<PlayCountEntity>.fromPlayCountToSongs(): List<Song> = withContext(IO) {
-        val (deletedTracks, validTracks) = partition { it.id == -1L || !File(it.data).exists() }
+        if (isEmpty()) return@withContext emptyList()
+        if (!libraryScanner.isSafeToPrune()) {
+            return@withContext filterNot { it.id == -1L }.map { it.toSong() }
+        }
+        val (presentIds, presentUris) = libraryScanner.findPresentSongKeys(
+            songIds = map { it.id },
+            contentUris = mapNotNull { it.contentUri?.takeIf(String::isNotBlank) }
+        )
+        val (deletedTracks, validTracks) = partition { entry ->
+            val uri = entry.contentUri
+            entry.id == -1L || (entry.id !in presentIds && (uri.isNullOrBlank() || uri !in presentUris))
+        }
         if (deletedTracks.isNotEmpty()) {
             deletedTracks.map { it.id }
                 .chunked(MAX_ITEMS_PER_CHUNK)
@@ -245,7 +276,18 @@ class RealSmartRepository(
     }
 
     private suspend fun List<HistoryEntity>.fromHistoryToSongs(): List<Song> = withContext(IO) {
-        val (deletedTracks, validTracks) = partition { it.id == -1L || !File(it.data).exists() }
+        if (isEmpty()) return@withContext emptyList()
+        if (!libraryScanner.isSafeToPrune()) {
+            return@withContext filterNot { it.id == -1L }.map { it.toSong() }
+        }
+        val (presentIds, presentUris) = libraryScanner.findPresentSongKeys(
+            songIds = map { it.id },
+            contentUris = mapNotNull { it.contentUri?.takeIf(String::isNotBlank) }
+        )
+        val (deletedTracks, validTracks) = partition { entry ->
+            val uri = entry.contentUri
+            entry.id == -1L || (entry.id !in presentIds && (uri.isNullOrBlank() || uri !in presentUris))
+        }
         if (deletedTracks.isNotEmpty()) {
             deletedTracks.map { it.id }
                 .chunked(MAX_ITEMS_PER_CHUNK)
@@ -256,4 +298,5 @@ class RealSmartRepository(
 
         validTracks.map { it.toSong() }
     }
+
 }

@@ -30,8 +30,8 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -98,15 +98,15 @@ class ScrobblingServiceLoginFragment : BottomSheetDialogFragment() {
         service: ScrobblingService,
         viewModel: LibraryViewModel
     ) {
-        val uiState by viewModel.getLoginState(service).collectAsState(null)
+        val uiState by viewModel.getLoginState(service).collectAsStateWithLifecycle(null)
 
         val serviceName = when (service) {
             ScrobblingService.Lastfm -> stringResource(R.string.lastfm_title)
             ScrobblingService.ListenBrainz -> stringResource(R.string.listenbrainz_title)
         }
 
-        val playerColorScheme by requireActivity().getViewModel<PlayerViewModel>().colorSchemeFlow.collectAsState(
-            initial = PlayerColorScheme.themeColorScheme(LocalContext.current)
+        val playerColorScheme by requireActivity().getViewModel<PlayerViewModel>().colorSchemeFlow.collectAsStateWithLifecycle(
+            initialValue = PlayerColorScheme.themeColorScheme(LocalContext.current)
         )
 
         DisposableEffect(Unit) {

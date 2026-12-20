@@ -20,16 +20,18 @@ package com.ttop.audiodeck.extensions
 import android.Manifest.permission.BLUETOOTH_CONNECT
 import android.Manifest.permission.POST_NOTIFICATIONS
 import android.Manifest.permission.READ_MEDIA_AUDIO
-import android.Manifest.permission.READ_MEDIA_IMAGES
 
 const val EXTRA_IS_PERMISSION_REQUEST = "is_permission_request"
+const val EXTRA_IS_ONBOARD_RERUN = "is_onboard_rerun"
 
-fun getStoragePermissions() = buildSet {
-    add(READ_MEDIA_AUDIO)
-}
+fun getStoragePermissions() = setOf(READ_MEDIA_AUDIO)
 
 fun getNotificationsPermission() = setOf(POST_NOTIFICATIONS)
 
-fun getImagesPermission() = setOf(READ_MEDIA_IMAGES)
-
 fun getNearbyDevicesPermissions() = setOf(BLUETOOTH_CONNECT)
+
+fun getRequiredOnboardPermissions(): List<String> = listOf(
+    getStoragePermissions(),
+    getNearbyDevicesPermissions(),
+    getNotificationsPermission()
+).flatten().distinct()

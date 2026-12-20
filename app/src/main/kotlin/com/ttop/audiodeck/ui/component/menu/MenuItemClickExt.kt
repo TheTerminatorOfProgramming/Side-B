@@ -89,15 +89,19 @@ fun Song.onSongMenu(
 
         R.id.action_go_to_artist -> {
             val navController = fragment.findActivityNavController(R.id.fragment_container)
-            navController.navigate(R.id.nav_artist_detail, artistDetailArgs(this))
+            navigateToArtist(fragment.requireContext(), this) { args ->
+                navController.navigate(R.id.nav_artist_detail, args)
+            }
             true
         }
 
         R.id.action_go_to_genre -> {
             val libraryViewModel = fragment.getActivityViewModel<LibraryViewModel>()
-            libraryViewModel.genreBySong(this).observe(fragment.viewLifecycleOwner) {
-                val navController = fragment.findActivityNavController(R.id.fragment_container)
-                navController.navigate(R.id.nav_genre_detail, genreDetailArgs(it))
+            libraryViewModel.genresBySong(this).observe(fragment.viewLifecycleOwner) { genres ->
+                navigateToGenre(fragment.requireContext(), genres) { selectedGenre ->
+                    val navController = fragment.findActivityNavController(R.id.fragment_container)
+                    navController.navigate(R.id.nav_genre_detail, genreDetailArgs(selectedGenre))
+                }
             }
             true
         }
@@ -181,6 +185,23 @@ fun List<Song>.onSongsMenu(fragment: Fragment, menuItem: MenuItem): Boolean {
             true
         }
 
+        R.id.action_tag_editor -> {
+            if (size == 1) {
+                val tagEditorIntent =
+                    Intent(fragment.requireContext(), SongTagEditorActivity::class.java)
+                tagEditorIntent.putExtra(AbsTagEditorActivity.EXTRA_TARGET, EditTarget.song(first()))
+                fragment.startActivity(tagEditorIntent)
+            } else {
+                fragment.startActivity(
+                    com.ttop.audiodeck.ui.screen.tageditor.BatchTagEditorActivity.createIntent(
+                        fragment.requireContext(),
+                        this
+                    )
+                )
+            }
+            true
+        }
+
         R.id.action_share -> {
             fragment.startActivity(
                 fragment.requireContext()
@@ -197,8 +218,10 @@ fun List<Song>.onSongsMenu(fragment: Fragment, menuItem: MenuItem): Boolean {
 fun Album.onAlbumMenu(fragment: Fragment, menuItem: MenuItem): Boolean {
     return when (menuItem.itemId) {
         R.id.action_go_to_artist -> {
-            fragment.findActivityNavController(R.id.fragment_container)
-                .navigate(R.id.nav_artist_detail, artistDetailArgs(this))
+            val navController = fragment.findActivityNavController(R.id.fragment_container)
+            navigateToArtist(fragment.requireContext(), this) { args ->
+                navController.navigate(R.id.nav_artist_detail, args)
+            }
             true
         }
 

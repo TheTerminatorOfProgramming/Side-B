@@ -11,10 +11,18 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateCentroidSize
+import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -31,10 +39,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.ui.input.pointer.pointerInput
-import com.ttop.audiodeck.core.model.theme.NowPlayingScreen
-import com.ttop.audiodeck.util.Preferences
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -42,7 +48,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -54,11 +63,17 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.changedToDown
+import androidx.compose.ui.input.pointer.changedToUp
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -66,13 +81,244 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.lyrics.LyricsViewSettings
 import com.ttop.audiodeck.core.model.lyrics.LyricsViewState
+import com.ttop.audiodeck.core.model.theme.NowPlayingScreen
 import com.ttop.audiodeck.data.model.lyrics.SyncedLyrics
 import com.ttop.audiodeck.ui.component.compose.decoration.FadingEdges
 import com.ttop.audiodeck.ui.component.compose.decoration.fadingEdges
+import com.ttop.audiodeck.util.Preferences
+import kotlinx.coroutines.delay
 import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.roundToInt
 import kotlin.math.sin
+import kotlin.time.Duration.Companion.milliseconds
+
+internal fun computeCenteredLyricTargetOffset(
+    viewportStartOffset: Int,
+    viewportEndOffset: Int,
+    itemSize: Int
+): Float {
+    val viewportCenter = (viewportStartOffset + viewportEndOffset) / 2f
+    return viewportCenter - itemSize / 2f
+}
+
+internal fun computePinchedLyricsFontSize(
+    currentSizeSp: Float,
+    zoomChange: Float,
+    minSizeSp: Float = LyricsViewSettings.MIN_FONT_SIZE.toFloat(),
+    maxSizeSp: Float = LyricsViewSettings.MAX_FONT_SIZE.toFloat()
+): Float {
+    if (!zoomChange.isFinite() || zoomChange <= 0f) {
+        return currentSizeSp.coerceIn(minSizeSp, maxSizeSp)
+    }
+    return (currentSizeSp * zoomChange).coerceIn(minSizeSp, maxSizeSp)
+}
+
+/**
+ * Intercepts two-finger pinch-in / pinch-out gestures in [PointerEventPass.Initial] to smoothly
+ * scale lyrics font size while leaving all single-finger scrolling and tap gestures untouched.
+ */
+@Composable
+fun Modifier.lyricsPinchToZoom(
+    enabled: Boolean,
+    currentFontSizeSp: Float,
+    minFontSizeSp: Float = LyricsViewSettings.MIN_FONT_SIZE.toFloat(),
+    maxFontSizeSp: Float = LyricsViewSettings.MAX_FONT_SIZE.toFloat(),
+    onPinchStart: (initialSizeSp: Float) -> Unit = {},
+    onFontSizeChange: (newSizeSp: Float) -> Unit,
+    onPinchEnd: (finalSizeSp: Int) -> Unit
+): Modifier {
+    if (!enabled) return this
+
+    val latestFontSizeSp by rememberUpdatedState(currentFontSizeSp)
+    val latestOnStart by rememberUpdatedState(onPinchStart)
+    val latestOnChange by rememberUpdatedState(onFontSizeChange)
+    val latestOnEnd by rememberUpdatedState(onPinchEnd)
+
+    return this.pointerInput(minFontSizeSp, maxFontSizeSp) {
+        awaitEachGesture {
+            awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            var zoom = 1f
+            var hadMultiTouch = false
+            var pastTouchSlop = false
+            var activeFontSize = latestFontSizeSp.coerceIn(minFontSizeSp, maxFontSizeSp)
+            val touchSlop = viewConfiguration.touchSlop
+
+            do {
+                val event = awaitPointerEvent(pass = PointerEventPass.Initial)
+                val pressedCount = event.changes.count { it.pressed }
+
+                if (pressedCount >= 2) {
+                    hadMultiTouch = true
+                    val zoomChange = event.calculateZoom()
+                    if (!pastTouchSlop) {
+                        zoom *= zoomChange
+                        val centroidSize = event.calculateCentroidSize(useCurrent = false)
+                        val zoomMotion = abs(1f - zoom) * centroidSize
+                        if (zoomMotion > touchSlop) {
+                            pastTouchSlop = true
+                            activeFontSize = latestFontSizeSp.coerceIn(minFontSizeSp, maxFontSizeSp)
+                            latestOnStart(activeFontSize)
+                            activeFontSize = computePinchedLyricsFontSize(
+                                currentSizeSp = activeFontSize,
+                                zoomChange = zoom,
+                                minSizeSp = minFontSizeSp,
+                                maxSizeSp = maxFontSizeSp
+                            )
+                            latestOnChange(activeFontSize)
+                        }
+                    } else if (zoomChange != 1f) {
+                        activeFontSize = computePinchedLyricsFontSize(
+                            currentSizeSp = activeFontSize,
+                            zoomChange = zoomChange,
+                            minSizeSp = minFontSizeSp,
+                            maxSizeSp = maxFontSizeSp
+                        )
+                        latestOnChange(activeFontSize)
+                    }
+
+                    event.changes.forEach { change ->
+                        if (change.positionChanged() || change.changedToDown() || change.changedToUp()) {
+                            change.consume()
+                        }
+                    }
+                } else if (hadMultiTouch) {
+                    event.changes.forEach { change ->
+                        change.consume()
+                    }
+                }
+            } while (event.changes.any { it.pressed })
+
+            if (pastTouchSlop) {
+                latestOnEnd(
+                    activeFontSize.roundToInt().coerceIn(
+                        minFontSizeSp.roundToInt(),
+                        maxFontSizeSp.roundToInt()
+                    )
+                )
+            }
+        }
+    }
+}
+
+class LyricsPinchZoomHolder(
+    val effectiveSettings: LyricsViewSettings,
+    val showIndicator: Boolean,
+    val indicatorSizeSp: Int,
+    val modifier: Modifier
+)
+
+@Composable
+fun rememberLyricsPinchZoom(
+    enabled: Boolean,
+    isSynced: Boolean,
+    canPinch: Boolean,
+    settings: LyricsViewSettings,
+    onCommitFontSize: (isSynced: Boolean, sizeSp: Int) -> Unit
+): LyricsPinchZoomHolder {
+    val hapticFeedback = LocalHapticFeedback.current
+    val baseFontSizeSp = if (isSynced) settings.syncedStyle.fontSize.value else settings.unsyncedStyle.fontSize.value
+    var pinchPreviewSizeSp by remember(isSynced, canPinch) { mutableStateOf<Float?>(null) }
+    var isPinching by remember(isSynced, canPinch) { mutableStateOf(false) }
+    var showIndicator by remember(isSynced, canPinch) { mutableStateOf(false) }
+    var indicatorSizeSp by remember(isSynced, canPinch) {
+        mutableIntStateOf(
+            baseFontSizeSp.roundToInt().coerceIn(
+                LyricsViewSettings.MIN_FONT_SIZE,
+                LyricsViewSettings.MAX_FONT_SIZE
+            )
+        )
+    }
+
+    LaunchedEffect(isPinching, indicatorSizeSp) {
+        if (!isPinching && showIndicator) {
+            delay(900L.milliseconds)
+            showIndicator = false
+        }
+    }
+
+    val effectiveSettings = remember(settings, pinchPreviewSizeSp, isSynced) {
+        val preview = pinchPreviewSizeSp ?: return@remember settings
+        if (isSynced) {
+            settings.copy(syncedStyle = settings.syncedStyle.copy(fontSize = preview.sp))
+        } else {
+            settings.copy(unsyncedStyle = settings.unsyncedStyle.copy(fontSize = preview.sp))
+        }
+    }
+
+    val pinchModifier = Modifier.lyricsPinchToZoom(
+        enabled = enabled && canPinch,
+        currentFontSizeSp = pinchPreviewSizeSp ?: baseFontSizeSp,
+        onPinchStart = { initialSize ->
+            isPinching = true
+            pinchPreviewSizeSp = initialSize
+            indicatorSizeSp = initialSize.roundToInt().coerceIn(
+                LyricsViewSettings.MIN_FONT_SIZE,
+                LyricsViewSettings.MAX_FONT_SIZE
+            )
+            showIndicator = true
+        },
+        onFontSizeChange = { newSize ->
+            pinchPreviewSizeSp = newSize
+            val rounded = newSize.roundToInt().coerceIn(
+                LyricsViewSettings.MIN_FONT_SIZE,
+                LyricsViewSettings.MAX_FONT_SIZE
+            )
+            if (rounded != indicatorSizeSp) {
+                indicatorSizeSp = rounded
+                hapticFeedback.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
+            }
+            showIndicator = true
+        },
+        onPinchEnd = { finalSize ->
+            indicatorSizeSp = finalSize
+            onCommitFontSize(isSynced, finalSize)
+            pinchPreviewSizeSp = null
+            isPinching = false
+        }
+    )
+
+    return LyricsPinchZoomHolder(
+        effectiveSettings = effectiveSettings,
+        showIndicator = showIndicator,
+        indicatorSizeSp = indicatorSizeSp,
+        modifier = pinchModifier
+    )
+}
+
+@Composable
+fun LyricsPinchSizeIndicator(
+    visible: Boolean,
+    sizeSp: Int,
+    containerColor: Color,
+    contentColor: Color,
+    modifier: Modifier = Modifier
+) {
+    AnimatedVisibility(
+        visible = visible,
+        enter = fadeIn(tween(150)),
+        exit = fadeOut(tween(250)),
+        modifier = modifier
+    ) {
+        Box(
+            modifier = Modifier
+                .background(containerColor.copy(alpha = 0.92f), RoundedCornerShape(20.dp))
+                .padding(horizontal = 14.dp, vertical = 6.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = stringResource(R.string.lyrics_font_size_sp_value, sizeSp),
+                color = contentColor,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold
+            )
+        }
+    }
+}
 
 @Composable
 fun LyricsView(
@@ -89,35 +335,70 @@ fun LyricsView(
     val textStyle = settings.syncedStyle
 
     val listState = rememberLazyListState()
-    val isScrollInProgress = listState.isScrollInProgress
     val isInDragGesture by listState.interactionSource.collectIsDraggedAsState()
+    val viewportHeight by remember {
+        derivedStateOf { listState.layoutInfo.viewportSize.height }
+    }
 
     val lineSpacing = 50.dp
 
-    LaunchedEffect(state.currentLineIndex) {
-        if (state.currentLineIndex >= 0) {
-            if (!isInDragGesture && !isScrollInProgress) {
-                val layoutInfo = listState.layoutInfo
-                val activeItem = layoutInfo.visibleItemsInfo.find { it.index == state.currentLineIndex }
-                if (activeItem != null) {
-                    val targetOffset = 0f
-                    listState.animateScrollBy(
-                        value = activeItem.offset - targetOffset,
-                        animationSpec = tween(
-                            durationMillis = run {
-                                (state.lyrics?.lines?.getOrNull(state.currentLineIndex + 1)?.start ?: 0) -
-                                        (state.lyrics?.lines?.getOrNull(state.currentLineIndex)?.start ?: 0)
-                            }.let {
-                                (it / 2).coerceIn(100, 1000).toInt()
-                            },
-                            easing = FastOutSlowInEasing
+    LaunchedEffect(state.currentLineIndex, viewportHeight) {
+        if (state.currentLineIndex >= 0 && viewportHeight > 0 && !isInDragGesture) {
+            val layoutInfo = listState.layoutInfo
+            val activeItem = layoutInfo.visibleItemsInfo.find { it.index == state.currentLineIndex }
+            val durationMillis = run {
+                (state.lyrics?.lines?.getOrNull(state.currentLineIndex + 1)?.start ?: 0) -
+                    (state.lyrics?.lines?.getOrNull(state.currentLineIndex)?.start ?: 0)
+            }.let {
+                (it / 2).coerceIn(100, 1000).toInt()
+            }
+            if (activeItem != null) {
+                val targetOffset = computeCenteredLyricTargetOffset(
+                    viewportStartOffset = layoutInfo.viewportStartOffset,
+                    viewportEndOffset = layoutInfo.viewportEndOffset,
+                    itemSize = activeItem.size
+                )
+                listState.animateScrollBy(
+                    value = activeItem.offset - targetOffset,
+                    animationSpec = tween(
+                        durationMillis = durationMillis,
+                        easing = FastOutSlowInEasing
+                    )
+                )
+            } else {
+                val avgItemHeight = layoutInfo.visibleItemsInfo
+                    .takeIf { it.isNotEmpty() }
+                    ?.map { it.size }
+                    ?.average()
+                    ?.roundToInt()
+                    ?: 0
+                val targetOffset = computeCenteredLyricTargetOffset(
+                    viewportStartOffset = layoutInfo.viewportStartOffset,
+                    viewportEndOffset = layoutInfo.viewportEndOffset,
+                    itemSize = avgItemHeight
+                )
+                listState.animateScrollToItem(
+                    index = state.currentLineIndex,
+                    scrollOffset = (-targetOffset).roundToInt()
+                )
+                val settledLayoutInfo = listState.layoutInfo
+                val settledItem = settledLayoutInfo.visibleItemsInfo.find { it.index == state.currentLineIndex }
+                if (settledItem != null) {
+                    val settledTarget = computeCenteredLyricTargetOffset(
+                        viewportStartOffset = settledLayoutInfo.viewportStartOffset,
+                        viewportEndOffset = settledLayoutInfo.viewportEndOffset,
+                        itemSize = settledItem.size
+                    )
+                    val residual = settledItem.offset - settledTarget
+                    if (abs(residual) > 1f) {
+                        listState.animateScrollBy(
+                            value = residual,
+                            animationSpec = tween(
+                                durationMillis = 150,
+                                easing = FastOutSlowInEasing
+                            )
                         )
-                    )
-                } else {
-                    listState.animateScrollToItem(
-                        index = state.currentLineIndex,
-                        scrollOffset = 0
-                    )
+                    }
                 }
             }
         }
@@ -403,7 +684,7 @@ private fun LineSyncedView(
 
     val shadow = Shadow.None
 
-    val textStyle by remember(color, selectedLine, animatedOrigin) {
+    val textStyle by remember(style, color, selectedLine, animatedOrigin) {
         derivedStateOf {
             style.copy(color = color.copy(animatedAlpha))
         }

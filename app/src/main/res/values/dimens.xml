@@ -2,50 +2,24 @@
     <dimen name="m3_card_corner_radius">16dp</dimen>
 
     <dimen name="fab_margin_top_left_right">16dp</dimen>
-    <dimen name="fab_size_padding">96dp</dimen>
-    <dimen name="info_view_margin_horizontal">24dp</dimen>
-    <dimen name="header_margin_horizontal">20dp</dimen>
 
-    <dimen name="mini_player_height">55dp</dimen>
+    <dimen name="floating_mini_player_height">78dp</dimen>
+    <dimen name="floating_nav_bar_height">72dp</dimen>
+    <dimen name="floating_chrome_margin_bottom">8dp</dimen>
+    <dimen name="floating_chrome_gap">8dp</dimen>
 
-    <dimen name="bottom_nav_height">80dp</dimen>
-    <dimen name="menu_fab_queue_empty">96dp</dimen>
-    <dimen name="menu_fab_queue_not_empty">151dp</dimen>
-    <dimen name="bottom_nav_mini_player_height">135dp</dimen>
-    <dimen name="menu_fab_queue_empty_tab">24dp</dimen>
-    <dimen name="menu_fab_queue_not_empty_tab">79dp</dimen>
+    <dimen name="mini_player_height">90dp</dimen>
+
+    <dimen name="bottom_nav_height">76dp</dimen>
+    <dimen name="bottom_nav_mini_player_height">162dp</dimen>
     <dimen name="sheet_height">750dp</dimen>
     <dimen name="dialog_height">650dp</dimen>
     <dimen name="icon_notification_size">32dp</dimen>
 
-    <dimen name="list_item_song_height">60dp</dimen>
-    <dimen name="list_item_image_size_large">56dp</dimen>
     <dimen name="list_item_image_icon_padding">12dp</dimen>
-    <dimen name="list_pref_guideline_begin">56dp</dimen>
-    <dimen name="grid_item_margin">4dp</dimen>
-    <dimen name="grid_item_album_margin">8dp</dimen>
-    <dimen name="grid_item_horizontal_margin">16dp</dimen>
-
-    <dimen name="afs_min_touch_target_size">48dp</dimen>
-
-    <dimen name="afs_popup_min_size">88dp</dimen>
-    <dimen name="afs_popup_margin_end">16dp</dimen>
-    <dimen name="afs_popup_text_size">45dp</dimen>
-
-    <dimen name="afs_md2_popup_min_width">78dp</dimen>
-    <dimen name="afs_md2_popup_min_height">64dp</dimen>
-    <dimen name="afs_md2_popup_margin_end">14dp</dimen>
-    <dimen name="afs_md2_popup_padding_start">16dp</dimen>
-    <dimen name="afs_md2_popup_padding_end">29dp</dimen>
-    <dimen name="afs_md2_popup_elevation">3dp</dimen>
-    <dimen name="afs_md2_popup_text_size">34dp</dimen>
 
     <!-- Glance App Widget -->
     <dimen name="glance_widget_background_radius">@android:dimen/system_app_widget_background_radius</dimen>
     <dimen name="widget_shape_button_radius">24dp</dimen>
     <dimen name="widget_shape_stadium_radius">1000dp</dimen>
-
-    <!--Navigation Rail -->
-    <dimen name="margin_collapsed">80dp</dimen>
-    <dimen name="margin_expanded">160dp</dimen>
 </resources>

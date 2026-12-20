@@ -51,7 +51,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -62,6 +61,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.session.MediaController
@@ -167,7 +167,7 @@ class AudioPreviewActivity : ComponentActivity(), MediaController.Listener {
         val cfg = LocalConfiguration.current
         val isLandscape = cfg.orientation == Configuration.ORIENTATION_LANDSCAPE
 
-        val song by playerViewModel.currentSongFlow.collectAsState()
+        val song by playerViewModel.currentSongFlow.collectAsStateWithLifecycle()
         val isPlaying by playerViewModel.isPlayingFlow.collectAsStateWithLifecycle()
 
         val progress by playerViewModel.progressFlow.collectAsStateWithLifecycle()
@@ -181,7 +181,7 @@ class AudioPreviewActivity : ComponentActivity(), MediaController.Listener {
         )
 
         LaunchedEffect(progressState) {
-            if (progressState.mayUpdateUI) {
+            if (progressState.mayUpdateUI && !sliderState.isDragging) {
                 sliderState.value = progressState.fraction
             }
         }
@@ -241,12 +241,14 @@ class AudioPreviewActivity : ComponentActivity(), MediaController.Listener {
                                     text = song.title,
                                     style = MaterialTheme.typography.titleLarge,
                                     fontWeight = FontWeight.SemiBold,
-                                    maxLines = 1
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
                                     text = song.displayArtistName(),
                                     style = MaterialTheme.typography.bodyLarge,
-                                    maxLines = 1
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
 
@@ -254,7 +256,7 @@ class AudioPreviewActivity : ComponentActivity(), MediaController.Listener {
                                 IconButton(onClick = onOpenFullPlayer) {
                                     Icon(
                                         painter = painterResource(R.drawable.ic_open_in_new_24dp),
-                                        contentDescription = "Open app"
+                                        contentDescription = stringResource(R.string.open_app)
                                     )
                                 }
                             }

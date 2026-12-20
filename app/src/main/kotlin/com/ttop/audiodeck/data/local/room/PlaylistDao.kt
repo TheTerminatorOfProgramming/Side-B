@@ -58,11 +58,11 @@ interface PlaylistDao {
     fun playlistWithSongs(playlistId: Long): PlaylistWithSongs?
 
     @Transaction
-    @Query("SELECT * FROM PlaylistEntity WHERE playlist_name LIKE :playlistName")
+    @Query("SELECT * FROM PlaylistEntity WHERE playlist_name LIKE :playlistName ESCAPE '\\'")
     fun searchPlaylists(playlistName: String): List<PlaylistWithSongs>
 
     @Transaction
-    @Query("SELECT * FROM SongEntity WHERE playlist_creator_id = :playlistId AND title LIKE :songName")
+    @Query("SELECT * FROM SongEntity WHERE playlist_creator_id = :playlistId AND title LIKE :songName ESCAPE '\\'")
     fun searchSongs(playlistId: Long, songName: String): List<SongEntity>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)

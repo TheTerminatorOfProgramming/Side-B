@@ -75,4 +75,28 @@
         <item>never</item>
     </string-array>
 
+    <string-array name="pref_artist_separators_entries">
+        <item>@string/separator_semicolon</item>
+        <item>@string/separator_slash</item>
+        <item>@string/separator_comma</item>
+        <item>@string/separator_ampersand</item>
+        <item>@string/separator_feat</item>
+        <item>@string/separator_x</item>
+        <item>@string/separator_plus</item>
+        <item>@string/separator_with</item>
+        <item>@string/separator_and</item>
+    </string-array>
+
+    <string-array name="pref_artist_separators_values">
+        <item>;</item>
+        <item>/</item>
+        <item>,</item>
+        <item>&amp;</item>
+        <item>feat</item>
+        <item>x</item>
+        <item>+</item>
+        <item>with</item>
+        <item>and</item>
+    </string-array>
+
 </resources>

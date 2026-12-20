@@ -22,23 +22,25 @@ class ExpandedSong(
     val playCount: Int,
     val skipCount: Int,
     val lastPlayedAt: Long,
-    val isFavorite: Boolean
+    val isFavorite: Boolean,
+    override val contentUri: String? = null
 ) : Song(
-    id,
-    data,
-    title,
-    trackNumber,
-    year,
-    size,
-    duration,
-    dateAdded,
-    rawDateModified,
-    albumId,
-    albumName,
-    artistId,
-    artistName,
-    albumArtistName,
-    genreName
+    id = id,
+    data = data,
+    title = title,
+    trackNumber = trackNumber,
+    year = year,
+    size = size,
+    duration = duration,
+    dateAdded = dateAdded,
+    rawDateModified = rawDateModified,
+    albumId = albumId,
+    albumName = albumName,
+    artistId = artistId,
+    artistName = artistName,
+    albumArtistName = albumArtistName,
+    genreName = genreName,
+    contentUri = contentUri
 ) {
 
     constructor(
@@ -66,6 +68,7 @@ class ExpandedSong(
         playCount,
         skipCount,
         lastPlayedAt,
-        isFavorite
+        isFavorite,
+        song.contentUri
     )
 }

@@ -1,7 +1,6 @@
 package com.ttop.audiodeck.data.mapper
 
 import android.content.Context
-import android.provider.MediaStore
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.data.SearchFilter
 import com.ttop.audiodeck.data.local.room.PlaylistEntity
@@ -15,11 +14,11 @@ import com.ttop.audiodeck.extensions.media.displayName
 
 fun Album.searchFilter(context: Context) =
     SmartSearchFilter(
-        context.getString(R.string.search_album_x_label, name), null,
+        context.getString(R.string.search_album_x_label, name),
         FilterSelection(
             SearchQuery.FilterMode.Songs,
-            MediaStore.Audio.AudioColumns.TITLE,
-            MediaStore.Audio.AudioColumns.ALBUM_ID + "=?",
+            SmartSearchFilter.COLUMN_TITLE,
+            SmartSearchFilter.SELECTION_ALBUM_ID,
             id.toString()
         )
     )
@@ -27,33 +26,33 @@ fun Album.searchFilter(context: Context) =
 fun Artist.searchFilter(context: Context): SmartSearchFilter {
     return if (isAlbumArtist) {
         SmartSearchFilter(
-            context.getString(R.string.search_artist_x_label, displayName()), null,
+            context.getString(R.string.search_artist_x_label, displayName()),
             FilterSelection(
                 SearchQuery.FilterMode.Songs,
-                MediaStore.Audio.AudioColumns.TITLE,
-                "${MediaStore.Audio.AudioColumns.ALBUM_ARTIST}=?",
+                SmartSearchFilter.COLUMN_TITLE,
+                SmartSearchFilter.SELECTION_ALBUM_ARTIST,
                 name
             ),
             FilterSelection(
                 SearchQuery.FilterMode.Albums,
-                MediaStore.Audio.AudioColumns.ALBUM,
-                "${MediaStore.Audio.AudioColumns.ALBUM_ARTIST}=?",
+                SmartSearchFilter.COLUMN_ALBUM,
+                SmartSearchFilter.SELECTION_ALBUM_ARTIST,
                 name
             )
         )
     } else {
         SmartSearchFilter(
-            context.getString(R.string.search_artist_x_label, displayName()), null,
+            context.getString(R.string.search_artist_x_label, displayName()),
             FilterSelection(
                 SearchQuery.FilterMode.Songs,
-                MediaStore.Audio.AudioColumns.TITLE,
-                "${MediaStore.Audio.AudioColumns.ARTIST_ID}=?",
+                SmartSearchFilter.COLUMN_TITLE,
+                SmartSearchFilter.SELECTION_ARTIST_ID,
                 id.toString()
             ),
             FilterSelection(
                 SearchQuery.FilterMode.Albums,
-                MediaStore.Audio.AudioColumns.ALBUM,
-                "${MediaStore.Audio.AudioColumns.ARTIST_ID}=?",
+                SmartSearchFilter.COLUMN_ALBUM,
+                SmartSearchFilter.SELECTION_ARTIST_ID,
                 id.toString()
             )
         )

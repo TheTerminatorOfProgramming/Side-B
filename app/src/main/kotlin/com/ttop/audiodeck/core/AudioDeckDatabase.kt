@@ -15,7 +15,9 @@ import com.ttop.audiodeck.data.local.room.*
         QueueEntity::class,
         InclExclEntity::class,
         LyricsEntity::class,
-        AutoEqEntity::class
+        AutoEqEntity::class,
+        LibraryFolderEntity::class,
+        IndexedSongEntity::class
     ],
     version = AudioDeckDatabase.VERSION,
     exportSchema = false
@@ -28,6 +30,7 @@ abstract class AudioDeckDatabase : RoomDatabase() {
     abstract fun inclExclDao(): InclExclDao
     abstract fun lyricsDao(): LyricsDao
     abstract fun autoEqDao(): AutoEqDao
+    abstract fun libraryDao(): LibraryDao
 
     companion object {
         /**
@@ -36,7 +39,7 @@ abstract class AudioDeckDatabase : RoomDatabase() {
          * When increasing this value, we must ensure we also make any necessary
          * changes in [com.ttop.audiodeck.data.local.backup.BackupManager].
          */
-        const val VERSION = 6
+        const val VERSION = 7
         val MIGRATION_1_2 = object : Migration(1, 2) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE PlaylistEntity ADD COLUMN custom_cover_uri TEXT")
@@ -104,6 +107,68 @@ abstract class AudioDeckDatabase : RoomDatabase() {
 
                 db.execSQL("DROP TABLE LyricsEntity")
                 db.execSQL("ALTER TABLE _new_LyricsEntity RENAME TO LyricsEntity")
+            }
+        }
+
+        val MIGRATION_6_7 = object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `library_folders` (
+                        `tree_uri` TEXT NOT NULL,
+                        `display_path` TEXT NOT NULL,
+                        `display_name` TEXT NOT NULL,
+                        `added_at` INTEGER NOT NULL,
+                        PRIMARY KEY(`tree_uri`)
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `indexed_songs` (
+                        `id` INTEGER NOT NULL,
+                        `content_uri` TEXT NOT NULL,
+                        `tree_uri` TEXT NOT NULL,
+                        `folder_path` TEXT NOT NULL,
+                        `data` TEXT NOT NULL,
+                        `file_name` TEXT NOT NULL,
+                        `title` TEXT NOT NULL,
+                        `track_number` INTEGER NOT NULL,
+                        `year` INTEGER NOT NULL,
+                        `size` INTEGER NOT NULL,
+                        `duration` INTEGER NOT NULL,
+                        `date_added` INTEGER NOT NULL,
+                        `date_modified` INTEGER NOT NULL,
+                        `album_id` INTEGER NOT NULL,
+                        `album_name` TEXT NOT NULL,
+                        `artist_id` INTEGER NOT NULL,
+                        `artist_name` TEXT NOT NULL,
+                        `album_artist_name` TEXT,
+                        `genre_id` INTEGER NOT NULL,
+                        `genre_name` TEXT,
+                        `folder_art_uri` TEXT,
+                        `lyrics_file_uri` TEXT,
+                        `mime_type` TEXT,
+                        `bitrate` INTEGER NOT NULL,
+                        `sample_rate` INTEGER NOT NULL,
+                        `channels` INTEGER NOT NULL,
+                        PRIMARY KEY(`id`)
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_indexed_songs_content_uri` ON `indexed_songs` (`content_uri`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_indexed_songs_tree_uri` ON `indexed_songs` (`tree_uri`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_indexed_songs_folder_path` ON `indexed_songs` (`folder_path`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_indexed_songs_data` ON `indexed_songs` (`data`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_indexed_songs_album_id` ON `indexed_songs` (`album_id`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_indexed_songs_artist_id` ON `indexed_songs` (`artist_id`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_indexed_songs_genre_id` ON `indexed_songs` (`genre_id`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_indexed_songs_year` ON `indexed_songs` (`year`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_indexed_songs_date_added` ON `indexed_songs` (`date_added`)")
+
+                db.execSQL("ALTER TABLE SongEntity ADD COLUMN content_uri TEXT")
+                db.execSQL("ALTER TABLE HistoryEntity ADD COLUMN content_uri TEXT")
+                db.execSQL("ALTER TABLE PlayCountEntity ADD COLUMN content_uri TEXT")
             }
         }
     }

@@ -1,6 +1,7 @@
 import com.android.build.api.variant.BuildConfigField
 import com.android.build.api.variant.ResValue
-import java.time.LocalDateTime
+import java.time.LocalDate
+import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Properties
 import kotlin.text.ifEmpty
@@ -14,25 +15,35 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
-abstract class DateValueSourceCode : ValueSource<Int, ValueSourceParameters.None> {
-    override fun obtain(): Int {
-        return LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd")).toInt()
-    }
-}
+// Format: yyyyMMddCC (e.g. 2026120600 locally, 2026120605 on CI run #5).
+// Stays below Google Play's 2,100,000,000 ceiling through 2099.
+val dateCode: Int = providers.of(DateCodeValueSource::class.java) {}.get()
+val ciBuildNumber: Int = providers.gradleProperty("ciNumber")
+    .orElse(providers.environmentVariable("GITHUB_RUN_NUMBER"))
+    .orElse(providers.environmentVariable("CI_PIPELINE_IID"))
+    .orElse(providers.environmentVariable("BUILD_NUMBER"))
+    .map { it.toIntOrNull()?.coerceAtLeast(0)?.mod(100) ?: 0 }
+    .getOrElse(0)
+val resolvedVersionCode: Int = providers.gradleProperty("versionCode")
+    .orElse(providers.environmentVariable("VERSION_CODE"))
+    .map(String::toInt)
+    .getOrElse(dateCode * 100 + ciBuildNumber)
 
 android {
     compileSdk = 37
     namespace = "com.ttop.audiodeck"
+    testBuildType = "alpha"
 
     defaultConfig {
-        minSdk = 34
-        targetSdk = 37
+        minSdk = 36
+        targetSdk = 38
 
         applicationId = namespace
-        versionCode = providers.of(DateValueSourceCode::class.java) {}.get()
-        versionName = "3.1.0"
+        versionCode = resolvedVersionCode
+        versionName = "3.2.0"
         buildConfigField("Boolean", "DEFAULT_DISPLAY_EXTRA_INFO", "false")
         buildConfigField("Boolean", "ENABLE_PAUSE_FADE", "true")
+        buildConfigField("Boolean", "ENABLE_INNERTUBE", "true")
     }
 
     val signingProperties = getProperties("keystore.properties")
@@ -96,6 +107,7 @@ android {
             isShrinkResources = true
             buildConfigField("Boolean", "DEFAULT_DISPLAY_EXTRA_INFO", "true")
             buildConfigField("Boolean", "ENABLE_PAUSE_FADE", "false")
+            buildConfigField("Boolean", "ENABLE_INNERTUBE", "false")
         }
         create("githubRelease") {
             initWith(getByName("release"))
@@ -133,6 +145,12 @@ android {
         abortOnError = true
         warning += listOf("ImpliedQuantity", "Instantiatable", "MissingQuantity", "MissingTranslation")
     }
+    testOptions {
+        unitTests {
+            // Allows android.util.Log and other framework stubs to return defaults in JVM tests.
+            isReturnDefaultValues = true
+        }
+    }
     dependenciesInfo {
         includeInApk = false
         includeInBundle = false
@@ -150,10 +168,13 @@ androidComponents {
 
             val lastFmSecret = getProperties("local.properties")?.getProperty("LASTFM_SECRET") ?: System.getenv("LASTFM_SECRET") ?: ""
 
+            val youtubeApiKey = getProperties("local.properties")?.getProperty("YOUTUBE_API_KEY") ?: System.getenv("YOUTUBE_API_KEY") ?: ""
+
             variant.buildConfigFields?.putAll(
                 mapOf(
                     "LASTFM_API_KEY" to BuildConfigField("String", "\"$lastFmKey\"", "LastFM API Key"),
-                    "LASTFM_SECRET" to BuildConfigField("String", "\"$lastFmSecret\"", "LastFM Secret")
+                    "LASTFM_SECRET" to BuildConfigField("String", "\"$lastFmSecret\"", "LastFM Secret"),
+                    "YOUTUBE_API_KEY" to BuildConfigField("String", "\"$youtubeApiKey\"", "YouTube Data API v3 Key")
                 )
             )
 
@@ -190,6 +211,13 @@ kotlin {
         freeCompilerArgs.add("-Xannotation-default-target=param-property")
     }
     jvmToolchain(21)
+}
+
+abstract class DateCodeValueSource : ValueSource<Int, ValueSourceParameters.None> {
+    override fun obtain(): Int =
+        LocalDate.now(ZoneOffset.UTC)
+            .format(DateTimeFormatter.BASIC_ISO_DATE)
+            .toInt()
 }
 
 fun getProperties(fileName: String): Properties? {
@@ -248,7 +276,6 @@ dependencies {
     implementation(libs.androidx.recyclerview)
     implementation(libs.androidx.cardview)
     implementation(libs.androidx.viewpager)
-    implementation(libs.accompanist.permissions)
 
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.runtime.livedata)
@@ -256,6 +283,7 @@ dependencies {
     implementation(libs.compose.ui)
     implementation(libs.compose.ui.tooling.preview)
     debugImplementation(libs.compose.ui.tooling)
+    "alphaImplementation"(libs.compose.ui.tooling)
 
     implementation(libs.bundles.kotlinx)
     implementation(libs.bundles.lifecycle)
@@ -271,6 +299,9 @@ dependencies {
     implementation(libs.room)
     ksp(libs.room.compiler)
 
+    implementation(libs.androidx.appfunctions)
+    ksp(libs.androidx.appfunctions.compiler)
+
     implementation(libs.m3color)
     implementation(libs.coil.transformations)
 
@@ -280,9 +311,6 @@ dependencies {
     implementation(libs.compose.markdown)
 
     implementation(libs.fadingedgelayout)
-    implementation(libs.advrecyclerview) {
-        isTransitive = true
-    }
 
     implementation(libs.customactivityoncrash)
     implementation(libs.keyboardvisibilityevent)
@@ -297,4 +325,6 @@ dependencies {
     implementation(libs.juniversalchardet)
 
     implementation(libs.window)
+
+    testImplementation(libs.junit)
 }

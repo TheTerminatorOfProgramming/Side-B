@@ -17,67 +17,55 @@
 
 package com.ttop.audiodeck.core.model.theme
 
-import androidx.annotation.DrawableRes
-import androidx.annotation.LayoutRes
 import androidx.annotation.StringRes
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.player.PlayerColorScheme
 import com.ttop.audiodeck.core.model.player.PlayerColorSchemeList
 import com.ttop.audiodeck.core.model.player.PlayerColorSchemeMode
 import com.ttop.audiodeck.core.model.player.PlayerTransition
-import com.ttop.audiodeck.extensions.isDeviceFoldable
-import com.ttop.audiodeck.extensions.isTablet
 
 enum class NowPlayingScreen(
     @param:StringRes
     val titleRes: Int,
-    @param:DrawableRes
-    val drawableResId: Int,
-    @param:LayoutRes
-    val albumCoverLayoutRes: Int,
     val supportsCoverLyrics: Boolean,
-    val supportsCustomCornerRadius: Boolean
+    val supportsCustomCornerRadius: Boolean,
+    val isFullBleedArtwork: Boolean = false
 ) {
     Card(
-        R.string.card,
-        if (isTablet() && !isDeviceFoldable()) R.drawable.card_tablet else R.drawable.card,
-        R.layout.fragment_album_cover,
+        titleRes = R.string.card,
         supportsCoverLyrics = true,
-        supportsCustomCornerRadius = false
+        supportsCustomCornerRadius = false,
+        isFullBleedArtwork = true
     ),
     Classic(
-        R.string.classic,
-         if (isTablet() && !isDeviceFoldable()) R.drawable.classic_tablet else R.drawable.classic,
-        R.layout.fragment_album_cover_default,
+        titleRes = R.string.classic,
         supportsCoverLyrics = true,
         supportsCustomCornerRadius = true
     ),
-    Compact(
-        R.string.compact,
-        if (isTablet() && !isDeviceFoldable()) R.drawable.compact_tablet else R.drawable.compact,
-        R.layout.fragment_album_cover_default,
+    Fade(
+        titleRes = R.string.fade,
+        supportsCoverLyrics = true,
+        supportsCustomCornerRadius = false,
+        isFullBleedArtwork = true
+    ),
+    Bento(
+        titleRes = R.string.bento,
         supportsCoverLyrics = true,
         supportsCustomCornerRadius = true
     ),
-    Full(
-        R.string.full,
-        if (isTablet() && !isDeviceFoldable()) R.drawable.full_tablet else R.drawable.full,
-        R.layout.fragment_album_cover,
-        supportsCoverLyrics = true,
-        supportsCustomCornerRadius = false
-    ),
-    Simple(
-        R.string.simple,
-        if (isTablet() && !isDeviceFoldable()) R.drawable.simple_tablet else R.drawable.simple,
-        R.layout.fragment_album_cover_default,
+    Dock(
+        titleRes = R.string.dock,
         supportsCoverLyrics = true,
         supportsCustomCornerRadius = true
     );
 
     val defaultColorScheme: PlayerColorSchemeMode
         get() = when (this) {
-            Card -> PlayerColorSchemeMode.VibrantColor
-            else -> PlayerColorSchemeMode.AppTheme
+            Card,
+            Fade -> PlayerColorSchemeMode.VibrantColor
+            Classic,
+            Bento,
+            Dock -> PlayerColorSchemeMode.AppTheme
         }
 
     val supportedColorSchemes: PlayerColorSchemeList
@@ -86,14 +74,10 @@ enum class NowPlayingScreen(
                 PlayerColorSchemeMode.VibrantColor
             )
 
-            Full -> listOf(
-                PlayerColorSchemeMode.AppTheme,
-                PlayerColorSchemeMode.VibrantColor
-            )
-
             Classic,
-            Compact,
-            Simple -> listOf(
+            Fade,
+            Bento,
+            Dock -> listOf(
                 PlayerColorSchemeMode.AppTheme,
                 PlayerColorSchemeMode.VibrantColor,
                 PlayerColorScheme.Mode.VibrantGradient
@@ -102,30 +86,10 @@ enum class NowPlayingScreen(
 
     val defaultTransition: PlayerTransition
         get() = when (this) {
-            Full -> PlayerTransition.Parallax
+            Fade -> PlayerTransition.Parallax
             else -> PlayerTransition.Simple
         }
 
     val supportedTransitions: List<PlayerTransition>
-        get() = when (this) {
-            Classic,
-            Full,
-            Card,
-            Compact,
-            Simple -> listOf(
-                PlayerTransition.Carousel,
-                PlayerTransition.Cascading,
-                PlayerTransition.CoverFlow,
-                PlayerTransition.Depth,
-                PlayerTransition.Gate,
-                PlayerTransition.Hinge,
-                PlayerTransition.HorizontalFlip,
-                PlayerTransition.Parallax,
-                PlayerTransition.Pop,
-                PlayerTransition.Simple,
-                PlayerTransition.Stack,
-                PlayerTransition.VerticalFlip,
-                PlayerTransition.ZoomOut,
-            )
-        }
+        get() = PlayerTransition.entries
 }

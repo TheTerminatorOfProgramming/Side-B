@@ -73,6 +73,8 @@ class DynamicsProcessingEngine(sessionId: Int, bandCount: Int) : EQEngine(sessio
 
     override fun setBandCount(bandCount: Int): Boolean {
         val oldIsEnabled = this.isEnabled
+        val previousCompressorState = this.compressorState
+        val previousLimiterState = this.limiterState
         val released = execOpCatching(dynamicsProcessing, false) { dp ->
             if (dp.getPreEqByChannelIndex(dp.channelCount - 1).bandCount == bandCount) {
                 return true
@@ -83,6 +85,10 @@ class DynamicsProcessingEngine(sessionId: Int, bandCount: Int) : EQEngine(sessio
         }
         if (released) {
             dynamicsProcessing = createDynamicsProcessing(bandCount)
+            this.compressorState = null
+            this.limiterState = null
+            previousCompressorState?.let { setCompressorState(it) }
+            previousLimiterState?.let { setLimiterState(it) }
             return execOpCatching(dynamicsProcessing, false) { newDp ->
                 newDp.setEnabled(oldIsEnabled)
                 newDp.getPreEqByChannelIndex(newDp.channelCount - 1).bandCount == bandCount
@@ -204,12 +210,12 @@ class DynamicsProcessingEngine(sessionId: Int, bandCount: Int) : EQEngine(sessio
                         }
                     }
                     preEq.isEnabled = true
-                    mbc.isEnabled = true
+                    mbc.isEnabled = false
                     dp.setPreEqByChannelIndex(channelIndex, preEq)
                     dp.setMbcByChannelIndex(channelIndex, mbc)
 
                     val limiter = dp.getLimiterByChannelIndex(channelIndex)
-                    limiter.isEnabled = true
+                    limiter.isEnabled = false
                     dp.setLimiterByChannelIndex(channelIndex, limiter)
                 }
             }

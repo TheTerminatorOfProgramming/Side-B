@@ -3,6 +3,7 @@ package com.ttop.audiodeck.coil.model
 import android.net.Uri
 
 class AudioCover(
+    val songId: Long,
     val albumId: Long,
     val uri: Uri,
     val path: String,
@@ -10,7 +11,6 @@ class AudioCover(
     val albumName: String,
     val title: String,
     val lastModified: Long,
-    val isIgnoreMediaStore: Boolean,
     val isUseFolderArt: Boolean,
     val isAlbum: Boolean
 ) {
@@ -18,14 +18,14 @@ class AudioCover(
     override fun toString(): String {
         return buildString {
             append("AudioCover{")
+            append("songId=$songId,")
             append("albumId=$albumId,")
             append("uri=$uri,")
             append("path='$path',")
             append("artistName='$artistName',")
-            append("albumName='$albumName'")
+            append("albumName='$albumName',")
             append("title='$title',")
             append("lastModified=$lastModified,")
-            append("isIgnoreMediaStore=$isIgnoreMediaStore,")
             append("isUseFolderArt=$isUseFolderArt,")
             append("isAlbum=$isAlbum")
             append("}")

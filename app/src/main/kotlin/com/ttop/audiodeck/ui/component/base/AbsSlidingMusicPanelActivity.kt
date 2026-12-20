@@ -17,95 +17,104 @@
 
 package com.ttop.audiodeck.ui.component.base
 
-import android.Manifest.permission.READ_MEDIA_IMAGES
-import android.annotation.SuppressLint
+import android.animation.ValueAnimator
 import android.content.Intent
 import android.content.SharedPreferences
 import android.content.pm.ActivityInfo
-import android.content.pm.PackageManager
 import android.os.Bundle
-import android.view.GestureDetector
-import android.view.GestureDetector.SimpleOnGestureListener
-import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
-import android.view.ViewTreeObserver
-import android.widget.FrameLayout
 import androidx.activity.OnBackPressedCallback
-import androidx.appcompat.widget.TooltipCompat
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.constraintlayout.widget.ConstraintLayout
+import androidx.constraintlayout.widget.ConstraintSet
 import androidx.core.animation.doOnEnd
+import androidx.core.graphics.ColorUtils
+import androidx.core.graphics.Insets
 import androidx.core.graphics.toColorInt
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.forEach
-import androidx.core.view.get
-import androidx.core.view.isGone
 import androidx.core.view.isVisible
-import androidx.core.view.size
 import androidx.core.view.updateLayoutParams
 import androidx.fragment.app.commit
+import androidx.interpolator.view.animation.FastOutSlowInInterpolator
 import androidx.media3.session.MediaController
-import androidx.navigation.findNavController
 import androidx.navigation.fragment.NavHostFragment
-import com.google.android.material.bottomnavigation.BottomNavigationView
-import com.google.android.material.bottomsheet.BottomSheetBehavior
-import com.google.android.material.bottomsheet.BottomSheetBehavior.BottomSheetCallback
 import com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_COLLAPSED
 import com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED
-import com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_HIDDEN
 import com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_SETTLING
-import com.google.android.material.bottomsheet.BottomSheetBehavior.from
-import com.google.android.material.navigation.NavigationBarView
-import com.google.android.material.navigationrail.NavigationRailView
+import com.ttop.audiodeck.App
 import com.ttop.audiodeck.BuildConfig
 import com.ttop.audiodeck.MediaControllerOwner
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.CategoryInfo
 import com.ttop.audiodeck.core.model.LibraryMargin
-import com.ttop.audiodeck.core.model.action.QueueClearingBehavior
+import com.ttop.audiodeck.core.model.PaletteColor
+import com.ttop.audiodeck.core.model.player.PlayerColorScheme
+import com.ttop.audiodeck.core.model.player.SideQueuePosition
+import com.ttop.audiodeck.core.model.theme.CustomThemeColorOverlay
 import com.ttop.audiodeck.core.model.theme.NowPlayingScreen
+import com.ttop.audiodeck.data.model.QueueSong
 import com.ttop.audiodeck.databinding.SlidingMusicPanelLayoutBinding
+import com.ttop.audiodeck.extensions.EXTRA_IS_ONBOARD_RERUN
 import com.ttop.audiodeck.extensions.EXTRA_IS_PERMISSION_REQUEST
-import com.ttop.audiodeck.extensions.applyWindowInsets
 import com.ttop.audiodeck.extensions.currentFragment
 import com.ttop.audiodeck.extensions.dip
 import com.ttop.audiodeck.extensions.getBottomInsets
 import com.ttop.audiodeck.extensions.hideSoftKeyboard
 import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
-import com.ttop.audiodeck.extensions.resources.hide
 import com.ttop.audiodeck.extensions.resources.isColorLight
-import com.ttop.audiodeck.extensions.resources.peekHeightAnimate
-import com.ttop.audiodeck.extensions.resources.show
 import com.ttop.audiodeck.extensions.resources.surfaceColor
-import com.ttop.audiodeck.extensions.resources.toColorStateList
 import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.extensions.whichFragment
+import com.ttop.audiodeck.extensions.getShareSongIntent
+import com.ttop.audiodeck.extensions.toChooser
 import com.ttop.audiodeck.ui.IBackConsumer
+import com.ttop.audiodeck.ui.component.compose.AudioDeckNavigationRail
+import com.ttop.audiodeck.ui.component.compose.FloatingBottomNavigationBar
+import com.ttop.audiodeck.ui.component.views.ExpandablePlayerLayout
+import com.ttop.audiodeck.ui.dialogs.playlists.AddToPlaylistDialog
+import com.ttop.audiodeck.ui.screen.info.SongDetailFragmentArgs
 import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
 import com.ttop.audiodeck.ui.screen.lyrics.LyricsViewModel
 import com.ttop.audiodeck.ui.screen.onboard.OnboardActivity
 import com.ttop.audiodeck.ui.screen.other.MiniPlayerFragment
-import com.ttop.audiodeck.ui.screen.other.RailSwipeListener
+import com.ttop.audiodeck.ui.screen.other.resolveMiniPlayerSurfaceColor
+import com.ttop.audiodeck.ui.screen.other.shouldHideMiniPlayerUntilColorReady
+import com.ttop.audiodeck.ui.screen.player.NowPlayingPlayerFragment
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
-import com.ttop.audiodeck.ui.screen.player.styles.classicstyle.ClassicPlayerFragment
-import com.ttop.audiodeck.ui.screen.player.styles.fullstyle.FullPlayerFragment
-import com.ttop.audiodeck.ui.screen.player.styles.compactstyle.CompactPlayerFragment
-import com.ttop.audiodeck.ui.screen.player.styles.cardstyle.CardPlayerFragment
-import com.ttop.audiodeck.ui.screen.player.styles.simplestyle.SimplePlayerFragment
+import com.ttop.audiodeck.ui.screen.player.styles.CARD_SIDE_QUEUE_TINT_ALPHA
+import com.ttop.audiodeck.ui.screen.queue.QueueScreen
+import com.ttop.audiodeck.ui.screen.whatsnew.WhatsNewActivity
+import com.ttop.audiodeck.ui.theme.AudioDeckTheme
+import com.ttop.audiodeck.util.ALWAYS_SHOW_QUEUE_LARGE_SCREEN
 import com.ttop.audiodeck.util.CUSTOM_HIGHLIGHT
 import com.ttop.audiodeck.util.CUSTOM_PRIMARY
 import com.ttop.audiodeck.util.CUSTOM_SURFACE
+import com.ttop.audiodeck.util.EXPERIENCE_MODE
+import com.ttop.audiodeck.util.GeneralTheme
+import com.ttop.audiodeck.util.HIDE_NAV_LABELS
 import com.ttop.audiodeck.util.LIBRARY_CATEGORIES
-import com.ttop.audiodeck.util.NAVIGATION_RAIL_GRAVITY
+import com.ttop.audiodeck.util.MINI_PLAYER_ALBUM_COLORS
+import com.ttop.audiodeck.util.NAV_RAIL_EXPANDED
 import com.ttop.audiodeck.util.NOW_PLAYING_SCREEN
 import com.ttop.audiodeck.util.NOW_PLAYING_SCREEN_FOLDABLE
 import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.util.ROTATION_LOCK
+import com.ttop.audiodeck.util.ROUND_ALBUM_COVER
+import com.ttop.audiodeck.util.SHOW_SIDE_QUEUE
+import com.ttop.audiodeck.util.SIDE_QUEUE_ON_LEFT
+import com.ttop.audiodeck.util.SIDE_QUEUE_POSITION
 import com.ttop.audiodeck.util.UNIFIED_NPS
-import com.ttop.audiodeck.util.USE_FOLDER_ART
+import kotlinx.coroutines.flow.combine
 import org.koin.androidx.viewmodel.ext.android.viewModel
-
 
 /**
  * @author Christians M. A. (mardous)
@@ -121,36 +130,58 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
     protected val playerViewModel: PlayerViewModel by viewModel()
     protected val lyricsViewModel: LyricsViewModel by viewModel()
 
-    private lateinit var bottomSheetBehavior: BottomSheetBehavior<FrameLayout>
     private lateinit var nowPlayingScreen: NowPlayingScreen
 
     private var miniPlayerFragment: MiniPlayerFragment? = null
     private var windowInsets: WindowInsetsCompat? = null
 
-    val navigationView: NavigationBarView
-        get() = binding.navigationView
-    val slidingPanel: FrameLayout
+    val slidingPanel: ExpandablePlayerLayout
         get() = binding.sheetView
 
-    private var playerFragment: AbsPlayerFragment? = null
+    private var playerFragment: NowPlayingPlayerFragment? = null
     private var paletteColor: Int = 0
-    private var isAppStopped = false
+    private var isRecreated = false
+    private var sideQueueAnimator: ValueAnimator? = null
+    private var sideQueueShown: Boolean? = null
+    private var sideQueuePositionApplied: SideQueuePosition? = null
+    private var sideQueueCardOverlayApplied: Boolean? = null
+    private var sideQueuePositionState by mutableStateOf(Preferences.sideQueuePosition)
+    private var sideQueueProgressState by mutableFloatStateOf(0f)
+    private var isCardSideQueueOverlayState by mutableStateOf(false)
+    private var sideQueueProgress: Float = 0f
+
+    val sideQueueOverlayProgress: Float
+        get() = if (isCardSideQueueOverlayState) sideQueueProgressState else 0f
+
+    val sideQueueOverlayPosition: SideQueuePosition
+        get() = sideQueuePositionState
+
+    // Compose navigation chrome state
+    protected var visibleNavTabsState by mutableStateOf<List<CategoryInfo.Category>>(emptyList())
+    protected var selectedNavDestinationIdState by mutableIntStateOf(CategoryInfo.Category.Home.id)
+    private var navChromeVisibleState by mutableStateOf(true)
+    private var navRailExpandedState by mutableStateOf(Preferences.navRailExpanded)
+    private var hideNavLabelsState by mutableStateOf(Preferences.hideNavLabels)
+    private var playerExpandProgressState by mutableFloatStateOf(0f)
+    private var floatingNavBarHeightPx: Int = 0
 
     var panelState: Int
-        get() = bottomSheetBehavior.state
-        set(value) { bottomSheetBehavior.state = value }
+        get() = binding.sheetView.state
+        set(value) {
+            binding.sheetView.state = value
+        }
     private var panelStateBefore: Int? = null
     private var panelStateCurrent: Int? = null
 
     val isBottomNavVisible: Boolean
-        get() = navigationView.isVisible
+        get() = navChromeVisibleState
 
     val isBottomSheetHidden: Boolean
-        get() = panelState == STATE_COLLAPSED && bottomSheetBehavior.peekHeight == 0
+        get() = binding.sheetView.isHidden
 
     /**
-     * Set while a destination is holding the sheet down.
-     * Queue changes must not slide the mini player back in until the next destination.
+     * Set while a destination is holding the floating mini player hidden.
+     * Queue changes must not reveal the mini player until the next destination.
      */
     private var isHiddenByDestination = false
 
@@ -170,11 +201,12 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
         }
     }
 
-    private var gestureDetector: GestureDetector? = null
+    protected open fun onNavigationTabSelected(category: CategoryInfo.Category) {}
+    protected open fun onNavigationTabReselected(category: CategoryInfo.Category) {}
 
-    @SuppressLint("ClickableViewAccessibility")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        isRecreated = savedInstanceState != null
 
         if (!Preferences.checkForKey(CUSTOM_PRIMARY)) {
             Preferences.customColorPrimary = "#DC143C".toColorInt()
@@ -194,16 +226,17 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
                     .putExtra(EXTRA_IS_PERMISSION_REQUEST, Preferences.onboardShown)
             )
             finish()
-        }else {
+        } else if (checkPostUpdateStatus()) {
             if (Preferences.rerunOnboard) {
-                if (checkPostUpdateStatus()) {
-                    Preferences.onboardShown = false
-                    startActivity(
-                        Intent(this, OnboardActivity::class.java)
-                            .putExtra(EXTRA_IS_PERMISSION_REQUEST, Preferences.onboardShown)
-                    )
-                    finish()
-                }
+                Preferences.onboardShown = false
+                startActivity(
+                    Intent(this, OnboardActivity::class.java)
+                        .putExtra(EXTRA_IS_PERMISSION_REQUEST, Preferences.onboardShown)
+                        .putExtra(EXTRA_IS_ONBOARD_RERUN, true)
+                )
+                finish()
+            } else {
+                startActivity(Intent(this, WhatsNewActivity::class.java))
             }
         }
 
@@ -211,31 +244,80 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
         setContentView(binding.root)
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.sheetView) { _, insets ->
-            insets.also { windowInsets = it }
+            windowInsets = insets
+            val sysAndCutout = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+            )
+            binding.sheetView.updateSystemInsets(sysAndCutout)
+            updateFloatingMiniPlayerOffset(animate = false)
+            insets
         }
 
         chooseFragmentForTheme()
-        setupNavigationView()
-        setupSlidingUpPanel()
-        setupBottomSheet(savedInstanceState)
+        setupExpandablePanel(savedInstanceState)
+        setupSideQueuePanel()
+        setupNavigationChrome()
 
         launchAndRepeatWithViewLifecycle {
             playerViewModel.colorSchemeFlow.collect { scheme ->
-                paletteColor = scheme.surfaceColor
+                val resolvedScheme = scheme.takeUnless { it == PlayerColorScheme.Unspecified }
+                    ?: PlayerColorScheme.themeColorScheme(
+                        this@AbsSlidingMusicPanelActivity,
+                        playerViewModel.miniPlayerPaletteFlow.value
+                    )
+                paletteColor = resolvedScheme.surfaceColor
                 onPaletteColorChanged()
-                binding.sheetView.backgroundTintList = surfaceColor().toColorStateList()
+                binding.playerAndQueueContainer?.setBackgroundColor(paletteColor)
+                binding.playerContainer.setBackgroundColor(paletteColor)
+                updateSideQueueContainerBackground(paletteColor)
             }
         }
 
         launchAndRepeatWithViewLifecycle {
-            playerViewModel.queueFlow.collect { queue ->
+            playerViewModel.miniPlayerPaletteFlow.collect { palette ->
+                if (Preferences.generalTheme == GeneralTheme.ALBUM_ART) {
+                    CustomThemeColorOverlay.applyTo(this@AbsSlidingMusicPanelActivity, palette)
+                    val activeSurface = resolveCurrentAppSurfaceColor(palette)
+                    binding.fragmentContainer.setBackgroundColor(activeSurface)
+                    (binding.fragmentContainer.parent as? View)
+                        ?.takeIf { it !== binding.mainContent }
+                        ?.setBackgroundColor(activeSurface)
+                    if (panelState == STATE_EXPANDED) {
+                        val currentScheme = playerViewModel.colorSchemeFlow.value
+                        if (currentScheme == PlayerColorScheme.Unspecified ||
+                            currentScheme.mode == PlayerColorScheme.Mode.AppTheme
+                        ) {
+                            paletteColor = activeSurface
+                            binding.playerAndQueueContainer?.setBackgroundColor(activeSurface)
+                            binding.playerContainer.setBackgroundColor(activeSurface)
+                            updateSideQueueContainerBackground(activeSurface)
+                        }
+                    } else {
+                        applyAppThemeSystemBars(activeSurface)
+                    }
+                }
+                if (panelState == STATE_EXPANDED) {
+                    onPaletteColorChanged()
+                }
+                updateSlidingPanelBackground(palette)
+            }
+        }
+
+        launchAndRepeatWithViewLifecycle {
+            combine(
+                playerViewModel.queueFlow,
+                playerViewModel.isMiniPlayerColorReadyFlow,
+            ) { queue, isColorReady ->
+                queue to isColorReady
+            }.collect { (queue, isColorReady) ->
                 if (!isHiddenByDestination) {
-                    hideBottomSheet(queue.isEmpty())
+                    hideBottomSheet(shouldHideBottomSheet(queue, isColorReady), animate = true)
                 }
 
                 if (queue.isEmpty()) {
                     collapsePanel()
                 }
+                updateSideQueueVisibility(queue.isNotEmpty())
             }
         }
 
@@ -251,22 +333,6 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
                 if (isConnected == true) {
                     mediaControllerOwner.get()?.let { onConnected(it) }
                 }
-            }
-        }
-
-        if (navigationView is NavigationRailView) {
-            val navigationRail = findViewById<NavigationRailView>(R.id.navigationView)
-
-            gestureDetector = GestureDetector(this, RailSwipeListener(navigationRail))
-
-            navigationRail.setOnTouchListener { _, event ->
-                gestureDetector!!.onTouchEvent(event)
-            }
-
-            if (Preferences.navRailExpanded) {
-                navigationRail.expand()
-            }else {
-                navigationRail.collapse()
             }
         }
 
@@ -286,30 +352,45 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
     override fun onRestoreInstanceState(savedInstanceState: Bundle) {
         super.onRestoreInstanceState(savedInstanceState)
         if (playerViewModel.queue.isEmpty() || savedInstanceState.getBoolean(BOTTOM_SHEET_HIDDEN)) {
-            hideBottomSheet(true)
+            hideBottomSheet(true, animate = false)
+        } else if (savedInstanceState.getBoolean(PANEL_EXPANDED)) {
+            binding.sheetView.expand(animate = false)
         }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putBoolean(BOTTOM_SHEET_HIDDEN, isBottomSheetHidden)
+        val isPanelExpanded = panelState == STATE_EXPANDED ||
+            (panelState == STATE_SETTLING && panelStateBefore != STATE_EXPANDED)
+        outState.putBoolean(PANEL_EXPANDED, isPanelExpanded)
     }
 
-    override fun onStop() {
-        super.onStop()
-        isAppStopped = true
-    }
+    protected open fun shouldOpenPlayerOnResume(): Boolean = true
 
-    @SuppressLint("ClickableViewAccessibility")
     override fun onResume() {
         super.onResume()
         Preferences.registerOnSharedPreferenceChangeListener(this)
-        if (bottomSheetBehavior.state == STATE_EXPANDED) {
-            setMiniPlayerAlphaProgress(1f)
-        } else if (Preferences.openPlayerOnLaunch && isAppStopped && playerViewModel.queue.isNotEmpty()) {
-            isAppStopped = false
-            expandPanel()
+        navRailExpandedState = Preferences.navRailExpanded
+        hideNavLabelsState = Preferences.hideNavLabels
+        val shouldOpenOnResume = App.consumeOpenPlayerOnResume()
+        if (binding.sheetView.state == STATE_EXPANDED) {
+            playerExpandProgressState = 1f
+            onPaletteColorChanged()
+        } else {
+            applyAppThemeSystemBars(resolveCurrentAppSurfaceColor())
+            if (
+                shouldOpenOnResume &&
+                !isRecreated &&
+                shouldOpenPlayerOnResume() &&
+                Preferences.openPlayerOnLaunch &&
+                !isHiddenByDestination &&
+                playerViewModel.queue.isNotEmpty()
+            ) {
+                expandPanel()
+            }
         }
+        isRecreated = false
     }
 
     override fun onPause() {
@@ -319,50 +400,417 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
 
     override fun onDestroy() {
         super.onDestroy()
-        clearNavigationViewGestures()
-        bottomSheetBehavior.removeBottomSheetCallback(bottomSheetCallback)
+        sideQueueAnimator?.cancel()
+        sideQueueAnimator = null
+        binding.sheetView.setPanelListener(null)
         miniPlayerFragment = null
         playerFragment = null
-        gestureDetector = null
     }
 
-    private fun setupNavigationView() {
-        if (navigationView is NavigationRailView) {
-            navigationView.applyWindowInsets(left = true, top = true)
-        }
-    }
-
-    private fun setupBottomSheet(savedInstanceState: Bundle?) {
-        bottomSheetBehavior = from(binding.sheetView)
-        bottomSheetBehavior.addBottomSheetCallback(bottomSheetCallback)
-        bottomSheetBehavior.significantVelocityThreshold = 300
-        setMiniPlayerAlphaProgress(0F)
-        if (savedInstanceState == null) {
-            bottomSheetBehavior.state = STATE_COLLAPSED
-            Preferences.panelState = STATE_COLLAPSED
-        }
-    }
-
-    private fun setupSlidingUpPanel() {
-        binding.sheetView.viewTreeObserver.addOnGlobalLayoutListener(object :
-            ViewTreeObserver.OnGlobalLayoutListener {
-            override fun onGlobalLayout() {
-                binding.sheetView.viewTreeObserver.removeOnGlobalLayoutListener(this)
-                if (nowPlayingScreen == NowPlayingScreen.Compact  ||  nowPlayingScreen == NowPlayingScreen.Simple) {
-                    slidingPanel.updateLayoutParams<ViewGroup.LayoutParams> {
-                        height = ViewGroup.LayoutParams.WRAP_CONTENT
-                    }
-                }
-                when (panelState) {
-                    STATE_EXPANDED -> onPanelExpanded()
-                    STATE_COLLAPSED -> onPanelCollapsed()
+    private fun setupNavigationChrome() {
+        updateTabs()
+        binding.navigationComposeView.setViewCompositionStrategy(
+            ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed
+        )
+        val isTabletLayout = resources.isTablet
+        binding.navigationComposeView.setContent {
+            AudioDeckTheme {
+                val surface = MaterialTheme.colorScheme.surface
+                val primary = MaterialTheme.colorScheme.primary
+                if (isTabletLayout) {
+                    AudioDeckNavigationRail(
+                        tabs = visibleNavTabsState,
+                        selectedDestinationId = selectedNavDestinationIdState,
+                        visible = navChromeVisibleState,
+                        expanded = navRailExpandedState,
+                        hideLabels = true,
+                        surfaceColor = surface,
+                        primaryColor = primary,
+                        onToggleExpanded = { expandRail ->
+                            navRailExpandedState = expandRail
+                            Preferences.navRailExpanded = expandRail
+                        },
+                        onSelectTab = { category -> onNavigationTabSelected(category) },
+                        onReselectTab = { category -> onNavigationTabReselected(category) },
+                        onWidthChangedPx = { railWidth ->
+                            binding.sheetView.setNavigationRailWidthPx(railWidth)
+                        }
+                    )
+                } else {
+                    FloatingBottomNavigationBar(
+                        tabs = visibleNavTabsState,
+                        selectedDestinationId = selectedNavDestinationIdState,
+                        visible = navChromeVisibleState,
+                        expandProgress = playerExpandProgressState,
+                        hideLabels = hideNavLabelsState,
+                        surfaceColor = surface,
+                        primaryColor = primary,
+                        onSelectTab = { category -> onNavigationTabSelected(category) },
+                        onReselectTab = { category -> onNavigationTabReselected(category) },
+                        onBarHeightChangedPx = { barHeightPx ->
+                            if (floatingNavBarHeightPx != barHeightPx) {
+                                floatingNavBarHeightPx = barHeightPx
+                                updateFloatingMiniPlayerOffset(animate = false)
+                            }
+                        }
+                    )
                 }
             }
-        })
+        }
+    }
+
+    private fun setupExpandablePanel(savedInstanceState: Bundle?) {
+        binding.sheetView.setPanelListener(panelListener)
+        updateFloatingMiniPlayerOffset(animate = false)
+        if (savedInstanceState == null) {
+            binding.sheetView.collapse(animate = false)
+            Preferences.panelState = STATE_COLLAPSED
+        } else if (
+            savedInstanceState.getBoolean(PANEL_EXPANDED) &&
+            !savedInstanceState.getBoolean(BOTTOM_SHEET_HIDDEN) &&
+            playerViewModel.queue.isNotEmpty()
+        ) {
+            binding.sheetView.expand(animate = false)
+        }
+    }
+
+    fun hasSideQueuePanel(): Boolean = binding.sideQueueContainer != null
+
+    fun toggleSideQueuePanel() {
+        if (!hasSideQueuePanel()) return
+        Preferences.showSideQueue = !Preferences.showSideQueue
+        updateSideQueueVisibility(playerViewModel.queue.isNotEmpty())
+        updateSlidingPanelHeight()
+    }
+
+    private fun setupSideQueuePanel() {
+        val sideQueue = binding.sideQueueContainer ?: return
+        sideQueue.setViewCompositionStrategy(
+            ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed
+        )
+        sideQueue.setContent {
+            AudioDeckTheme {
+                QueueScreen(
+                    onAddToPlaylistClick = { songs ->
+                        AddToPlaylistDialog.create(songs)
+                            .show(supportFragmentManager, "ADD_TO_PLAYLIST")
+                    },
+                    onShareClick = { song ->
+                        startActivity(
+                            getShareSongIntent(song)
+                                .toChooser(getString(R.string.action_share))
+                        )
+                    },
+                    isFromPlayer = true,
+                    isSidePanel = true,
+                    sidePanelPosition = sideQueuePositionState,
+                    useTransparentBackdrop = isCardSideQueueOverlayState,
+                    onDetailsClick = { song ->
+                        goToDestination(
+                            activity = this@AbsSlidingMusicPanelActivity,
+                            destinationId = R.id.nav_song_details,
+                            args = SongDetailFragmentArgs.Builder(song)
+                                .setFromPlayer(true)
+                                .build()
+                                .toBundle(),
+                            hidePlayer = false
+                        )
+                    }
+                )
+            }
+        }
+        installPlayerContainerInsetsListener()
+        updateSideQueueVisibility(playerViewModel.queue.isNotEmpty())
+    }
+
+    private fun installPlayerContainerInsetsListener() {
+        val playerContainer = binding.playerContainer
+        ViewCompat.setOnApplyWindowInsetsListener(playerContainer) { _, insets ->
+            val shown = sideQueueShown == true
+            val pos = sideQueuePositionApplied ?: Preferences.sideQueuePosition
+            if (!shown || pos.isHorizontalSplit) {
+                insets
+            } else {
+                val sysBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+                val statusBars = insets.getInsets(WindowInsetsCompat.Type.statusBars())
+                val navBars = insets.getInsets(WindowInsetsCompat.Type.navigationBars())
+                val cutout = insets.getInsets(WindowInsetsCompat.Type.displayCutout())
+                val builder = WindowInsetsCompat.Builder(insets)
+                when (pos) {
+                    SideQueuePosition.Top -> {
+                        builder.setInsets(
+                            WindowInsetsCompat.Type.statusBars(),
+                            Insets.of(statusBars.left, 0, statusBars.right, statusBars.bottom)
+                        )
+                        builder.setInsets(
+                            WindowInsetsCompat.Type.systemBars(),
+                            Insets.of(sysBars.left, 0, sysBars.right, sysBars.bottom)
+                        )
+                        builder.setInsets(
+                            WindowInsetsCompat.Type.displayCutout(),
+                            Insets.of(cutout.left, 0, cutout.right, cutout.bottom)
+                        )
+                    }
+                    SideQueuePosition.Bottom -> {
+                        builder.setInsets(
+                            WindowInsetsCompat.Type.navigationBars(),
+                            Insets.of(navBars.left, navBars.top, navBars.right, 0)
+                        )
+                        builder.setInsets(
+                            WindowInsetsCompat.Type.systemBars(),
+                            Insets.of(sysBars.left, sysBars.top, sysBars.right, 0)
+                        )
+                        builder.setInsets(
+                            WindowInsetsCompat.Type.displayCutout(),
+                            Insets.of(cutout.left, cutout.top, cutout.right, 0)
+                        )
+                    }
+                    else -> Unit
+                }
+                builder.build()
+            }
+        }
+    }
+
+    private fun updateSideQueueContainerBackground(color: Int = paletteColor) {
+        binding.sideQueueContainer?.setBackgroundColor(
+            if (isCardSideQueueOverlayState) android.graphics.Color.TRANSPARENT else color
+        )
+    }
+
+    fun updateSideQueueVisibility(hasQueue: Boolean = playerViewModel.queue.isNotEmpty()) {
+        val container = binding.playerAndQueueContainer ?: return
+        val sideQueue = binding.sideQueueContainer ?: return
+
+        val show = Preferences.alwaysShowQueueLargeScreen || (Preferences.showSideQueue && hasQueue)
+        val position = Preferences.sideQueuePosition
+        val isCardOverlay = ::nowPlayingScreen.isInitialized &&
+            shouldUseCardFullBleedSideQueueOverlay(nowPlayingScreen, hasSideQueue = true)
+        sideQueuePositionState = position
+        isCardSideQueueOverlayState = isCardOverlay
+        updateSideQueueContainerBackground()
+
+        if (sideQueueShown == show &&
+            sideQueuePositionApplied == position &&
+            sideQueueCardOverlayApplied == isCardOverlay
+        ) {
+            return
+        }
+
+        val isFirstApply = sideQueueShown == null
+        val positionChanged = sideQueuePositionApplied != position
+        val cardOverlayChanged = sideQueueCardOverlayApplied != isCardOverlay
+        val targetProgress = if (show) 1f else 0f
+
+        sideQueueShown = show
+        sideQueuePositionApplied = position
+        sideQueueCardOverlayApplied = isCardOverlay
+        ViewCompat.requestApplyInsets(binding.playerContainer)
+        onPaletteColorChanged()
+
+        sideQueueAnimator?.cancel()
+        sideQueueAnimator = null
+
+        if (isFirstApply || positionChanged || cardOverlayChanged) {
+            applySideQueueConstraints(container, position, isCardOverlay)
+        }
+
+        if (isFirstApply || !container.isLaidOut || positionChanged || cardOverlayChanged) {
+            sideQueue.isVisible = show
+            applySideQueueProgress(targetProgress, position, isCardOverlay)
+            return
+        }
+
+        sideQueue.isVisible = true
+
+        val animator = ValueAnimator.ofFloat(sideQueueProgress, targetProgress).apply {
+            duration = 280L
+            interpolator = FastOutSlowInInterpolator()
+            addUpdateListener { anim ->
+                applySideQueueProgress(anim.animatedValue as Float, position, isCardOverlay)
+            }
+            doOnEnd {
+                if (sideQueueShown == false) {
+                    sideQueue.isVisible = false
+                }
+                if (sideQueueAnimator === this) {
+                    sideQueueAnimator = null
+                }
+            }
+        }
+        sideQueueAnimator = animator
+        animator.start()
+    }
+
+    private fun applySideQueueConstraints(
+        container: ConstraintLayout,
+        position: SideQueuePosition,
+        isCardOverlay: Boolean
+    ) {
+        val constraintSet = ConstraintSet()
+        constraintSet.clone(container)
+
+        for (viewId in intArrayOf(R.id.side_queue_container, R.id.player_container)) {
+            constraintSet.clear(viewId, ConstraintSet.START)
+            constraintSet.clear(viewId, ConstraintSet.END)
+            constraintSet.clear(viewId, ConstraintSet.TOP)
+            constraintSet.clear(viewId, ConstraintSet.BOTTOM)
+        }
+
+        constraintSet.connect(R.id.side_queue_container, ConstraintSet.START, ConstraintSet.PARENT_ID, ConstraintSet.START)
+        constraintSet.connect(R.id.side_queue_container, ConstraintSet.END, ConstraintSet.PARENT_ID, ConstraintSet.END)
+        constraintSet.connect(R.id.side_queue_container, ConstraintSet.TOP, ConstraintSet.PARENT_ID, ConstraintSet.TOP)
+        constraintSet.connect(R.id.side_queue_container, ConstraintSet.BOTTOM, ConstraintSet.PARENT_ID, ConstraintSet.BOTTOM)
+        constraintSet.constrainWidth(R.id.side_queue_container, ConstraintSet.MATCH_CONSTRAINT)
+        constraintSet.constrainHeight(R.id.side_queue_container, ConstraintSet.MATCH_CONSTRAINT)
+
+        constraintSet.constrainWidth(R.id.player_container, ConstraintSet.MATCH_CONSTRAINT)
+        constraintSet.constrainHeight(R.id.player_container, ConstraintSet.MATCH_CONSTRAINT)
+
+        when (position) {
+            SideQueuePosition.Left,
+            SideQueuePosition.Right -> {
+                val queueOnLeft = position == SideQueuePosition.Left
+
+                constraintSet.constrainDefaultWidth(R.id.side_queue_container, ConstraintSet.MATCH_CONSTRAINT_PERCENT)
+                constraintSet.constrainPercentWidth(R.id.side_queue_container, SIDE_QUEUE_WIDTH_FRACTION)
+                constraintSet.setHorizontalBias(R.id.side_queue_container, if (queueOnLeft) 0f else 1f)
+
+                constraintSet.constrainDefaultHeight(R.id.side_queue_container, ConstraintSet.MATCH_CONSTRAINT_SPREAD)
+                constraintSet.constrainPercentHeight(R.id.side_queue_container, 1f)
+                constraintSet.setVerticalBias(R.id.side_queue_container, 0.5f)
+
+                constraintSet.connect(R.id.player_container, ConstraintSet.TOP, ConstraintSet.PARENT_ID, ConstraintSet.TOP)
+                constraintSet.connect(R.id.player_container, ConstraintSet.BOTTOM, ConstraintSet.PARENT_ID, ConstraintSet.BOTTOM)
+
+                if (isCardOverlay) {
+                    constraintSet.connect(R.id.player_container, ConstraintSet.START, ConstraintSet.PARENT_ID, ConstraintSet.START)
+                    constraintSet.connect(R.id.player_container, ConstraintSet.END, ConstraintSet.PARENT_ID, ConstraintSet.END)
+                    constraintSet.setGuidelinePercent(R.id.side_queue_guideline, 1f)
+                    constraintSet.setGuidelinePercent(R.id.side_queue_horizontal_guideline, 1f)
+                } else {
+                    if (queueOnLeft) {
+                        constraintSet.connect(R.id.player_container, ConstraintSet.START, R.id.side_queue_guideline, ConstraintSet.END)
+                        constraintSet.connect(R.id.player_container, ConstraintSet.END, ConstraintSet.PARENT_ID, ConstraintSet.END)
+                    } else {
+                        constraintSet.connect(R.id.player_container, ConstraintSet.START, ConstraintSet.PARENT_ID, ConstraintSet.START)
+                        constraintSet.connect(R.id.player_container, ConstraintSet.END, R.id.side_queue_guideline, ConstraintSet.START)
+                    }
+
+                    val verticalPercent = if (queueOnLeft) {
+                        SIDE_QUEUE_WIDTH_FRACTION * sideQueueProgress
+                    } else {
+                        1f - (SIDE_QUEUE_WIDTH_FRACTION * sideQueueProgress)
+                    }
+                    constraintSet.setGuidelinePercent(R.id.side_queue_guideline, verticalPercent)
+                    constraintSet.setGuidelinePercent(R.id.side_queue_horizontal_guideline, 1f)
+                }
+            }
+
+            SideQueuePosition.Top,
+            SideQueuePosition.Bottom -> {
+                val queueOnTop = position == SideQueuePosition.Top
+
+                constraintSet.constrainDefaultWidth(R.id.side_queue_container, ConstraintSet.MATCH_CONSTRAINT_SPREAD)
+                constraintSet.constrainPercentWidth(R.id.side_queue_container, 1f)
+                constraintSet.setHorizontalBias(R.id.side_queue_container, 0.5f)
+
+                constraintSet.constrainDefaultHeight(R.id.side_queue_container, ConstraintSet.MATCH_CONSTRAINT_PERCENT)
+                constraintSet.constrainPercentHeight(R.id.side_queue_container, SIDE_QUEUE_HEIGHT_FRACTION)
+                constraintSet.setVerticalBias(R.id.side_queue_container, if (queueOnTop) 0f else 1f)
+
+                constraintSet.connect(R.id.player_container, ConstraintSet.START, ConstraintSet.PARENT_ID, ConstraintSet.START)
+                constraintSet.connect(R.id.player_container, ConstraintSet.END, ConstraintSet.PARENT_ID, ConstraintSet.END)
+
+                if (isCardOverlay) {
+                    constraintSet.connect(R.id.player_container, ConstraintSet.TOP, ConstraintSet.PARENT_ID, ConstraintSet.TOP)
+                    constraintSet.connect(R.id.player_container, ConstraintSet.BOTTOM, ConstraintSet.PARENT_ID, ConstraintSet.BOTTOM)
+                    constraintSet.setGuidelinePercent(R.id.side_queue_horizontal_guideline, 1f)
+                    constraintSet.setGuidelinePercent(R.id.side_queue_guideline, 1f)
+                } else {
+                    if (queueOnTop) {
+                        constraintSet.connect(R.id.player_container, ConstraintSet.TOP, R.id.side_queue_horizontal_guideline, ConstraintSet.BOTTOM)
+                        constraintSet.connect(R.id.player_container, ConstraintSet.BOTTOM, ConstraintSet.PARENT_ID, ConstraintSet.BOTTOM)
+                    } else {
+                        constraintSet.connect(R.id.player_container, ConstraintSet.TOP, ConstraintSet.PARENT_ID, ConstraintSet.TOP)
+                        constraintSet.connect(R.id.player_container, ConstraintSet.BOTTOM, R.id.side_queue_horizontal_guideline, ConstraintSet.TOP)
+                    }
+
+                    val horizontalPercent = if (queueOnTop) {
+                        SIDE_QUEUE_HEIGHT_FRACTION * sideQueueProgress
+                    } else {
+                        1f - (SIDE_QUEUE_HEIGHT_FRACTION * sideQueueProgress)
+                    }
+                    constraintSet.setGuidelinePercent(R.id.side_queue_horizontal_guideline, horizontalPercent)
+                    constraintSet.setGuidelinePercent(R.id.side_queue_guideline, 1f)
+                }
+            }
+        }
+
+        constraintSet.applyTo(container)
+    }
+
+    private fun applySideQueueProgress(
+        progress: Float,
+        position: SideQueuePosition,
+        isCardOverlay: Boolean
+    ) {
+        sideQueueProgress = progress
+        sideQueueProgressState = progress
+        if (isCardOverlay) {
+            binding.sideQueueGuideline?.setGuidelinePercent(1f)
+            binding.sideQueueHorizontalGuideline?.setGuidelinePercent(1f)
+        } else {
+            when (position) {
+                SideQueuePosition.Left -> {
+                    binding.sideQueueGuideline?.setGuidelinePercent(SIDE_QUEUE_WIDTH_FRACTION * progress)
+                }
+                SideQueuePosition.Right -> {
+                    binding.sideQueueGuideline?.setGuidelinePercent(1f - (SIDE_QUEUE_WIDTH_FRACTION * progress))
+                }
+                SideQueuePosition.Top -> {
+                    binding.sideQueueHorizontalGuideline?.setGuidelinePercent(SIDE_QUEUE_HEIGHT_FRACTION * progress)
+                }
+                SideQueuePosition.Bottom -> {
+                    binding.sideQueueHorizontalGuideline?.setGuidelinePercent(1f - (SIDE_QUEUE_HEIGHT_FRACTION * progress))
+                }
+            }
+        }
+        binding.sideQueueContainer?.alpha = progress
+    }
+
+    private fun updateSlidingPanelHeight() {
+        if (binding.playerAndQueueContainer != null) {
+            binding.playerAndQueueContainer?.updateLayoutParams<ViewGroup.LayoutParams> {
+                height = ViewGroup.LayoutParams.MATCH_PARENT
+            }
+            binding.playerContainer.updateLayoutParams<ViewGroup.LayoutParams> {
+                height = 0
+            }
+        }
+    }
+
+    private fun updateFloatingMiniPlayerOffset(
+        animate: Boolean,
+        isBottomNavVisibleOverride: Boolean = navChromeVisibleState
+    ) {
+        val bottomInsets = windowInsets.getBottomInsets(this).toFloat()
+        val chromeBottomMargin = resources.getDimension(R.dimen.floating_chrome_margin_bottom)
+        val offsetPx = if (resources.isTablet) {
+            bottomInsets + (12f * resources.displayMetrics.density)
+        } else if (isBottomNavVisibleOverride) {
+            val floatingNavHeight = floatingNavBarHeightPx.takeIf { it > 0 }?.toFloat()
+                ?: resources.getDimension(R.dimen.floating_nav_bar_height)
+            val gap = resources.getDimension(R.dimen.floating_chrome_gap)
+            bottomInsets + chromeBottomMargin + floatingNavHeight + gap
+        } else {
+            bottomInsets + chromeBottomMargin
+        }
+        binding.sheetView.setBottomOffsetPx(offsetPx, animate = animate)
     }
 
     /**
-     * @param hideBottomSheet `true` hides the sheet. `null` lets the queue decide
+     * @param hideBottomSheet `true` hides the floating mini player. `null` lets the queue decide.
      */
     fun setBottomNavVisibility(
         visible: Boolean,
@@ -370,126 +818,98 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
         hideBottomSheet: Boolean? = null,
     ) {
         isHiddenByDestination = (hideBottomSheet == true)
-        val hide = hideBottomSheet ?: playerViewModel.queue.isEmpty()
-        val isBottomNavView = (navigationView is BottomNavigationView)
-        if (visible xor navigationView.isVisible) {
-            val mAnimate = animate && isBottomNavView && panelState == STATE_COLLAPSED
-            if (mAnimate) {
-                if (visible) {
-                    navigationView.bringToFront()
-                    navigationView.show()
-                } else {
-                    navigationView.hide()
-                }
-            } else {
-                navigationView.isVisible = visible
-                if (visible && isBottomNavView && panelState != STATE_EXPANDED) {
-                    navigationView.bringToFront()
-                }
-            }
+        val hide = hideBottomSheet ?: shouldHideBottomSheet()
+        if (navChromeVisibleState != visible) {
+            navChromeVisibleState = visible
         }
+        updateFloatingMiniPlayerOffset(
+            animate = animate,
+            isBottomNavVisibleOverride = visible && !resources.isTablet
+        )
         hideBottomSheet(
             hide = hide,
             animate = animate,
-            isBottomNavVisible = visible && navigationView is BottomNavigationView
+            isBottomNavVisible = visible && !resources.isTablet
+        )
+    }
+
+    private fun shouldHideBottomSheet(
+        queue: List<QueueSong> = playerViewModel.queue,
+        isMiniPlayerColorReady: Boolean = playerViewModel.isMiniPlayerColorReady,
+    ): Boolean {
+        return queue.isEmpty() || shouldHideMiniPlayerUntilColorReady(
+            hasQueue = true,
+            useAlbumColors = Preferences.miniPlayerAlbumColors,
+            isColorReady = isMiniPlayerColorReady,
+            isPanelExpanded = panelState == STATE_EXPANDED,
         )
     }
 
     private fun hideBottomSheet(
         hide: Boolean,
         animate: Boolean = false,
-        isBottomNavVisible: Boolean = navigationView.isVisible && navigationView is BottomNavigationView
+        isBottomNavVisible: Boolean = navChromeVisibleState && !resources.isTablet
     ) {
         val miniPlayerHeight = dip(R.dimen.mini_player_height)
-        val bottomNavHeight = dip(R.dimen.bottom_nav_height)
-
         val bottomInsets = windowInsets.getBottomInsets(this)
-        val heightOfBar =  bottomInsets + miniPlayerHeight
-        val heightOfBarWithTabs = heightOfBar + bottomNavHeight
+
+        updateFloatingMiniPlayerOffset(
+            animate = animate,
+            isBottomNavVisibleOverride = isBottomNavVisible
+        )
 
         if (hide) {
-            bottomSheetBehavior.peekHeight = (-bottomInsets).coerceAtLeast(0)
-            panelState = STATE_COLLAPSED
-
-            libraryViewModel.setLibraryMargins(
-                fabBottomMargin = LibraryMargin(
-                    margin = miniPlayerHeight,
-                    additionalSpace = dip(R.dimen.fab_margin_top_left_right),
-                    bottomInsets = windowInsets.getBottomInsets(this)
-                ),
-                bottomSheetMargin = LibraryMargin(
-                    margin = miniPlayerHeight,
-                    bottomInsets = windowInsets.getBottomInsets(this)
-                )
-            )
-        } else {
-            if (playerViewModel.queue.isNotEmpty()) {
-                slidingPanel.elevation = 0f
-                navigationView.elevation = 5f
-                if (isBottomNavVisible) {
-                    if (animate) {
-                        bottomSheetBehavior.peekHeightAnimate(heightOfBarWithTabs)
-                    } else {
-                        bottomSheetBehavior.peekHeight = heightOfBarWithTabs
-                    }
-                    libraryViewModel.setLibraryMargins(
-                        fabBottomMargin = LibraryMargin(
-                            margin = miniPlayerHeight,
-                            additionalSpace = dip(R.dimen.fab_margin_top_left_right),
-                            bottomInsets = windowInsets.getBottomInsets(this)
-                        ),
-                        bottomSheetMargin = LibraryMargin(
-                            margin = miniPlayerHeight,
-                            bottomInsets = windowInsets.getBottomInsets(this)
-                        )
-                    )
-                } else {
-                    if (animate) {
-                        bottomSheetBehavior.peekHeightAnimate(heightOfBar).doOnEnd {
-                            slidingPanel.bringToFront()
-                        }
-                    } else {
-                        bottomSheetBehavior.peekHeight = heightOfBar
-                        slidingPanel.bringToFront()
-                    }
-                    libraryViewModel.setLibraryMargins(
-                        fabBottomMargin = LibraryMargin(
-                            margin = miniPlayerHeight,
-                            additionalSpace = dip(R.dimen.fab_margin_top_left_right),
-                            bottomInsets = windowInsets.getBottomInsets(this)
-                        ),
-                        bottomSheetMargin = LibraryMargin(
-                            margin = miniPlayerHeight,
-                            bottomInsets = windowInsets.getBottomInsets(this)
-                        )
-                    )
-                }
+            binding.sheetView.setMiniPlayerVisible(visible = false, animate = animate)
+            if (panelState == STATE_EXPANDED) {
+                binding.sheetView.collapse(animate = animate)
             }
+        } else if (playerViewModel.queue.isNotEmpty()) {
+            binding.sheetView.setMiniPlayerVisible(visible = true, animate = animate)
         }
+
+        libraryViewModel.setLibraryMargins(
+            fabBottomMargin = LibraryMargin(
+                margin = miniPlayerHeight,
+                additionalSpace = dip(R.dimen.fab_margin_top_left_right),
+                bottomInsets = bottomInsets
+            ),
+            bottomSheetMargin = LibraryMargin(
+                margin = miniPlayerHeight,
+                bottomInsets = bottomInsets
+            )
+        )
     }
 
     fun collapsePanel() {
-        panelState = STATE_COLLAPSED
+        binding.sheetView.collapse(animate = true)
     }
 
     fun expandPanel() {
-        panelState = STATE_EXPANDED
+        binding.sheetView.expand(animate = true)
     }
 
-    fun getBottomSheetBehavior() = bottomSheetBehavior
+    override fun shouldApplyAppThemeToSystemBars(): Boolean =
+        !::binding.isInitialized || panelState != STATE_EXPANDED
+
+    private fun resolveCurrentAppSurfaceColor(
+        palette: PaletteColor? = playerViewModel.miniPlayerPaletteFlow.value,
+    ): Int = when (Preferences.generalTheme) {
+        GeneralTheme.ALBUM_ART -> (palette ?: Preferences.lastCachedPalette)?.backgroundColor ?: surfaceColor()
+        GeneralTheme.CUSTOM -> CustomThemeColorOverlay.resolveStoredColor(this, Preferences.customColorSurface)
+        else -> surfaceColor()
+    }
 
     protected open fun onPanelCollapsed() {
         Preferences.isFromPlayer = false
-        setMiniPlayerAlphaProgress(0f)
-        setLightStatusBar()
-        setLightNavigationBar()
+        playerExpandProgressState = 0f
+        applyAppThemeSystemBars(resolveCurrentAppSurfaceColor())
         playerFragment?.onHide()
         releaseExpandedPanelFocus()
     }
 
     protected open fun onPanelExpanded() {
         Preferences.isFromPlayer = true
-        setMiniPlayerAlphaProgress(1f)
+        playerExpandProgressState = 1f
         onPaletteColorChanged()
         playerFragment?.onShow()
         hideSoftKeyboard()
@@ -513,70 +933,42 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
     }
 
     protected fun updateTabs() {
-        clearNavigationViewGestures()
-        navigationView.menu.clear()
-        val currentTabs: List<CategoryInfo> = Preferences.libraryCategories
-        for (tab in currentTabs) {
-            if (tab.visible) {
-                val menu = tab.category
-                navigationView.menu.add(0, menu.id, 0, menu.titleRes)
-                    .setIcon(menu.iconRes)
+        visibleNavTabsState = Preferences.libraryCategories
+            .filter { it.visible }
+            .map { it.category }
+    }
+
+    fun refreshExpandedPlayerSystemBars() {
+        onPaletteColorChanged()
+    }
+
+    private fun resolveExpandedStatusBarBackgroundColor(): Int {
+        val isSideQueueOnTop =
+            sideQueueShown == true &&
+                (sideQueuePositionApplied ?: Preferences.sideQueuePosition) == SideQueuePosition.Top
+        val isFullBleedArtwork =
+            (nowPlayingScreen == NowPlayingScreen.Card || nowPlayingScreen == NowPlayingScreen.Fade) &&
+                (playerFragment?.isFullBleedArtworkBehindStatusBar() ?: true)
+        if (isSideQueueOnTop && isCardSideQueueOverlayState && isFullBleedArtwork) {
+            val topEdge = playerViewModel.miniPlayerPaletteFlow.value?.topEdgeColor
+            return if (topEdge != null) {
+                ColorUtils.blendARGB(topEdge, paletteColor, CARD_SIDE_QUEUE_TINT_ALPHA)
+            } else {
+                paletteColor
             }
         }
-        setupNavigationViewGestures()
-        navigationView.selectedItemId = CategoryInfo.Category.Settings.id
-    }
-
-    @SuppressLint("ClickableViewAccessibility")
-    private fun setupNavigationViewGestures() {
-        val selectedCategories = Preferences.libraryCategories.filter { it.visible }
-        for (info in selectedCategories) {
-            val gestureDetector = GestureDetector(this, object : SimpleOnGestureListener() {
-                override fun onLongPress(e: MotionEvent) {
-                    navigationView.menu.forEach { menuItem ->
-                        val itemView = navigationView.findViewById<View>(menuItem.itemId)
-                        TooltipCompat.setTooltipText(itemView, null)
-                    }
-                }
-            })
-            navigationView.setItemOnTouchListener(info.category.id) { _: View, event: MotionEvent ->
-                gestureDetector.onTouchEvent(event)
-            }
+        val showFullBleedArtAtTop = !isSideQueueOnTop && isFullBleedArtwork
+        return if (showFullBleedArtAtTop) {
+            playerViewModel.miniPlayerPaletteFlow.value?.topEdgeColor ?: paletteColor
+        } else {
+            paletteColor
         }
-    }
-
-    private fun clearNavigationViewGestures() {
-        for (index in 0 until navigationView.menu.size) {
-            navigationView.setItemOnTouchListener(navigationView.menu[index].itemId, null)
-        }
-    }
-
-    private fun setMiniPlayerAlphaProgress(progress: Float) {
-        if (progress < 0) return
-        val alpha = 1 - progress
-        miniPlayerFragment?.view?.alpha = 1 - (progress / 0.2F)
-        miniPlayerFragment?.view?.isGone = alpha == 0f
-        binding.navigationView.translationY = progress * 500
-        binding.navigationView.alpha = alpha
-        binding.playerContainer.alpha = (progress - 0.2F) / 0.2F
     }
 
     private fun onPaletteColorChanged() {
-        if (panelState == STATE_EXPANDED) {
-            val isColorLight = paletteColor.isColorLight
-            when (nowPlayingScreen) {
-                NowPlayingScreen.Classic -> {
-                    setLightStatusBar(isColorLight)
-                    setLightNavigationBar(isColorLight)
-                }
-                NowPlayingScreen.Card,
-                NowPlayingScreen.Full -> {
-                    setLightNavigationBar(isColorLight)
-                    setLightStatusBar(false)
-                }
-                NowPlayingScreen.Compact,
-                NowPlayingScreen.Simple -> setLightNavigationBar(isColorLight)
-            }
+        if (::nowPlayingScreen.isInitialized && panelState == STATE_EXPANDED) {
+            setLightStatusBar(resolveExpandedStatusBarBackgroundColor().isColorLight)
+            setLightNavigationBar(paletteColor.isColorLight)
         }
     }
 
@@ -588,25 +980,27 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
         return false
     }
 
-    @SuppressLint("ClickableViewAccessibility")
     override fun onSharedPreferenceChanged(preferences: SharedPreferences, key: String?) {
         when (key) {
             LIBRARY_CATEGORIES -> updateTabs()
 
+            NAV_RAIL_EXPANDED -> navRailExpandedState = Preferences.navRailExpanded
+
+            HIDE_NAV_LABELS -> hideNavLabelsState = Preferences.hideNavLabels
+
             NOW_PLAYING_SCREEN,
             NOW_PLAYING_SCREEN_FOLDABLE,
-            UNIFIED_NPS -> {
+            UNIFIED_NPS,
+            SIDE_QUEUE_ON_LEFT,
+            SIDE_QUEUE_POSITION,
+            SHOW_SIDE_QUEUE,
+            ALWAYS_SHOW_QUEUE_LARGE_SCREEN,
+            ROUND_ALBUM_COVER -> {
                 binding.root.post {
                     if (!isFinishing && !isDestroyed) {
                         chooseFragmentForTheme()
-                        slidingPanel.updateLayoutParams<ViewGroup.LayoutParams> {
-                            height =
-                                if (nowPlayingScreen == NowPlayingScreen.Compact || nowPlayingScreen == NowPlayingScreen.Simple) {
-                                    ViewGroup.LayoutParams.WRAP_CONTENT
-                                } else {
-                                    ViewGroup.LayoutParams.MATCH_PARENT
-                                }
-                        }
+                        updateSlidingPanelHeight()
+                        updateSideQueueVisibility(playerViewModel.queue.isNotEmpty())
                     }
                 }
             }
@@ -633,19 +1027,11 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
                 }
             }
 
-            USE_FOLDER_ART -> {
-                if (preferences.getBoolean(key, false)) {
-                    if (checkSelfPermission(READ_MEDIA_IMAGES) != PackageManager.PERMISSION_GRANTED) {
-                        findNavController(R.id.fragment_container)
-                            .navigate(R.id.nav_read_images_permission)
-                    }
-                }
-            }
-
             "onboard_shown" -> {
                 startActivity(
                     Intent(this, OnboardActivity::class.java)
                         .putExtra(EXTRA_IS_PERMISSION_REQUEST, Preferences.onboardShown)
+                        .putExtra(EXTRA_IS_ONBOARD_RERUN, true)
                 )
 
                 finish()
@@ -653,35 +1039,63 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
 
             CUSTOM_PRIMARY,
             CUSTOM_SURFACE,
-            CUSTOM_HIGHLIGHT,
-            NAVIGATION_RAIL_GRAVITY -> recreate()
+            CUSTOM_HIGHLIGHT -> recreateWithFade()
+
+            MINI_PLAYER_ALBUM_COLORS -> {
+                updateSlidingPanelBackground()
+                if (!isHiddenByDestination) {
+                    hideBottomSheet(shouldHideBottomSheet(), animate = true)
+                }
+            }
+
+            EXPERIENCE_MODE -> {
+                binding.root.post {
+                    if (!isFinishing && !isDestroyed) {
+                        chooseFragmentForTheme()
+                        updateSlidingPanelHeight()
+                        updateSlidingPanelBackground()
+                        updateSideQueueVisibility(playerViewModel.queue.isNotEmpty())
+                        if (!isHiddenByDestination) {
+                            hideBottomSheet(shouldHideBottomSheet(), animate = true)
+                        }
+                    }
+                }
+            }
         }
+    }
+
+    private fun updateSlidingPanelBackground(
+        palette: PaletteColor? = playerViewModel.miniPlayerPaletteFlow.value,
+    ) {
+        val bg = resolveMiniPlayerSurfaceColor(
+            palette = palette,
+            useAlbumColors = Preferences.miniPlayerAlbumColors,
+            defaultSurfaceColor = resolveCurrentAppSurfaceColor(palette),
+        )
+        binding.sheetView.setPlayerSurfaceColor(bg)
     }
 
     private fun chooseFragmentForTheme() {
         nowPlayingScreen = Preferences.nowPlayingScreen
 
-        val fragment: AbsPlayerFragment = when (nowPlayingScreen) {
-            NowPlayingScreen.Compact -> CompactPlayerFragment()
-            NowPlayingScreen.Card -> CardPlayerFragment()
-            NowPlayingScreen.Full -> FullPlayerFragment()
-            NowPlayingScreen.Simple -> SimplePlayerFragment()
-            else -> ClassicPlayerFragment()
+        val existing = supportFragmentManager.findFragmentById(R.id.player_container) as? NowPlayingPlayerFragment
+        if (existing == null) {
+            supportFragmentManager.commit {
+                replace(R.id.player_container, NowPlayingPlayerFragment())
+            }
+            supportFragmentManager.executePendingTransactions()
         }
-
-        supportFragmentManager.commit {
-            replace(R.id.player_container, fragment)
-        }
-        supportFragmentManager.executePendingTransactions()
         playerFragment = whichFragment(R.id.player_container)
         miniPlayerFragment = whichFragment(R.id.mini_player_container)
+
+        updateSlidingPanelBackground()
+        onPaletteColorChanged()
     }
 
     fun checkPostUpdateStatus(): Boolean {
         val currentVersion =
             this.packageManager.getPackageInfo(this.packageName, 0).versionName?.filter { it == '.' || it.isDigit() }
 
-        // Split by the dot and convert each part to an Int
         val versionNumbers: List<Int>? = currentVersion?.split(".")?.map { it.toInt() }
         val major = versionNumbers?.get(0) ?: -1
         val minor = versionNumbers?.get(1) ?: -1
@@ -690,13 +1104,12 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
         val prefsMinor = Preferences.lastAppVersionMinor
         val prefsPatch = Preferences.lastAppVersionPatch
 
-
         if (BuildConfig.BUILD_TYPE.equals("alpha", ignoreCase = true)) {
             showToast("$major.$minor.$patch")
             showToast("$prefsMajor.$prefsMinor.$prefsPatch")
         }
 
-        if (prefsMajor == -1 && prefsMinor == -1 && prefsPatch == -1){
+        if (prefsMajor == -1 && prefsMinor == -1 && prefsPatch == -1) {
             Preferences.lastAppVersionMajor = major
             Preferences.lastAppVersionMinor = minor
             Preferences.lastAppVersionPatch = patch
@@ -720,9 +1133,8 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
         return false
     }
 
-    private val bottomSheetCallback = object : BottomSheetCallback() {
-        @SuppressLint("SwitchIntDef")
-        override fun onStateChanged(bottomSheet: View, newState: Int) {
+    private val panelListener = object : ExpandablePlayerLayout.PanelListener {
+        override fun onStateChanged(newState: Int) {
             if (panelStateCurrent != null) {
                 panelStateBefore = panelStateCurrent
             }
@@ -730,22 +1142,24 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
             when (newState) {
                 STATE_EXPANDED -> onPanelExpanded()
                 STATE_COLLAPSED -> onPanelCollapsed()
-                STATE_HIDDEN -> {
-                    Preferences.isFromPlayer = false
-                    releaseExpandedPanelFocus()
-                    playerViewModel.clearQueue(QueueClearingBehavior.RemoveAllSongs)
-                }
             }
-
             Preferences.panelState = newState
         }
 
-        override fun onSlide(bottomSheet: View, slideOffset: Float) {
-            setMiniPlayerAlphaProgress(slideOffset)
+        override fun onProgressChanged(progress: Float) {
+            playerExpandProgressState = progress
         }
     }
 
     companion object {
         private const val BOTTOM_SHEET_HIDDEN = "is_bottom_sheet_hidden"
+        private const val PANEL_EXPANDED = "is_panel_expanded"
+        internal const val SIDE_QUEUE_WIDTH_FRACTION = 0.42f
+        internal const val SIDE_QUEUE_HEIGHT_FRACTION = 0.44f
     }
 }
+
+internal fun shouldUseCardFullBleedSideQueueOverlay(
+    screen: NowPlayingScreen,
+    hasSideQueue: Boolean
+): Boolean = hasSideQueue && screen == NowPlayingScreen.Card

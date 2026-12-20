@@ -54,6 +54,15 @@ interface PlayCountDao {
     @Query("SELECT id FROM PlayCountEntity WHERE play_count > 0 ORDER BY play_count DESC LIMIT :limit")
     suspend fun playCountSongIds(limit: Int = PLAY_COUNT_LIMIT): List<Long>
 
+    @Query("SELECT id FROM PlayCountEntity WHERE play_count > 0")
+    suspend fun allPlayedSongIds(): List<Long>
+
+    @Query("SELECT * FROM PlayCountEntity WHERE skip_count > 0 ORDER BY skip_count DESC LIMIT :limit")
+    suspend fun mostSkippedSongs(limit: Int = PLAY_COUNT_LIMIT): List<PlayCountEntity>
+
+    @Query("SELECT * FROM PlayCountEntity WHERE play_count >= 3 AND time_played < :cutoff ORDER BY play_count DESC, time_played ASC LIMIT :limit")
+    suspend fun forgottenFavoriteSongs(cutoff: Long, limit: Int = PLAY_COUNT_LIMIT): List<PlayCountEntity>
+
     @Query("DELETE FROM PlayCountEntity")
     suspend fun clearPlayCount()
 }

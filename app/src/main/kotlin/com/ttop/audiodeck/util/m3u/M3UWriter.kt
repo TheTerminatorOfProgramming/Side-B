@@ -18,9 +18,11 @@
 package com.ttop.audiodeck.util.m3u
 
 import android.content.Context
-import android.provider.MediaStore
+import android.os.Environment
+import androidx.core.net.toUri
+import androidx.documentfile.provider.DocumentFile
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.data.local.MediaStoreWriter
+import com.ttop.audiodeck.data.local.library.CustomLibraryScanner
 import com.ttop.audiodeck.data.local.room.PlaylistWithSongs
 import com.ttop.audiodeck.data.local.room.SongEntity
 import com.ttop.audiodeck.data.mapper.toSongs
@@ -40,11 +42,11 @@ import java.io.IOException
 object M3UWriter : KoinComponent {
 
     suspend fun export(context: Context, playlist: PlaylistWithSongs) {
-        val success = withContext(Dispatchers.IO) {
-            runCatching { write(context, playlist) }
+        val destination = withContext(Dispatchers.IO) {
+            runCatching { writeWithLocation(context, playlist) }.getOrNull()
         }
-        val message = if (success.getOrDefault(false)) {
-            context.getString(R.string.saved_playlist_x, playlist.playlistEntity.playlistName)
+        val message = if (destination != null) {
+            context.getString(R.string.saved_playlist_to_x, playlist.playlistEntity.playlistName, destination)
         } else {
             context.getString(R.string.failed_to_save_playlist)
         }
@@ -54,44 +56,80 @@ object M3UWriter : KoinComponent {
     suspend fun export(context: Context, playlists: List<PlaylistWithSongs>) {
         var exported = 0
         var failed = 0
+        var lastDestination: String? = null
 
         withContext(Dispatchers.IO) {
             for (playlist in playlists) {
-                val saved = runCatching { write(context, playlist) }
-                if (saved.getOrDefault(false)) exported++ else failed++
+                val destination = runCatching { writeWithLocation(context, playlist) }.getOrNull()
+                if (destination != null) {
+                    exported++
+                    lastDestination = destination
+                } else {
+                    failed++
+                }
             }
         }
 
-        val message = if (failed == 0) {
-            context.getString(R.string.saved_x_playlists, exported)
-        } else {
-            context.getString(R.string.saved_x_playlists_failed_to_save_x, exported, failed)
+        val message = when {
+            failed == 0 && lastDestination != null ->
+                context.getString(R.string.saved_x_playlists_to_y, exported, lastDestination)
+            failed == 0 ->
+                context.getString(R.string.saved_x_playlists, exported)
+            else ->
+                context.getString(R.string.saved_x_playlists_failed_to_save_x, exported, failed)
         }
         context.showToast(message)
     }
 
-    @Suppress("DEPRECATION")
     @Throws(IOException::class)
-    fun write(context: Context?, playlist: PlaylistWithSongs): Boolean {
-        if (context != null) {
-            val exportedPlaylistName =
-                String.format("%s.%s", playlist.playlistEntity.playlistName, M3UConstants.EXTENSION)
-            val playlistsUri = MediaStore.Audio.Playlists.getContentUri(MediaStore.VOLUME_EXTERNAL)
-            val scopedStorageResult = get<MediaStoreWriter>().toMediaStore(
-                playlistsUri,
-                MediaStoreWriter.Request.forPlaylist(exportedPlaylistName)
-            ) { stream ->
-                stream.bufferedWriter().use {
-                    writeImpl(it, playlist.songs)
-                }
+    suspend fun write(context: Context?, playlist: PlaylistWithSongs): Boolean {
+        return writeWithLocation(context, playlist) != null
+    }
+
+    @Throws(IOException::class)
+    suspend fun writeWithLocation(context: Context?, playlist: PlaylistWithSongs): String? {
+        if (context == null) return null
+
+        val sanitizedName = playlist.playlistEntity.playlistName.sanitize()
+            .ifBlank { "playlist-${System.currentTimeMillis()}" }
+        val exportedFileName = "$sanitizedName.${M3UConstants.EXTENSION}"
+
+        // 1. Prefer writing into a "Playlists" subfolder inside the first writable SAF music folder
+        val scanner = runCatching { get<CustomLibraryScanner>() }.getOrNull()
+        val safFolders = scanner?.getFolders()
+            .orEmpty()
+            .filterNot { CustomLibraryScanner.isDirectFileFolderUri(it.treeUri) }
+        for (folder in safFolders) {
+            val wroteViaSaf = runCatching {
+                val rootDoc = DocumentFile.fromTreeUri(context, folder.treeUri.toUri()) ?: return@runCatching false
+                if (!rootDoc.canWrite()) return@runCatching false
+                val playlistsDir = rootDoc.findFile(FileUtil.PLAYLISTS_DIRECTORY_NAME)
+                    ?.takeIf { it.isDirectory }
+                    ?: rootDoc.createDirectory(FileUtil.PLAYLISTS_DIRECTORY_NAME)
+                    ?: return@runCatching false
+                playlistsDir.findFile(exportedFileName)?.delete()
+                val targetFile = playlistsDir.createFile("audio/x-mpegurl", exportedFileName)
+                    ?: return@runCatching false
+                context.contentResolver.openOutputStream(targetFile.uri, "wt")?.bufferedWriter()?.use { writer ->
+                    writeImpl(writer, playlist.songs)
+                } ?: false
+            }.getOrDefault(false)
+            if (wroteViaSaf) {
+                return "${folder.displayPath.trimEnd('/')}/${FileUtil.PLAYLISTS_DIRECTORY_NAME}"
             }
-            if (scopedStorageResult.resultCode == MediaStoreWriter.Result.Code.NO_SCOPED_STORAGE) {
-                val directory = FileUtil.playlistsDirectory()
-                return directory != null && writeToDirectory(directory, playlist).isFile
-            }
-            return scopedStorageResult.resultCode == MediaStoreWriter.Result.Code.SUCCESS
         }
-        return false
+
+        // 2. Fallback to app-scoped external Music/Playlists directory (no storage permission needed)
+        val fallbackDir = context.getExternalFilesDir(Environment.DIRECTORY_MUSIC)
+            ?.let { File(it, FileUtil.PLAYLISTS_DIRECTORY_NAME) }
+            ?.apply { if (!exists()) mkdirs() }
+        if (fallbackDir != null && fallbackDir.isDirectory) {
+            val written = writeToDirectory(fallbackDir, playlist)
+            if (written.isFile) {
+                return fallbackDir.absolutePath
+            }
+        }
+        return null
     }
 
     @Throws(IOException::class)
@@ -99,7 +137,7 @@ object M3UWriter : KoinComponent {
         val fileName = playlist.playlistEntity.playlistName.sanitize()
             .ifBlank { "playlist-${System.currentTimeMillis()}" }
         val exportFile = File(dir, "$fileName.${M3UConstants.EXTENSION}")
-        if (exportFile.belongsTo(dir) && exportFile.createNewFile()) {
+        if (exportFile.belongsTo(dir) && (exportFile.exists() || exportFile.createNewFile())) {
             exportFile.bufferedWriter().use {
                 if (!writeImpl(it, playlist.songs)) {
                     exportFile.delete()
@@ -111,12 +149,12 @@ object M3UWriter : KoinComponent {
 
     @Throws(IOException::class)
     private fun writeImpl(bw: BufferedWriter, songs: List<SongEntity>): Boolean {
-        val songs: List<Song> = songs.sortedBy {
+        val sortedSongs: List<Song> = songs.sortedBy {
             it.songPrimaryKey
         }.toSongs()
-        if (songs.isNotEmpty()) {
+        if (sortedSongs.isNotEmpty()) {
             bw.write(M3UConstants.HEADER)
-            for (song in songs) {
+            for (song in sortedSongs) {
                 bw.newLine()
                 bw.write("${M3UConstants.ENTRY}${song.duration}${M3UConstants.DURATION_SEPARATOR}${song.artistName} - ${song.title}")
                 bw.newLine()

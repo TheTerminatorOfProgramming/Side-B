@@ -1,35 +1,35 @@
 package com.ttop.audiodeck.data.local
 
 import android.content.ContentResolver
+import android.content.ContentUris
 import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
-import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.ParcelFileDescriptor
 import android.os.Parcelable
+import android.os.Process
+import android.provider.MediaStore
 import android.util.Log
 import com.kyant.taglib.Picture
 import com.kyant.taglib.TagLib
+import com.ttop.audiodeck.data.local.library.CustomLibraryScanner
 import com.ttop.audiodeck.data.model.Album
 import com.ttop.audiodeck.data.model.Artist
 import com.ttop.audiodeck.data.model.Song
-import com.ttop.audiodeck.extensions.media.createAlbumArtThumbFile
-import com.ttop.audiodeck.extensions.media.deleteAlbumArt
-import com.ttop.audiodeck.extensions.media.insertAlbumArt
+import com.ttop.audiodeck.extensions.media.splitGenreNames
 import kotlinx.coroutines.Dispatchers.IO
-import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
-import kotlinx.io.IOException
 import kotlinx.parcelize.Parcelize
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 import java.io.ByteArrayOutputStream
-import java.io.File
-import kotlin.coroutines.resume
 
 class MetadataWriter : KoinComponent {
 
     private val contentResolver: ContentResolver by inject()
+    private val customLibraryScanner: CustomLibraryScanner by inject()
     private val lock = Any()
 
     private var properties = mapOf<String, String?>()
@@ -53,10 +53,10 @@ class MetadataWriter : KoinComponent {
     suspend fun write(context: Context, target: EditTarget) = withContext(IO) {
         val results = mutableListOf<WriteResultInternal>()
         val picture = createPicture(target)
-        val pictureThumbFile = createPictureThumbFile(picture)
         for (content in target.contents) {
+            val writableUri = MediaStoreUriResolver.resolveWritableUri(context, content.uri, content.path)
             val result = runCatching {
-                contentResolver.openFileDescriptor(content.uri, "rw")?.use { fd ->
+                contentResolver.openFileDescriptor(writableUri, "rw")?.use { fd ->
                     WriteResultInternal(
                         content = content,
                         pictureResult = writePicture(picture, fd),
@@ -67,39 +67,16 @@ class MetadataWriter : KoinComponent {
             if (result.isSuccess) {
                 results.add(result.getOrThrow())
             } else {
-                Log.e("MetadataWriter", "Failed to write metadata for ${content.uri}", result.exceptionOrNull())
-            }
-        }
-        if (target.hasArtwork) {
-            val wrotePicture = results.any { it.pictureResult == Result.Wrote }
-            val deletedPicture = results.any { it.pictureResult == Result.Deleted }
-            if (wrotePicture) {
-                if (pictureThumbFile != null) {
-                    contentResolver.insertAlbumArt(target.artworkId, pictureThumbFile.path)
-                }
-            } else if (deletedPicture) {
-                contentResolver.deleteAlbumArt(target.artworkId)
+                Log.e("MetadataWriter", "Failed to write metadata for ${content.uri} (resolved: $writableUri)", result.exceptionOrNull())
             }
         }
         val successContents = results.filter { it.isSuccess }.map { it.content }
-        val paths = successContents.map { content -> content.path }.toTypedArray()
-        if (paths.isNotEmpty()) {
-            val total = paths.size
-            val successIds = suspendCancellableCoroutine { continuation ->
-                var progress = 0
-                val successIds = mutableListOf<Long>()
-                MediaScannerConnection.scanFile(context, paths, null) { _, insertedUri ->
-                    if (insertedUri != null) successIds.add(successContents[progress].id)
-
-                    progress++
-                    if (progress == total && continuation.isActive) {
-                        continuation.resume(successIds)
-                    }
-                }
-            }
+        if (successContents.isNotEmpty()) {
+            val reindexedIds = customLibraryScanner.reindexSongs(successContents.map { it.uri })
+            val finalSuccessIds = reindexedIds.ifEmpty { successContents.map { it.id } }
             WriteResult(
                 contents = successContents,
-                successIds = successIds
+                successIds = finalSuccessIds
             )
         } else {
             WriteResult(emptyList())
@@ -123,25 +100,6 @@ class MetadataWriter : KoinComponent {
         )
     }
 
-    private fun createPictureThumbFile(picture: Picture?): File? {
-        if (picture != null) {
-            val result = createAlbumArtThumbFile().canonicalFile
-            try {
-                return result.also { it.writeBytes(picture.data) }
-            } catch (e: IOException) {
-                Log.e("MetadataWriter", "Failed to create album thumb file", e)
-                try {
-                    if (result.delete()) {
-                        Log.v("MetadataWriter", "Deleted empty album thumb file")
-                    }
-                } catch (e: Exception) {
-                    Log.e("MetadataWriter", "Failed to delete empty album thumb file", e)
-                }
-            }
-        }
-        return null
-    }
-
     private fun writePicture(picture: Picture?, fd: ParcelFileDescriptor): Result {
         if (picture == null) {
             if (pictureDeleted) {
@@ -161,23 +119,35 @@ class MetadataWriter : KoinComponent {
 
     private fun writePropertyMap(fd: ParcelFileDescriptor): Result {
         val currentProperties = TagLib.getMetadata(fd.dup().detachFd(), false)
-                ?.propertyMap ?: hashMapOf()
+            ?.propertyMap ?: hashMapOf()
 
         for ((key, newValueRaw) in properties) {
             val newValue = if (newValueRaw.isNullOrBlank()) {
                 emptyArray()
+            } else if (key.equals(MetadataReader.GENRE, ignoreCase = true)) {
+                val genres = newValueRaw.splitGenreNames()
+                if (genres.isEmpty()) emptyArray() else genres.toTypedArray()
             } else {
                 arrayOf(newValueRaw.trim())
             }
             currentProperties[key] = newValue
         }
 
-        val newProperties = currentProperties
-            // Workaround for the bug that caused regeneration of REPLAYGAIN tags,
-            // resulting in duplicate entries in the audio file.
-            .filterKeys { !it.contains(Regex("(?i)REPLAYGAIN_(TRACK|ALBUM)_[A-Z0-7_]+")) }
-            .filterValues { it.isNotEmpty() }
-            .mapValuesTo(hashMapOf()) { it.value }
+        // Preserve existing REPLAYGAIN_* tags while deduplicating case-variant duplicates
+        // (e.g., replaygain_track_gain vs REPLAYGAIN_TRACK_GAIN) that TagLib can otherwise emit twice.
+        val seenReplayGainKeys = HashSet<String>()
+        val newProperties = hashMapOf<String, Array<String>>()
+        for ((key, value) in currentProperties) {
+            if (value.isEmpty()) continue
+            if (key.startsWith("REPLAYGAIN_", ignoreCase = true)) {
+                val canonicalKey = key.uppercase()
+                if (seenReplayGainKeys.add(canonicalKey)) {
+                    newProperties[canonicalKey] = value
+                }
+            } else {
+                newProperties[key] = value
+            }
+        }
 
         return if (TagLib.savePropertyMap(fd.dup().detachFd(), newProperties)) {
             Result.Wrote
@@ -256,5 +226,55 @@ data class EditTarget(
             artworkId = -1,
             contents = artist.songs.map { Content(it.id, it.uri, it.data) }
         )
+    }
+}
+
+object MediaStoreUriResolver {
+
+    fun resolveWritableUri(context: Context, uri: Uri, path: String? = null): Uri {
+        if (uri.scheme != ContentResolver.SCHEME_FILE) return uri
+        val filePath = path?.takeIf { it.isNotBlank() } ?: uri.path ?: return uri
+        return findMediaStoreAudioUri(context, filePath) ?: uri
+    }
+
+    fun collectUrisNeedingWritePermission(
+        context: Context,
+        contents: List<EditTarget.Content>
+    ): List<Uri> = contents.mapNotNull { content ->
+        val resolved = resolveWritableUri(context, content.uri, content.path)
+        if (resolved.authority == MediaStore.AUTHORITY &&
+            context.checkUriPermission(
+                resolved,
+                Process.myPid(),
+                Process.myUid(),
+                Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+            ) != PackageManager.PERMISSION_GRANTED
+        ) {
+            resolved
+        } else {
+            null
+        }
+    }.distinct()
+
+    @Suppress("DEPRECATION")
+    private fun findMediaStoreAudioUri(context: Context, filePath: String): Uri? {
+        return runCatching {
+            val projection = arrayOf(MediaStore.Audio.Media._ID)
+            val selection = "${MediaStore.Audio.Media.DATA} = ?"
+            context.contentResolver.query(
+                MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
+                projection,
+                selection,
+                arrayOf(filePath),
+                null
+            )?.use { cursor ->
+                if (cursor.moveToFirst()) {
+                    val id = cursor.getLong(0)
+                    ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, id)
+                } else {
+                    null
+                }
+            }
+        }.getOrNull()
     }
 }

@@ -17,13 +17,12 @@
 
 package com.ttop.audiodeck.data.model
 
-import android.content.ContentUris
 import android.net.Uri
 import android.os.Parcelable
-import android.provider.MediaStore
+import androidx.core.net.toUri
 import androidx.media3.common.MediaItem
 import com.ttop.audiodeck.core.model.filesystem.FileSystemItem
-import com.ttop.audiodeck.data.repository.RealSongRepository.Companion.getAudioContentUri
+import com.ttop.audiodeck.data.local.library.LibraryContentUriCache
 import com.ttop.audiodeck.playback.buildPlayableMediaItem
 import kotlinx.parcelize.IgnoredOnParcel
 import kotlinx.parcelize.Parcelize
@@ -48,17 +47,14 @@ open class Song(
     open val albumArtistName: String?,
     open val genreName: String?,
     open val volumeName: String? = null,
-    open val resolvedFromFile: Boolean = false
+    open val resolvedFromFile: Boolean = false,
+    open val contentUri: String? = null
 ) : Parcelable, FileSystemItem {
 
     open val uri: Uri
-        get() = volumeName.let { volume ->
-            if (volume != null && volume != MediaStore.VOLUME_EXTERNAL) {
-                ContentUris.withAppendedId(MediaStore.Audio.Media.getContentUri(volume), id)
-            } else {
-                ContentUris.withAppendedId(getAudioContentUri(), id)
-            }
-        }
+        get() = contentUri?.takeIf { it.isNotBlank() }?.toUri()
+            ?: LibraryContentUriCache.getUri(id)
+            ?: Uri.EMPTY
 
     @IgnoredOnParcel
     val dateModified by lazy { Date(rawDateModified * 1000) }
@@ -92,7 +88,8 @@ open class Song(
         song.albumArtistName,
         song.genreName,
         song.volumeName,
-        song.resolvedFromFile
+        song.resolvedFromFile,
+        song.contentUri
     )
 
     fun copy(resolvedFromFile: Boolean): Song {
@@ -113,7 +110,8 @@ open class Song(
             albumArtistName = albumArtistName,
             genreName = genreName,
             volumeName = volumeName,
-            resolvedFromFile = resolvedFromFile
+            resolvedFromFile = resolvedFromFile,
+            contentUri = contentUri
         )
     }
 
@@ -122,19 +120,8 @@ open class Song(
             MediaItem.EMPTY
         } else {
             if (resolvedFromFile) {
-                // resolvedFromFile=true means this song originated from
-                // a user request to play an audio file from an external app.
-                //
-                // In that scenario, we prefer to return a complete MediaItem so that
-                // LibraryProvider doesn't have to re-resolve the song by applying
-                // rules that are typically only applicable to the app's library,
-                // such as blacklist, minimum duration, etc.
                 buildPlayableMediaItem(song = this)
             } else {
-                // In this case, we return a minimal MediaItem because LibraryProvider
-                // will handle it after resolving the complete data. This has several
-                // implications, the most important being reducing the amount of data
-                // sent through the Binder, making the transaction much more efficient.
                 buildPlayableMediaItem(id = id.toString())
             }
         }
@@ -158,7 +145,8 @@ open class Song(
         if (title != song.title) return false
         if (albumArtistName != song.albumArtistName) return false
         if (genreName != song.genreName) return false
-        return volumeName == song.volumeName
+        if (volumeName != song.volumeName) return false
+        return contentUri == song.contentUri
     }
 
     override fun hashCode(): Int {
@@ -178,7 +166,8 @@ open class Song(
             artistName,
             albumArtistName,
             genreName,
-            volumeName
+            volumeName,
+            contentUri
         )
     }
 
@@ -199,7 +188,7 @@ open class Song(
                 ", artistName='" + artistName + '\'' +
                 ", albumArtistName='" + albumArtistName + '\'' +
                 ", genreName='" + genreName + '\'' +
-                ", volumeName='" + volumeName + '\'' +
+                ", contentUri='" + contentUri + '\'' +
                 '}'
     }
 

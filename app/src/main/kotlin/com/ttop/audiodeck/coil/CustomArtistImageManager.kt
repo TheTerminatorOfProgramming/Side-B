@@ -2,15 +2,16 @@ package com.ttop.audiodeck.coil
 
 import android.content.Context
 import android.net.Uri
-import android.provider.MediaStore.Audio.Artists
 import android.util.Log
 import androidx.core.content.edit
 import coil3.SingletonImageLoader
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
 import coil3.request.SuccessResult
+import coil3.request.allowHardware
 import coil3.toBitmap
 import com.ttop.audiodeck.coil.model.ArtistImage
+import com.ttop.audiodeck.data.local.library.CustomLibraryScanner
 import com.ttop.audiodeck.data.model.Artist
 import com.ttop.audiodeck.extensions.resources.toJPG
 import com.ttop.audiodeck.extensions.utilities.sanitize
@@ -20,9 +21,11 @@ import java.io.File
 import java.io.IOException
 import java.util.Locale
 
-class CustomArtistImageManager(private val context: Context) {
+class CustomArtistImageManager(
+    private val context: Context,
+    private val libraryScanner: CustomLibraryScanner
+) {
 
-    private val contentResolver get() = context.contentResolver
     private val imagesPreferences by lazy {
         context.getSharedPreferences("custom_artist_images", Context.MODE_PRIVATE)
     }
@@ -55,6 +58,7 @@ class CustomArtistImageManager(private val context: Context) {
             val result = SingletonImageLoader.get(context).execute(
                 ImageRequest.Builder(context)
                     .data(uri)
+                    .allowHardware(false)
                     .memoryCachePolicy(CachePolicy.DISABLED)
                     .size(MAX_BITMAP_SIZE)
                     .build()
@@ -77,7 +81,7 @@ class CustomArtistImageManager(private val context: Context) {
                 .use { stream -> bitmap.toJPG(100, stream) }
                 .also { imageCreated ->
                     artist.updateHasImage(imageCreated)
-                    contentResolver.notifyChange(Artists.EXTERNAL_CONTENT_URI, null)
+                    libraryScanner.notifyLibraryChanged()
                     if (!imageCreated) {
                         imageFile.deleteQuietly()
                     }
@@ -92,8 +96,8 @@ class CustomArtistImageManager(private val context: Context) {
     suspend fun removeCustomImage(artist: Artist): Boolean = withContext(Dispatchers.IO) {
         artist.updateHasImage(false)
 
-        // trigger media store changed to force artist image reload
-        contentResolver.notifyChange(Artists.EXTERNAL_CONTENT_URI, null)
+        // trigger library change to force artist image reload
+        libraryScanner.notifyLibraryChanged()
 
         getCustomImageFile(artist)?.let { file ->
             file.exists() && file.deleteQuietly()

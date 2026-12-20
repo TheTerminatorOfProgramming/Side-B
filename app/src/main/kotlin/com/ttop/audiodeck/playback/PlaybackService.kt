@@ -6,35 +6,41 @@ import android.animation.ValueAnimator
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.content.ComponentName
 import android.content.Intent
 import android.content.SharedPreferences
 import android.os.Bundle
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.Looper
+import android.os.PowerManager
 import android.os.Process
+import android.service.quicksettings.TileService
+import android.util.Log
 import android.view.KeyEvent
 import androidx.annotation.OptIn
 import androidx.core.content.ContextCompat
 import androidx.core.content.IntentCompat
 import androidx.core.content.getSystemService
 import androidx.core.os.postDelayed
+import androidx.media3.cast.CastPlayer
+import androidx.media3.cast.RemoteCastPlayer
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
+import androidx.media3.common.DeviceInfo
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
+import androidx.media3.common.Tracks
 import androidx.media3.common.TrackSelectionParameters.AudioOffloadPreferences
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.ShuffleOrder.UnshuffledShuffleOrder
-import androidx.media3.extractor.DefaultExtractorsFactory
-import androidx.media3.extractor.mp3.Mp3Extractor
 import androidx.media3.session.CacheBitmapLoader
 import androidx.media3.session.CommandButton
 import androidx.media3.session.DefaultMediaNotificationProvider
@@ -59,7 +65,7 @@ import com.ttop.audiodeck.core.appwidgets.state.PlaybackState
 import com.ttop.audiodeck.core.audio.AudioOutputObserver
 import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.core.model.queue.QueuePosition
-import com.ttop.audiodeck.data.local.MediaStoreObserver
+import com.ttop.audiodeck.data.local.library.CustomLibraryScanner
 import com.ttop.audiodeck.data.local.ReplayGainTagExtractor
 import com.ttop.audiodeck.data.repository.Repository
 import com.ttop.audiodeck.data.repository.LyricsRepository
@@ -69,24 +75,32 @@ import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.data.model.network.NetworkFeature
 import com.ttop.audiodeck.data.model.network.ScrobblingService
 import com.ttop.audiodeck.extensions.showToast
+import com.ttop.audiodeck.playback.cast.LocalCastMediaItemConverter
+import com.ttop.audiodeck.playback.cast.LocalCastMediaServer
 import com.ttop.audiodeck.playback.equalizer.EqualizerManager
+import com.ttop.audiodeck.playback.extractor.AudioDeckExtractorsFactory
 import com.ttop.audiodeck.playback.library.LibraryProvider
 import com.ttop.audiodeck.playback.library.MediaIDs
 import com.ttop.audiodeck.playback.processor.BalanceAudioProcessor
 import com.ttop.audiodeck.playback.processor.ReplayGainAudioProcessor
 import com.ttop.audiodeck.playback.renderer.AlacWorkaroundCodecSelector
 import com.ttop.audiodeck.playback.renderer.AudioDeckRenderersFactory
+import com.ttop.audiodeck.service.PlaybackQuickSettingsTileService
 import com.ttop.audiodeck.ui.screen.MainActivity
+import com.ttop.audiodeck.ui.screen.dashboard.DashboardMode
 import com.ttop.audiodeck.util.CLEAR_QUEUE_ON_COMPLETION
 import com.ttop.audiodeck.util.MP3_INDEX_SEEKING
 import com.ttop.audiodeck.util.QUEUE_NEXT_MODE
 import com.ttop.audiodeck.util.SongPlayCountHelper
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers.IO
 import kotlinx.coroutines.Dispatchers.Main
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -109,7 +123,11 @@ class PlaybackService :
     Player.Listener,
     SharedPreferences.OnSharedPreferenceChangeListener {
 
-    private val serviceScope = CoroutineScope(Job() + Main)
+    private val serviceScope = CoroutineScope(
+        SupervisorJob() + Main + CoroutineExceptionHandler { _, throwable ->
+            Log.e("PlaybackService", "Uncaught exception in PlaybackService coroutine", throwable)
+        }
+    )
     private val uiHandler = Handler(Looper.getMainLooper())
 
     private val preferences: SharedPreferences by inject()
@@ -118,6 +136,7 @@ class PlaybackService :
     private val audioOutputObserver: AudioOutputObserver by inject()
     private val repository: Repository by inject()
     private val lyricsRepository: LyricsRepository by inject()
+    private val customLibraryScanner: CustomLibraryScanner by inject()
 
     private val queueStateHolder: QueueStateHolder by inject()
     private val isInTimelineUpdate = AtomicBoolean(false)
@@ -125,21 +144,23 @@ class PlaybackService :
 
     private val libraryProvider = LibraryProvider(repository)
     private val songPlayCountHelper = SongPlayCountHelper()
-    private val mediaStoreObserver = MediaStoreObserver(uiHandler) {
-        WidgetDataSource.invalidate()
-        dispatchPlayQueue(player)
-        mediaSession?.broadcastCustomCommand(
-            SessionCommand(Playback.EVENT_MEDIA_CONTENT_CHANGED, Bundle.EMPTY),
-            Bundle.EMPTY
-        )
-    }
+    private val playCountDispatcher = IO.limitedParallelism(1)
 
     /** Ignore the transient unset duration a resumed player reports. */
-    private val currentDurationMs get() = player.duration.let { if (it == C.TIME_UNSET) 0L else it }
-    private val currentPositionMs get() = player.currentPosition.coerceAtLeast(0L)
+    private val activePlayer: Player
+        get() = when {
+            ::sessionPlayer.isInitialized -> sessionPlayer
+            ::castPlayer.isInitialized -> castPlayer
+            else -> player
+        }
+    private val isCasting: Boolean
+        get() = ::castPlayer.isInitialized && castPlayer.deviceInfo.playbackType == DeviceInfo.PLAYBACK_TYPE_REMOTE
+
+    private val currentDurationMs get() = activePlayer.duration.let { if (it == C.TIME_UNSET) 0L else it }
+    private val currentPositionMs get() = activePlayer.currentPosition.coerceAtLeast(0L)
 
     private val widgets = WidgetPresenter(this, serviceScope, object : WidgetPresenter.Playback {
-        override val isPlaying get() = player.isPlaying
+        override val isPlaying get() = activePlayer.isPlaying
         override val positionMs get() = currentPositionMs
         override val durationMs get() = currentDurationMs
         override suspend fun snapshot(needs: Set<WidgetData>) = buildPlaybackState(needs)
@@ -153,6 +174,11 @@ class PlaybackService :
     private lateinit var persistentStorage: PersistentStorage
     private lateinit var customCommands: List<CommandButton>
     private lateinit var player: AdvancedForwardingPlayer
+    private lateinit var localCastMediaServer: LocalCastMediaServer
+    private lateinit var castMediaItemConverter: LocalCastMediaItemConverter
+    private lateinit var castPlayer: CastPlayer
+    private lateinit var sessionPlayer: MusicVideoSessionPlayer
+    private var sleepTimerShakeDetector: SleepTimerShakeDetector? = null
     private var mediaSession: MediaLibrarySession? = null
 
     private var eqStateHandler: Handler = Handler(Looper.getMainLooper())
@@ -162,14 +188,25 @@ class PlaybackService :
     private var hasSetUnshuffledOrder = false
     private var stopIndex = -1
     private var prefetchGainJob: Job? = null
+    private var skipToFirstVocalJob: Job? = null
     private var crossfadeManager: CrossfadeManager? = null
     private var fadeManager: FadeManager? = null
+    private var musicVideoWakeLock: PowerManager.WakeLock? = null
+    private var lastMusicVideoState: MusicVideoPlaybackState = MusicVideoPlaybackState()
 
     private var headsetClickCount = 0
     private val headsetClickRunnable = Runnable {
         if (!::player.isInitialized) return@Runnable
         val count = headsetClickCount
         headsetClickCount = 0
+        if (MusicVideoPlaybackBridge.isActive) {
+            when (count) {
+                1 -> MusicVideoPlaybackBridge.dispatchCommand(MusicVideoPlaybackBridge.Command.TogglePlayPause)
+                2 -> player.seekToNext()
+                3 -> player.seekToPrevious()
+            }
+            return@Runnable
+        }
         when (count) {
             1 -> if (player.isPlaying) player.pause() else resumePlayback()
             2 -> player.seekToNext()
@@ -178,23 +215,11 @@ class PlaybackService :
     }
 
     // ---- Playback ownership arbitration (Bluetooth vs Android Auto) -------------------------------
-    private enum class PlaybackSource { BLUETOOTH, ANDROID_AUTO, LOCAL }
+    private val sourceArbiter = PlaybackSourceArbiter(Process.myUid())
+    private val dashboardAutoLauncher by lazy { DashboardAutoLauncher(this) }
 
-    @Volatile
-    private var playbackOwner: PlaybackSource? = null
-
-    @Volatile
-    private var aaAutoResumeArmed = true
-
-    private fun sourceOf(controller: MediaSession.ControllerInfo): PlaybackSource = when {
-        controller.uid == Process.myUid() -> PlaybackSource.LOCAL
-        controller.packageName == "com.android.bluetooth" -> PlaybackSource.BLUETOOTH
-        else -> PlaybackSource.ANDROID_AUTO
-    }
-
-    private fun releaseOwnership() {
-        playbackOwner = null
-    }
+    private fun sourceOf(controller: MediaSession.ControllerInfo): PlaybackSourceArbiter.PlaybackSource =
+        sourceArbiter.sourceOf(controller.uid, controller.packageName)
 
     private fun notifyRejected(controller: MediaSession.ControllerInfo) {
         runCatching {
@@ -211,67 +236,59 @@ class PlaybackService :
         playerCommand: Int
     ): Int {
         val src = sourceOf(controller)
-        if (src != PlaybackSource.LOCAL &&
-            (playerCommand == Player.COMMAND_PLAY_PAUSE ||
-                playerCommand == Player.COMMAND_SET_MEDIA_ITEM ||
-                playerCommand == Player.COMMAND_PREPARE)
-        ) {
-            val owner = playbackOwner
-            if (owner != null && owner != src) {
-                notifyRejected(controller)
-                return SessionResult.RESULT_ERROR_PERMISSION_DENIED
-            }
-            val isStart = playerCommand == Player.COMMAND_SET_MEDIA_ITEM ||
-                (playerCommand == Player.COMMAND_PLAY_PAUSE && !player.isPlaying)
-            if (owner == null && isStart) {
-                playbackOwner = src
-            }
+        val isPlaybackCommand = playerCommand == Player.COMMAND_PLAY_PAUSE ||
+            playerCommand == Player.COMMAND_SET_MEDIA_ITEM ||
+            playerCommand == Player.COMMAND_PREPARE
+        val isStartCommand = playerCommand == Player.COMMAND_SET_MEDIA_ITEM ||
+            (playerCommand == Player.COMMAND_PLAY_PAUSE && !player.isPlaying)
+
+        if (!Preferences.showMusicVideo && MusicVideoPlaybackBridge.isActive && isStartCommand) {
+            MusicVideoPlaybackBridge.updatePlayback(isActive = false, isPlaying = false)
+        }
+
+        if (!sourceArbiter.handleCommand(src, isPlaybackCommand, isStartCommand)) {
+            notifyRejected(controller)
+            return SessionResult.RESULT_ERROR_PERMISSION_DENIED
         }
         return super.onPlayerCommandRequest(session, controller, playerCommand)
     }
 
     override fun onPostConnect(session: MediaSession, controller: MediaSession.ControllerInfo) {
         super.onPostConnect(session, controller)
-        if (sourceOf(controller) == PlaybackSource.ANDROID_AUTO &&
-            playbackOwner == null &&
-            aaAutoResumeArmed &&
-            !player.isPlaying &&
-            Preferences.playOnBluetoothConnect
+        if (sourceArbiter.onControllerConnected(
+                source = sourceOf(controller),
+                isPlaying = player.isPlaying,
+                autoPlayEnabled = Preferences.playOnBluetoothConnect
+            )
         ) {
-            aaAutoResumeArmed = false
-            playbackOwner = PlaybackSource.ANDROID_AUTO
             player.play()
         }
     }
 
     override fun onDisconnected(session: MediaSession, controller: MediaSession.ControllerInfo) {
-        if (sourceOf(controller) == PlaybackSource.ANDROID_AUTO) {
+        if (sourceOf(controller) == PlaybackSourceArbiter.PlaybackSource.ANDROID_AUTO) {
             val aaStillConnected = mediaSession?.connectedControllers.orEmpty()
-                .any { it != controller && sourceOf(it) == PlaybackSource.ANDROID_AUTO }
-            if (!aaStillConnected) {
-                aaAutoResumeArmed = true
-                if (playbackOwner == PlaybackSource.ANDROID_AUTO) {
-                    if (Preferences.playOnBluetoothConnect) player.pause()
-                    releaseOwnership()
-                }
+                .any { it != controller && sourceOf(it) == PlaybackSourceArbiter.PlaybackSource.ANDROID_AUTO }
+            if (sourceArbiter.onAndroidAutoDisconnected(
+                    otherAndroidAutoStillConnected = aaStillConnected,
+                    autoPlayEnabled = Preferences.playOnBluetoothConnect
+                )
+            ) {
+                player.pause()
             }
         }
         super.onDisconnected(session, controller)
     }
 
     private fun onBluetoothConnected() {
-        if (playbackOwner == PlaybackSource.ANDROID_AUTO) return
-        if (Preferences.playOnBluetoothConnect) {
-            if (playbackOwner == null) playbackOwner = PlaybackSource.BLUETOOTH
+        if (sourceArbiter.onBluetoothConnected(Preferences.playOnBluetoothConnect)) {
             player.play()
         }
     }
 
     private fun onBluetoothDisconnected() {
-        if (playbackOwner == PlaybackSource.ANDROID_AUTO) return
-        if (Preferences.playOnBluetoothConnect) {
+        if (sourceArbiter.onBluetoothDisconnected(Preferences.playOnBluetoothConnect)) {
             player.pause()
-            if (playbackOwner == PlaybackSource.BLUETOOTH) releaseOwnership()
         }
     }
 
@@ -293,14 +310,14 @@ class PlaybackService :
         get() = player.isPlaying
 
     private val shuffleCommand: CommandButton
-        get() = if (player.shuffleModeEnabled) {
+        get() = if (activePlayer.shuffleModeEnabled) {
             customCommands[1]
         } else {
             customCommands[0]
         }
 
     private val repeatCommand: CommandButton
-        get() = when (player.repeatMode) {
+        get() = when (activePlayer.repeatMode) {
             Player.REPEAT_MODE_ALL -> customCommands[3]
             Player.REPEAT_MODE_ONE -> customCommands[4]
             else -> customCommands[2]
@@ -359,13 +376,10 @@ class PlaybackService :
                 )
                 .setMediaSourceFactory(
                     DefaultMediaSourceFactory(
-                        this, DefaultExtractorsFactory()
-                            .setConstantBitrateSeekingEnabled(true)
-                            .also {
-                                if (preferences.getBoolean(MP3_INDEX_SEEKING, false)) {
-                                    it.setMp3ExtractorFlags(Mp3Extractor.FLAG_ENABLE_INDEX_SEEKING)
-                                }
-                            }
+                        this,
+                        AudioDeckExtractorsFactory(
+                            enableMp3IndexSeeking = preferences.getBoolean(MP3_INDEX_SEEKING, false)
+                        )
                     )
                 )
                 .setSkipSilenceEnabled(equalizerManager.soundSettings.value.skipSilence)
@@ -379,12 +393,26 @@ class PlaybackService :
 
         player.exoPlayer.applyShuffleOrder(ImprovedShuffleOrder(0, 0, Random.nextLong()))
         player.setSequentialTimelineEnabled(sequentialTimeline)
-        player.addListener(this)
         crossfadeManager = CrossfadeManager(this, player, equalizerManager, serviceScope)
         fadeManager = FadeManager(player, equalizerManager, serviceScope)
         player.fadeManager = fadeManager
 
-        mediaSession = MediaLibrarySession.Builder(this, player, this)
+        localCastMediaServer = LocalCastMediaServer(this)
+        castMediaItemConverter = LocalCastMediaItemConverter(this, localCastMediaServer)
+        val remoteCastPlayer = RemoteCastPlayer.Builder(this)
+            .setMediaItemConverter(castMediaItemConverter)
+            .setSeekBackIncrementMs(seekInterval)
+            .setSeekForwardIncrementMs(seekInterval)
+            .setMaxSeekToPreviousPositionMs(maxSeekToPreviousMs)
+            .build()
+        castPlayer = CastPlayer.Builder(this)
+            .setLocalPlayer(player)
+            .setRemotePlayer(remoteCastPlayer)
+            .build()
+        castPlayer.addListener(this)
+        sessionPlayer = MusicVideoSessionPlayer(castPlayer)
+
+        mediaSession = MediaLibrarySession.Builder(this, sessionPlayer, this)
             .setId(packageName)
             .setSessionActivity(createSessionActivityIntent())
             .setBitmapLoader(CacheBitmapLoader(CoilBitmapLoader(this@PlaybackService)))
@@ -407,10 +435,23 @@ class PlaybackService :
             }
         )
 
-        mediaStoreObserver.init(this)
+        serviceScope.launch {
+            customLibraryScanner.libraryChanges.collect {
+                uiHandler.post {
+                    WidgetDataSource.invalidate()
+                    dispatchPlayQueue(player)
+                    mediaSession?.broadcastCustomCommand(
+                        SessionCommand(Playback.EVENT_MEDIA_CONTENT_CHANGED, Bundle.EMPTY),
+                        Bundle.EMPTY
+                    )
+                }
+            }
+        }
 
         persistentStorage = PersistentStorage(this, serviceScope, player)
         persistentStorage.restoreState { items, shuffleOrder ->
+            queueStateHolder.submitRepeatMode(player.repeatMode)
+            queueStateHolder.submitShuffleMode(player.shuffleModeEnabled)
             player.setMediaItems(items.mediaItems, items.startIndex, items.startPositionMs)
             player.prepare()
             if (player.shuffleModeEnabled && shuffleOrder != null) {
@@ -419,15 +460,40 @@ class PlaybackService :
         }
 
         sleepTimer.addFinishListener { sleepParams ->
-            if (player.playWhenReady && player.isPlaying) {
-                if (sleepParams.pendingQuit) {
+            if (activePlayer.playWhenReady && activePlayer.isPlaying) {
+                if (sleepParams.pendingQuit && !isCasting) {
                     player.exoPlayer.pauseAtEndOfMediaItems = true
                 } else {
-                    if (sleepParams.fadeOut) {
+                    if (sleepParams.fadeOut && !isCasting) {
                         launchMusicFadeOut(sleepParams.fadeDuration)
                     } else {
-                        player.pause()
+                        activePlayer.pause()
                     }
+                }
+            }
+        }
+
+        sleepTimerShakeDetector = SleepTimerShakeDetector(this) {
+            if (sleepTimer.extend()) {
+                player.exoPlayer.pauseAtEndOfMediaItems = false
+                showToast(R.string.sleep_timer_extended)
+            }
+        }
+        serviceScope.launch {
+            sleepTimer.waitingFor.collect { waiting ->
+                if (waiting !is com.ttop.audiodeck.ui.dialogs.compose.sleeptimer.SleepTimerWaitingFor.PendingQuit &&
+                    stopIndex != player.currentMediaItemIndex
+                ) {
+                    player.exoPlayer.pauseAtEndOfMediaItems = false
+                }
+            }
+        }
+        serviceScope.launch {
+            sleepTimer.shakeToExtendActive.collect { active ->
+                if (active) {
+                    sleepTimerShakeDetector?.start()
+                } else {
+                    sleepTimerShakeDetector?.stop()
                 }
             }
         }
@@ -447,6 +513,19 @@ class PlaybackService :
                 uiHandler.removeCallbacks(bluetoothResumeRunnable)
                 uiHandler.postDelayed(bluetoothResumeRunnable, 3000)
             }
+
+            if (Preferences.autoLaunchCarMode) {
+                val carDevice = Preferences.autoLaunchCarBtDevice
+                val matchesCar = carDevice.isBlank() || try {
+                    (device?.name?.contains(carDevice, ignoreCase = true) == true) ||
+                        (device?.address.equals(carDevice, ignoreCase = true))
+                } catch (_: SecurityException) {
+                    device?.address.equals(carDevice, ignoreCase = true)
+                }
+                if (matchesCar) {
+                    dashboardAutoLauncher.triggerLaunch(DashboardMode.Car)
+                }
+            }
         }
         audioOutputObserver.onBluetoothA2dpDisconnected = {
             uiHandler.removeCallbacks(bluetoothResumeRunnable)
@@ -458,15 +537,40 @@ class PlaybackService :
             }
         }
 
+        dashboardAutoLauncher.register()
         prepareEqualizerAndSoundSettings()
         widgets.start()
+
+        if (!Preferences.showMusicVideo && MusicVideoPlaybackBridge.isActive) {
+            MusicVideoPlaybackBridge.updatePlayback(isActive = false, isPlaying = false)
+        }
+
+        serviceScope.launch {
+            MusicVideoPlaybackBridge.state.collect { videoState ->
+                onMusicVideoStateChanged(videoState)
+            }
+        }
+    }
+
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        if (MusicVideoPlaybackBridge.isActive) {
+            MusicVideoPlaybackBridge.updatePlayback(isActive = false, isPlaying = false)
+            releaseMusicVideoWakeLock()
+        }
+        super.onTaskRemoved(rootIntent)
     }
 
     override fun onDestroy() {
+        if (MusicVideoPlaybackBridge.isActive) {
+            MusicVideoPlaybackBridge.updatePlayback(isActive = false, isPlaying = false)
+        }
+        releaseMusicVideoWakeLock()
         super.onDestroy()
         persistentStorage.saveState(savePlaylist = true, immediate = true)
         widgets.stop()
 
+        dashboardAutoLauncher.unregister()
+        cancelSleepTimerFadeOut()
         eqStateHandler.removeCallbacksAndMessages(null)
         uiHandler.removeCallbacks(headsetClickRunnable)
         uiHandler.removeCallbacks(bluetoothResumeRunnable)
@@ -476,15 +580,30 @@ class PlaybackService :
         audioOutputObserver.onBluetoothA2dpDisconnected = null
         audioOutputObserver.onHeadsetPlugged = null
         audioOutputObserver.stopObserver()
-        mediaStoreObserver.stop(this)
+        sleepTimerShakeDetector?.stop()
+        sleepTimerShakeDetector = null
+        crossfadeManager?.release()
+        fadeManager?.release()
         mediaSession?.release()
-        player.removeListener(this)
-        player.release()
+        if (::castPlayer.isInitialized) {
+            castPlayer.removeListener(this)
+        }
+        if (::sessionPlayer.isInitialized) {
+            sessionPlayer.release()
+        } else if (::castPlayer.isInitialized) {
+            castPlayer.release()
+        } else {
+            player.release()
+        }
+        if (::localCastMediaServer.isInitialized) {
+            localCastMediaServer.stop()
+        }
+        if (::castMediaItemConverter.isInitialized) {
+            castMediaItemConverter.clearCache()
+        }
         playerThread.quitSafely()
         equalizerManager.release()
         sleepTimer.release()
-        crossfadeManager?.release()
-        fadeManager?.release()
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession? {
@@ -721,29 +840,20 @@ class PlaybackService :
                 SessionResult(SessionResult.RESULT_SUCCESS)
             }
 
-            Playback.RESTORE_PLAYBACK -> {
-//                val playOnStartupMode = preferences.requireString(PLAY_ON_STARTUP_MODE, PlayOnStartupMode.NEVER)
-//                if (playOnStartupMode != PlayOnStartupMode.NEVER) {
-//                    CallbackToFutureAdapter.getFuture { completer ->
-//                        persistentStorage.waitForRestoration {
-//                            if (!player.currentTimeline.isEmpty) {
-//                                mediaSession?.broadcastCustomCommand(
-//                                    SessionCommand(
-//                                        Playback.EVENT_PLAYBACK_RESTORED,
-//                                        Bundle.EMPTY
-//                                    ),
-//                                    Bundle.EMPTY
-//                                )
-//                                completer.set(SessionResult(SessionResult.RESULT_SUCCESS))
-//                            } else {
-//                                completer.setException(IllegalStateException("Timeline is empty"))
-//                            }
-//                        }
-//                    }
-//                } else {
-//                    Futures.immediateFuture(SessionResult(SessionError.ERROR_INVALID_STATE))
-//                }
-                Futures.immediateFuture(SessionResult(SessionError.ERROR_INVALID_STATE))
+            Playback.RESTORE_PLAYBACK -> serviceScope.future(Main) {
+                awaitRestoration()
+                if (!player.currentTimeline.isEmpty) {
+                    mediaSession?.broadcastCustomCommand(
+                        SessionCommand(
+                            Playback.EVENT_PLAYBACK_RESTORED,
+                            Bundle.EMPTY
+                        ),
+                        Bundle.EMPTY
+                    )
+                    SessionResult(SessionResult.RESULT_SUCCESS)
+                } else {
+                    SessionResult(SessionError.ERROR_INVALID_STATE)
+                }
             }
 
             Playback.SET_UNSHUFFLED_ORDER -> {
@@ -782,7 +892,18 @@ class PlaybackService :
         isForPlayback: Boolean
     ): ListenableFuture<MediaItemsWithStartPosition> {
         if (persistentStorage.restorationState.isRestored) {
-            return Futures.immediateFailedFuture(IllegalStateException("No MediaItems saved"))
+            val items = player.mediaItems
+            return if (items.isNotEmpty()) {
+                Futures.immediateFuture(
+                    MediaItemsWithStartPosition(
+                        items,
+                        player.currentMediaItemIndex.coerceIn(0, items.lastIndex),
+                        player.currentPosition.coerceAtLeast(0L)
+                    )
+                )
+            } else {
+                Futures.immediateFailedFuture(IllegalStateException("No MediaItems saved"))
+            }
         } else {
             val settableFuture = SettableFuture.create<MediaItemsWithStartPosition>()
             persistentStorage.waitForMediaItems { items, shuffleOrder ->
@@ -802,7 +923,7 @@ class PlaybackService :
     override fun onPlaybackStateChanged(playbackState: Int) {
         if (playbackState == Player.STATE_ENDED ||
             (playbackState == Player.STATE_IDLE && !player.playWhenReady)) {
-            releaseOwnership()
+            sourceArbiter.releaseOwnership()
         }
         if (player.playbackState == Player.STATE_ENDED &&
             preferences.getBoolean(CLEAR_QUEUE_ON_COMPLETION, false)) {
@@ -822,7 +943,7 @@ class PlaybackService :
 
     override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
         if (!playWhenReady && reason == Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_BECOMING_NOISY &&
-            playbackOwner == PlaybackSource.ANDROID_AUTO
+            sourceArbiter.shouldIgnoreBecomingNoisy()
         ) {
             player.play()
             return
@@ -846,60 +967,96 @@ class PlaybackService :
         }
     }
 
+    override fun onDeviceInfoChanged(deviceInfo: DeviceInfo) {
+        if (deviceInfo.playbackType == DeviceInfo.PLAYBACK_TYPE_LOCAL) {
+            if (::localCastMediaServer.isInitialized) {
+                localCastMediaServer.stop()
+            }
+            if (::castMediaItemConverter.isInitialized) {
+                castMediaItemConverter.clearCache()
+            }
+        }
+        widgets.refresh()
+    }
+
     override fun onIsPlayingChanged(isPlaying: Boolean) {
+        if (isPlaying && MusicVideoPlaybackBridge.isActive) {
+            MusicVideoPlaybackBridge.dispatchCommand(MusicVideoPlaybackBridge.Command.Pause)
+            MusicVideoPlaybackBridge.updatePlayback(
+                isActive = false,
+                isPlaying = false,
+                isBuffering = false
+            )
+        }
         if (!isPlaying) {
-            val currentDurationMs = player.mediaMetadata.durationMs ?: 0
+            val currentDurationMs = activePlayer.mediaMetadata.durationMs ?: 0
             if (currentDurationMs > 0) {
-                if (!player.currentTimeline.isEmpty) {
+                if (!activePlayer.currentTimeline.isEmpty) {
                     persistentStorage.saveState(immediate = true)
                 }
             }
         }
         songPlayCountHelper.notifyPlayStateChanged(isPlaying)
         widgets.refresh()
+        requestQuickSettingsTileUpdate()
     }
 
     override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
-        widgets.refreshModes(shuffleModeEnabled, player.repeatMode)
+        widgets.refreshModes(shuffleModeEnabled, activePlayer.repeatMode)
         refreshMediaButtonCustomLayout()
         persistentStorage.saveState()
     }
 
     override fun onRepeatModeChanged(repeatMode: Int) {
-        widgets.refreshModes(player.shuffleModeEnabled, repeatMode)
+        widgets.refreshModes(activePlayer.shuffleModeEnabled, repeatMode)
         refreshMediaButtonCustomLayout()
         persistentStorage.saveState()
     }
 
     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-        if (!Preferences.enableCrossfade) {
+        if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO ||
+            reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT
+        ) {
+            sleepTimer.onTrackTransition()
+        }
+        requestQuickSettingsTileUpdate()
+
+        if (!Preferences.enableCrossfade &&
+            fadeManager?.isFading != true
+        ) {
             player.volume = equalizerManager.soundSettings.value.volume.currentVolume
         }
 
+        skipToFirstVocalJob?.cancel()
         if (Preferences.alwaysSkipToFirstVocal) {
+            val expectedMediaId = mediaItem?.mediaId
             val currentPos = player.currentPosition
-            serviceScope.launch(IO) {
-                val song = repository.songByMediaItem(mediaItem, ignoreLibrarySettings = true)
-                if (song != Song.emptySong) {
-                    val rawLyrics = lyricsRepository.fileLyrics(song)
-                        ?: lyricsRepository.embeddedLyrics(song)
-                        ?: lyricsRepository.storedLyrics(song, true)
+            if (expectedMediaId != null && currentPos < 1000L) {
+                skipToFirstVocalJob = serviceScope.launch(IO) {
+                    val song = repository.songByMediaItem(mediaItem, ignoreLibrarySettings = true)
+                    if (song != Song.emptySong) {
+                        val rawLyrics = lyricsRepository.fileLyrics(song)
+                            ?: lyricsRepository.embeddedLyrics(song)
+                            ?: lyricsRepository.storedLyrics(song, true)
 
-                    if (rawLyrics != null) {
-                        when (val parsed = lyricsRepository.parseRawLyrics(song, rawLyrics)) {
-                            is ParsedLyrics.Synced -> {
-                                val firstLineStart = parsed.lyrics.lines.firstOrNull { !it.isEmpty }?.start
-                                    ?: parsed.lyrics.lines.firstOrNull()?.start
-                                if (firstLineStart != null) {
-                                    val targetPos = (firstLineStart - parsed.lyrics.offset).coerceAtLeast(0L)
-                                    if (currentPos < 1000L) {
+                        if (rawLyrics != null) {
+                            when (val parsed = lyricsRepository.parseRawLyrics(song, rawLyrics)) {
+                                is ParsedLyrics.Synced -> {
+                                    val firstLineStart = parsed.lyrics.lines.firstOrNull { !it.isEmpty }?.start
+                                        ?: parsed.lyrics.lines.firstOrNull()?.start
+                                    if (firstLineStart != null) {
+                                        val targetPos = (firstLineStart - parsed.lyrics.offset).coerceAtLeast(0L)
                                         withContext(Main) {
-                                            player.seekTo(targetPos)
+                                            if (player.currentMediaItem?.mediaId == expectedMediaId &&
+                                                player.currentPosition < 1000L
+                                            ) {
+                                                player.seekTo(targetPos)
+                                            }
                                         }
                                     }
                                 }
+                                else -> {}
                             }
-                            else -> {}
                         }
                     }
                 }
@@ -907,22 +1064,22 @@ class PlaybackService :
         }
 
         val isPlaying = player.isPlaying
+        val isCrossfading = crossfadeManager?.isCrossfading == true
         if (replayGainProcessor.mode.isOn) submitReplayGain(mediaItem)
 
-        serviceScope.launch(IO) {
+        serviceScope.launch(playCountDispatcher) {
             val newSong = repository.songByMediaItem(mediaItem, ignoreLibrarySettings = true)
-
-            val previousSong = songPlayCountHelper.song
-            val shouldBumpPlayCount = songPlayCountHelper.shouldBumpPlayCount()
-            songPlayCountHelper.notifySongChanged(newSong, isPlaying)
+            val transition = songPlayCountHelper.transitionTo(newSong, isPlaying)
+            val previousSong = transition.previousSong
+            val shouldBumpPlayCount = transition.shouldBumpPlayCount
 
             if (newSong != Song.emptySong && !newSong.resolvedFromFile) {
                 repository.upsertSongInHistory(newSong)
                 if (NetworkFeature.Lastfm.NowPlaying.isAvailable) {
-                    launch { repository.updateNowPlaying(ScrobblingService.Lastfm, newSong) }
+                    serviceScope.launch(IO) { repository.updateNowPlaying(ScrobblingService.Lastfm, newSong) }
                 }
                 if (NetworkFeature.ListenBrainz.NowPlaying.isAvailable) {
-                    launch { repository.updateNowPlaying(ScrobblingService.ListenBrainz, newSong) }
+                    serviceScope.launch(IO) { repository.updateNowPlaying(ScrobblingService.ListenBrainz, newSong) }
                 }
             }
             if (previousSong != Song.emptySong && !previousSong.resolvedFromFile) {
@@ -934,12 +1091,12 @@ class PlaybackService :
                         timePlayed = timestampMillis
                     )
                     if (NetworkFeature.Lastfm.Scrobbling.isAvailable) {
-                        launch { repository.scrobble(ScrobblingService.Lastfm, previousSong, timestampSeconds) }
+                        serviceScope.launch(IO) { repository.scrobble(ScrobblingService.Lastfm, previousSong, timestampSeconds) }
                     }
                     if (NetworkFeature.ListenBrainz.Scrobbling.isAvailable) {
-                        launch { repository.scrobble(ScrobblingService.ListenBrainz, previousSong, timestampSeconds) }
+                        serviceScope.launch(IO) { repository.scrobble(ScrobblingService.ListenBrainz, previousSong, timestampSeconds) }
                     }
-                } else if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_SEEK && crossfadeManager?.isCrossfading != true) {
+                } else if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_SEEK && !isCrossfading) {
                     repository.insertOrIncrementSkipCount(previousSong)
                 }
             }
@@ -1028,10 +1185,10 @@ class PlaybackService :
         }
     }
 
-    /*
     override fun onTracksChanged(tracks: Tracks) {
         var sampleRate = -1
         var channelCount = -1
+        var pcmEncoding = -1
         for (group in tracks.groups) {
             if (group.type == C.TRACK_TYPE_AUDIO) {
                 for (i in 0 until group.length) {
@@ -1039,14 +1196,14 @@ class PlaybackService :
                         val format = group.getTrackFormat(i)
                         sampleRate = format.sampleRate
                         channelCount = format.channelCount
+                        pcmEncoding = format.pcmEncoding
                         break
                     }
                 }
             }
         }
-        audioOutputObserver.updatePlaybackFormat(sampleRate, channelCount)
+        audioOutputObserver.updatePlaybackFormat(sampleRate, channelCount, pcmEncoding)
     }
-     */
 
     override fun onSharedPreferenceChanged(preferences: SharedPreferences, key: String?) {
         when (key) {
@@ -1057,11 +1214,11 @@ class PlaybackService :
     }
 
     private fun toggleShuffle() {
-        player.shuffleModeEnabled = !player.shuffleModeEnabled
+        activePlayer.shuffleModeEnabled = !activePlayer.shuffleModeEnabled
     }
 
     private fun cycleRepeat() {
-        player.repeatMode = nextRepeatMode(player.repeatMode)
+        activePlayer.repeatMode = nextRepeatMode(activePlayer.repeatMode)
     }
 
     /** A command issued before the saved state lands has nothing to act on */
@@ -1076,8 +1233,8 @@ class PlaybackService :
     }
 
     private fun modesBundle() = Bundle().apply {
-        putBoolean(Playback.EXTRA_SHUFFLE_MODE, player.shuffleModeEnabled)
-        putInt(Playback.EXTRA_REPEAT_MODE, player.repeatMode)
+        putBoolean(Playback.EXTRA_SHUFFLE_MODE, activePlayer.shuffleModeEnabled)
+        putInt(Playback.EXTRA_REPEAT_MODE, activePlayer.repeatMode)
     }
 
     private suspend fun toggleFavorite() {
@@ -1094,18 +1251,27 @@ class PlaybackService :
         )
     }
 
+    private fun requestQuickSettingsTileUpdate() {
+        runCatching {
+            TileService.requestListeningState(
+                this,
+                ComponentName(this, PlaybackQuickSettingsTileService::class.java)
+            )
+        }
+    }
+
     /** Only the fields that genuinely come from the player; the rest is [WidgetDataSource]'s. */
     private suspend fun buildPlaybackState(needs: Set<WidgetData>): PlaybackState {
-        val id = player.currentMediaItem?.mediaId?.toLongOrNull()
+        val id = activePlayer.currentMediaItem?.mediaId?.toLongOrNull()
             ?: return PlaybackState()
 
         val base = PlaybackState(
-            isPlaying = player.isPlaying,
+            isPlaying = activePlayer.isPlaying,
             songId = id,
             positionMs = currentPositionMs,
             durationMs = currentDurationMs,
-            isShuffleMode = player.shuffleModeEnabled,
-            repeatMode = player.repeatMode
+            isShuffleMode = activePlayer.shuffleModeEnabled,
+            repeatMode = activePlayer.repeatMode
         )
         return withContext(IO) { WidgetDataSource.enrich(this@PlaybackService, base, needs) }
     }
@@ -1174,7 +1340,12 @@ class PlaybackService :
 
     private fun createSessionActivityIntent(): PendingIntent {
         val intent = Intent(this, MainActivity::class.java)
-            .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            .putExtra(MainActivity.EXTRA_EXPAND_PLAYER, true)
+            .setFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK or
+                    Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                    Intent.FLAG_ACTIVITY_SINGLE_TOP
+            )
         return PendingIntent.getActivity(this, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
     }
 
@@ -1209,19 +1380,27 @@ class PlaybackService :
     private fun launchMusicFadeOut(durationMs: Long = 1000) {
         cancelSleepTimerFadeOut()
 
+        var wasCancelled = false
         fadeOutAnimator = ValueAnimator.ofFloat(player.volume, 0f).apply {
             duration = durationMs
             addUpdateListener { animation ->
-                player.volume = animation.animatedValue as Float
+                if (!wasCancelled) {
+                    player.volume = animation.animatedValue as Float
+                }
             }
             addListener(object : AnimatorListenerAdapter() {
                 override fun onAnimationCancel(animation: Animator) {
-                    restorePlayerVolume()
+                    wasCancelled = true
                 }
 
                 override fun onAnimationEnd(animation: Animator) {
-                    player.pause()
-                    restorePlayerVolume()
+                    if (fadeOutAnimator === animation) {
+                        fadeOutAnimator = null
+                    }
+                    if (!wasCancelled) {
+                        player.exoPlayer.pause()
+                        restorePlayerVolume()
+                    }
                 }
             })
         }
@@ -1229,10 +1408,13 @@ class PlaybackService :
     }
 
     private fun cancelSleepTimerFadeOut() {
-        fadeOutAnimator?.cancel()
+        val animator = fadeOutAnimator ?: return
         fadeOutAnimator = null
+        animator.cancel()
 
-        restorePlayerVolume()
+        if (fadeManager?.isFading != true) {
+            restorePlayerVolume()
+        }
     }
 
     private fun restorePlayerVolume() {
@@ -1275,17 +1457,32 @@ class PlaybackService :
             }
         }
         serviceScope.launch {
-            equalizerManager.soundSettings.map { it.skipSilence }.collect {
+            combine(
+                equalizerManager.soundSettings.map { it.skipSilence },
+                audioOutputObserver.bitPerfectState.map { it.isActive }.distinctUntilChanged()
+            ) { skipSilence, bitPerfectActive ->
+                if (bitPerfectActive) false else skipSilence
+            }.collect {
                 player.exoPlayer.skipSilenceEnabled = it
             }
         }
         serviceScope.launch {
-            equalizerManager.liveSoundSettings.map { it.tempo }.collect {
-                player.playbackParameters = PlaybackParameters(it.speed, it.actualPitch)
+            combine(
+                equalizerManager.liveSoundSettings.map { it.tempo },
+                audioOutputObserver.bitPerfectState.map { it.isActive }.distinctUntilChanged()
+            ) { tempo, bitPerfectActive ->
+                if (bitPerfectActive) PlaybackParameters.DEFAULT
+                else PlaybackParameters(tempo.speed, tempo.actualPitch)
+            }.collect {
+                player.playbackParameters = it
             }
         }
         serviceScope.launch {
             audioOutputObserver.systemVolumeState.collect { systemVolume ->
+                if (!Preferences.pauseOnZeroVolume || isCasting) {
+                    pausedByZeroVolume = false
+                    return@collect
+                }
                 if (persistentStorage.restorationState.isRestored) {
                     // don't handle volume changes until our player is fully restored
                     if (isPlaying && systemVolume.currentVolume <= 0f) {
@@ -1302,12 +1499,63 @@ class PlaybackService :
 
     private fun updateEqualizerSessionState(isPlaying: Boolean) {
         eqStateHandler.removeCallbacksAndMessages(null)
-        uiHandler.removeCallbacks(headsetClickRunnable)
         if (isPlaying) {
             equalizerManager.setSessionIsActive(true)
         } else {
             eqStateHandler.postDelayed(500) {
                 equalizerManager.setSessionIsActive(false)
+            }
+        }
+    }
+
+    private fun onMusicVideoStateChanged(state: MusicVideoPlaybackState) {
+        val previous = lastMusicVideoState
+        lastMusicVideoState = state
+        if (::sessionPlayer.isInitialized) {
+            sessionPlayer.updateMusicVideoState(state)
+        }
+        val statusChanged = previous.isActive != state.isActive ||
+            previous.isPlaying != state.isPlaying ||
+            previous.videoId != state.videoId
+        if (!statusChanged) return
+
+        if (state.isActive) {
+            if (::castPlayer.isInitialized && castPlayer.playWhenReady) {
+                castPlayer.pause()
+            }
+            if (state.isPlaying) {
+                acquireMusicVideoWakeLock()
+            } else {
+                releaseMusicVideoWakeLock()
+            }
+        } else {
+            releaseMusicVideoWakeLock()
+        }
+        widgets.refresh()
+        requestQuickSettingsTileUpdate()
+    }
+
+    private fun acquireMusicVideoWakeLock() {
+        val current = musicVideoWakeLock
+        if (current != null && current.isHeld) return
+        val pm = getSystemService<PowerManager>() ?: return
+        val wakeLock = current ?: pm.newWakeLock(
+            PowerManager.PARTIAL_WAKE_LOCK,
+            "AudioDeck:MusicVideoWakeLock"
+        ).apply {
+            setReferenceCounted(false)
+            musicVideoWakeLock = this
+        }
+        runCatching {
+            // Re-acquired on each playback transition; 6h safety ceiling avoids permanent leaks.
+            wakeLock.acquire(6 * 60 * 60 * 1000L)
+        }
+    }
+
+    private fun releaseMusicVideoWakeLock() {
+        musicVideoWakeLock?.let { wl ->
+            runCatching {
+                if (wl.isHeld) wl.release()
             }
         }
     }

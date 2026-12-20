@@ -1,0 +1,192 @@
+/*
+ * Copyright (c) 2026 Christians Martínez Alvarado
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ */
+
+package com.ttop.audiodeck.ui.dialogs.library
+
+import android.R as AndroidR
+import android.app.Dialog
+import android.os.Bundle
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonColors
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import com.google.android.material.bottomsheet.BottomSheetBehavior
+import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.google.android.material.bottomsheet.BottomSheetDialogFragment
+import com.ttop.audiodeck.R
+import com.ttop.audiodeck.extensions.resources.primaryColor
+import com.ttop.audiodeck.extensions.resources.surfaceColor
+import com.ttop.audiodeck.ui.component.compose.ShuffleBottomSheetDialogSurface
+import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
+import com.ttop.audiodeck.ui.screen.library.ReloadType
+import com.ttop.audiodeck.ui.theme.AudioDeckTheme
+import com.ttop.audiodeck.util.Preferences
+import org.koin.androidx.viewmodel.ext.android.activityViewModel
+
+class ArtistSplitExceptionsDialog : BottomSheetDialogFragment() {
+
+    private val libraryViewModel: LibraryViewModel by activityViewModel()
+
+    override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
+        val initialText = Preferences.artistSplitWhitelist.sorted().joinToString("\n")
+
+        val view = ComposeView(requireContext()).apply {
+            setViewCompositionStrategy(
+                ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed
+            )
+            setContent {
+                AudioDeckTheme {
+                    ShuffleBottomSheetDialogSurface {
+                        ArtistSplitExceptionsContent(
+                            initialText = initialText,
+                            onConfirm = { text ->
+                                val entries = text
+                                    .lines()
+                                    .map { it.trim() }
+                                    .filter { it.isNotEmpty() }
+                                    .toSet()
+                                Preferences.artistSplitWhitelist = entries
+                                libraryViewModel.forceReload(ReloadType.Artists)
+                                dismiss()
+                            },
+                            onCancel = {
+                                dismiss()
+                            }
+                        )
+                    }
+                }
+            }
+        }
+
+        return BottomSheetDialog(requireContext(), theme).also {
+            it.setContentView(view)
+            it.behavior.state = BottomSheetBehavior.STATE_EXPANDED
+        }
+    }
+
+    @Composable
+    private fun ArtistSplitExceptionsContent(
+        initialText: String,
+        onConfirm: (String) -> Unit,
+        onCancel: () -> Unit
+    ) {
+        var text by remember { mutableStateOf(initialText) }
+        val context = LocalContext.current
+        val primaryColor = Color(context.primaryColor())
+        val surfaceColor = Color(context.surfaceColor())
+
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .imePadding()
+                .padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.artist_whitelist_title),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = primaryColor,
+                modifier = Modifier.align(Alignment.CenterHorizontally)
+            )
+
+            Text(
+                text = stringResource(R.string.artist_whitelist_summary),
+                style = MaterialTheme.typography.bodyMedium,
+                color = primaryColor.copy(alpha = 0.8f),
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            OutlinedTextField(
+                value = text,
+                onValueChange = { text = it },
+                minLines = 4,
+                maxLines = 8,
+                placeholder = {
+                    Text(
+                        text = stringResource(R.string.artist_whitelist_hint),
+                        color = primaryColor.copy(alpha = 0.5f)
+                    )
+                },
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = primaryColor,
+                    focusedTextColor = primaryColor,
+                    unfocusedBorderColor = primaryColor.copy(alpha = 0.7f),
+                    unfocusedTextColor = primaryColor,
+                    cursorColor = primaryColor
+                ),
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                TextButton(onClick = onCancel) {
+                    Text(
+                        text = stringResource(AndroidR.string.cancel),
+                        color = primaryColor
+                    )
+                }
+                Spacer(modifier = Modifier.width(8.dp))
+                Button(
+                    onClick = { onConfirm(text) },
+                    colors = ButtonColors(
+                        containerColor = primaryColor,
+                        contentColor = surfaceColor,
+                        disabledContainerColor = primaryColor.copy(alpha = 0.5f),
+                        disabledContentColor = surfaceColor.copy(alpha = 0.5f),
+                    )
+                ) {
+                    Text(
+                        text = stringResource(AndroidR.string.ok),
+                        color = surfaceColor,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+        }
+    }
+}
