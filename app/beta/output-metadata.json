@@ -11,35 +11,9 @@
       "type": "UNIVERSAL",
       "filters": [],
       "attributes": [],
-      "versionCode": 20261130,
-      "versionName": "3.1.0 BETA",
-      "outputFile": "AudioDeck-3.1.0 BETA-universal.apk"
-    },
-    {
-      "type": "ONE_OF_MANY",
-      "filters": [
-        {
-          "filterType": "ABI",
-          "value": "armeabi-v7a"
-        }
-      ],
-      "attributes": [],
-      "versionCode": 20261130,
-      "versionName": "3.1.0 BETA",
-      "outputFile": "AudioDeck-3.1.0 BETA-armeabi-v7a.apk"
-    },
-    {
-      "type": "ONE_OF_MANY",
-      "filters": [
-        {
-          "filterType": "ABI",
-          "value": "arm64-v8a"
-        }
-      ],
-      "attributes": [],
-      "versionCode": 20261130,
-      "versionName": "3.1.0 BETA",
-      "outputFile": "AudioDeck-3.1.0 BETA-arm64-v8a.apk"
+      "versionCode": 2026122000,
+      "versionName": "3.2.0 BETA",
+      "outputFile": "AudioDeck-3.2.0 BETA-universal.apk"
     },
     {
       "type": "ONE_OF_MANY",
@@ -50,9 +24,9 @@
         }
       ],
       "attributes": [],
-      "versionCode": 20261130,
-      "versionName": "3.1.0 BETA",
-      "outputFile": "AudioDeck-3.1.0 BETA-x86_64.apk"
+      "versionCode": 2026122000,
+      "versionName": "3.2.0 BETA",
+      "outputFile": "AudioDeck-3.2.0 BETA-x86_64.apk"
     },
     {
       "type": "ONE_OF_MANY",
@@ -63,9 +37,35 @@
         }
       ],
       "attributes": [],
-      "versionCode": 20261130,
-      "versionName": "3.1.0 BETA",
-      "outputFile": "AudioDeck-3.1.0 BETA-x86.apk"
+      "versionCode": 2026122000,
+      "versionName": "3.2.0 BETA",
+      "outputFile": "AudioDeck-3.2.0 BETA-x86.apk"
+    },
+    {
+      "type": "ONE_OF_MANY",
+      "filters": [
+        {
+          "filterType": "ABI",
+          "value": "armeabi-v7a"
+        }
+      ],
+      "attributes": [],
+      "versionCode": 2026122000,
+      "versionName": "3.2.0 BETA",
+      "outputFile": "AudioDeck-3.2.0 BETA-armeabi-v7a.apk"
+    },
+    {
+      "type": "ONE_OF_MANY",
+      "filters": [
+        {
+          "filterType": "ABI",
+          "value": "arm64-v8a"
+        }
+      ],
+      "attributes": [],
+      "versionCode": 2026122000,
+      "versionName": "3.2.0 BETA",
+      "outputFile": "AudioDeck-3.2.0 BETA-arm64-v8a.apk"
     }
   ],
   "elementType": "File",
@@ -74,24 +74,24 @@
       "minApi": 28,
       "maxApi": 30,
       "baselineProfiles": [
-        "baselineProfiles/1/AudioDeck-3.1.0 BETA-universal.dm",
-        "baselineProfiles/1/AudioDeck-3.1.0 BETA-armeabi-v7a.dm",
-        "baselineProfiles/1/AudioDeck-3.1.0 BETA-arm64-v8a.dm",
-        "baselineProfiles/1/AudioDeck-3.1.0 BETA-x86_64.dm",
-        "baselineProfiles/1/AudioDeck-3.1.0 BETA-x86.dm"
+        "baselineProfiles/1/AudioDeck-3.2.0 BETA-universal.dm",
+        "baselineProfiles/1/AudioDeck-3.2.0 BETA-x86_64.dm",
+        "baselineProfiles/1/AudioDeck-3.2.0 BETA-x86.dm",
+        "baselineProfiles/1/AudioDeck-3.2.0 BETA-armeabi-v7a.dm",
+        "baselineProfiles/1/AudioDeck-3.2.0 BETA-arm64-v8a.dm"
       ]
     },
     {
       "minApi": 31,
       "maxApi": 2147483647,
       "baselineProfiles": [
-        "baselineProfiles/0/AudioDeck-3.1.0 BETA-universal.dm",
-        "baselineProfiles/0/AudioDeck-3.1.0 BETA-armeabi-v7a.dm",
-        "baselineProfiles/0/AudioDeck-3.1.0 BETA-arm64-v8a.dm",
-        "baselineProfiles/0/AudioDeck-3.1.0 BETA-x86_64.dm",
-        "baselineProfiles/0/AudioDeck-3.1.0 BETA-x86.dm"
+        "baselineProfiles/0/AudioDeck-3.2.0 BETA-universal.dm",
+        "baselineProfiles/0/AudioDeck-3.2.0 BETA-x86_64.dm",
+        "baselineProfiles/0/AudioDeck-3.2.0 BETA-x86.dm",
+        "baselineProfiles/0/AudioDeck-3.2.0 BETA-armeabi-v7a.dm",
+        "baselineProfiles/0/AudioDeck-3.2.0 BETA-arm64-v8a.dm"
       ]
     }
   ],
-  "minSdkVersionForDexing": 34
+  "minSdkVersionForDexing": 36
 }
