@@ -16,7 +16,7 @@ import com.ttop.audiodeck.data.repository.Repository
 import com.ttop.audiodeck.data.model.Artist
 import com.ttop.audiodeck.data.remote.musicbrainz.artworkUrl
 import com.ttop.audiodeck.data.remote.musicbrainz.model.MusicBrainzRecording
-import com.ttop.audiodeck.extensions.utilities.capitalize
+import com.ttop.audiodeck.extensions.media.titleCaseGenre
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -92,7 +92,7 @@ class TagEditorViewModel(
                     composer = metadataReader.merge(MetadataReader.COMPOSER),
                     conductor = metadataReader.merge(MetadataReader.PRODUCER),
                     publisher = metadataReader.merge(MetadataReader.COPYRIGHT),
-                    genre = metadataReader.merge(MetadataReader.GENRE),
+                    genre = metadataReader.mergedGenres(),
                     year = metadataReader.first(MetadataReader.YEAR),
                     trackNumber = metadataReader.value(MetadataReader.TRACK_NUMBER),
                     trackTotal = metadataReader.value(MetadataReader.TRACK_TOTAL),
@@ -170,8 +170,9 @@ class TagEditorViewModel(
 
         val firstRelease = recording.releases.firstOrNull()
         val genres = recording.genres.ifEmpty { firstRelease?.genres.orEmpty() }
-            .map { it.name.capitalize() }
-            .distinct()
+            .map { it.name.titleCaseGenre() }
+            .filter { it.isNotBlank() }
+            .distinctBy { it.lowercase() }
             .take(5)
             .joinToString("; ")
 
@@ -237,6 +238,14 @@ class TagEditorViewModel(
             lyricist = if (lyricists.isNotEmpty()) lyricists.distinct().joinToString("; ") else null,
             comment = if (!recording.disambiguation.isNullOrBlank()) recording.disambiguation else null
         )
+    }
+
+    fun loadLibraryGenres(): LiveData<List<String>> = liveData(Dispatchers.IO) {
+        val libraryGenres = repository.allGenres()
+            .map { it.name }
+            .filter { it.isNotBlank() }
+            .sortedWith(String.CASE_INSENSITIVE_ORDER)
+        emit(libraryGenres)
     }
 
     fun requestArtist(): LiveData<Artist> = liveData(Dispatchers.IO) {

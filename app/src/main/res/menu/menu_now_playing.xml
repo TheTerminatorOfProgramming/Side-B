@@ -96,6 +96,18 @@
 				android:icon="@drawable/ic_queue_music_24dp"
 				android:checkable="true"
 				app:showAsAction="never"/>
+			<item
+				android:id="@+id/action_queue_header_at_bottom"
+				android:title="@string/action_queue_header_at_bottom"
+				android:icon="@drawable/ic_dock_bottom_24dp"
+				android:checkable="true"
+				app:showAsAction="never"/>
+			<item
+				android:id="@+id/action_play_on_queue_selection"
+				android:title="@string/play_on_queue_selection_title"
+				android:icon="@drawable/ic_play_circle_24dp"
+				android:checkable="true"
+				app:showAsAction="never"/>
 		</menu>
 	</item>
 	<item

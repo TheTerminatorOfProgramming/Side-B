@@ -68,7 +68,12 @@ import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.ui.IScrollHelper
 import com.ttop.audiodeck.ui.component.base.AbsMainActivityFragment
+import com.ttop.audiodeck.ui.component.base.EXTRA_FROM_SEARCH_RESULT
+import com.ttop.audiodeck.ui.component.base.MasterDetailHandoff
 import com.ttop.audiodeck.ui.component.base.MasterDetailHost
+import com.ttop.audiodeck.ui.component.base.clearMasterDetailHandoff
+import com.ttop.audiodeck.ui.component.base.matchArtistForDetailArgs
+import com.ttop.audiodeck.ui.component.base.peekMasterDetailHandoff
 import com.ttop.audiodeck.ui.component.menu.MenuBottomSheetDialog
 import com.ttop.audiodeck.ui.component.menu.onAlbumMenu
 import com.ttop.audiodeck.ui.component.menu.onArtistMenu
@@ -76,9 +81,13 @@ import com.ttop.audiodeck.ui.component.menu.onPlaylistMenu
 import com.ttop.audiodeck.ui.component.menu.onSongMenu
 import com.ttop.audiodeck.ui.component.menu.onSongsMenu
 import com.ttop.audiodeck.ui.screen.library.albums.AlbumDetailFragment
+import com.ttop.audiodeck.ui.screen.library.albums.AlbumDetailFragmentArgs
 import com.ttop.audiodeck.ui.screen.library.artists.ArtistDetailFragment
+import com.ttop.audiodeck.ui.screen.library.artists.ArtistDetailFragmentArgs
 import com.ttop.audiodeck.ui.screen.library.genres.GenreDetailFragment
+import com.ttop.audiodeck.ui.screen.library.genres.GenreDetailFragmentArgs
 import com.ttop.audiodeck.ui.screen.library.playlists.PlaylistDetailFragment
+import com.ttop.audiodeck.ui.screen.library.playlists.PlaylistDetailFragmentArgs
 import com.ttop.audiodeck.ui.theme.AudioDeckTheme
 import com.ttop.audiodeck.util.Preferences
 import kotlinx.coroutines.flow.collectLatest
@@ -101,6 +110,9 @@ class SearchFragment : AbsMainActivityFragment(), IScrollHelper, MasterDetailHos
     private var windowLayoutInfoState by mutableStateOf<WindowLayoutInfo?>(null)
     private var autoFocusKeyboardState by mutableStateOf(false)
     private var focusAndScrollTopTrigger by mutableIntStateOf(0)
+    private var detailContainerVersion by mutableIntStateOf(0)
+    private var pendingDetailFragment: Pair<Fragment, String>? = null
+    private var activeDetailFragment: Fragment? = null
 
     private var hasInitializedFromArgs: Boolean = false
     private var hasLaunchedInitialVoiceSearch: Boolean = false
@@ -131,6 +143,15 @@ class SearchFragment : AbsMainActivityFragment(), IScrollHelper, MasterDetailHos
             )
             hasInitializedFromArgs = true
             hasLaunchedInitialVoiceSearch = true
+            val initialFilter = arguments?.let {
+                BundleCompat.getParcelable(it, FILTER, SearchFilter::class.java)
+            }
+            if (initialFilter != null && viewModel.searchFilter.value == null) {
+                viewModel.updateFilter(initialFilter)
+            }
+            if (queryState.isNotBlank() && viewModel.searchResult.value.isEmpty()) {
+                viewModel.updateQuery(mode = selectedModeState, query = queryState)
+            }
         } else if (!hasInitializedFromArgs) {
             hasInitializedFromArgs = true
             val initialMode = arguments?.let {
@@ -192,20 +213,37 @@ class SearchFragment : AbsMainActivityFragment(), IScrollHelper, MasterDetailHos
                         selectedDetailKeyState,
                         queryState,
                         selectedModeState,
-                        rawResults
+                        rawResults,
+                        detailContainerVersion
                     ) {
                         if (!isMasterDetailActive) {
                             clearDetailFragment()
-                        } else if (
-                            selectedDetailKeyState != null &&
-                            !shouldKeepSelectedSearchDetail(
-                                selectedDetailKey = selectedDetailKeyState,
-                                query = queryState,
-                                selectedMode = selectedModeState,
-                                rawResults = rawResults
-                            )
-                        ) {
-                            clearDetailFragment()
+                            return@LaunchedEffect
+                        }
+                        val handoff = peekMasterDetailHandoff()
+                        if (handoff != null) {
+                            if (rawResults.isNotEmpty()) {
+                                clearMasterDetailHandoff()
+                                showDetailFromHandoff(handoff, rawResults)
+                            } else if (queryState.isBlank()) {
+                                clearMasterDetailHandoff()
+                            }
+                            return@LaunchedEffect
+                        }
+                        val selectedKey = selectedDetailKeyState
+                        if (selectedKey != null) {
+                            if (
+                                !shouldKeepSelectedSearchDetail(
+                                    selectedDetailKey = selectedKey,
+                                    query = queryState,
+                                    selectedMode = selectedModeState,
+                                    rawResults = rawResults
+                                )
+                            ) {
+                                clearDetailFragment()
+                            } else {
+                                showDetailForSelectedKey(selectedKey, rawResults)
+                            }
                         }
                     }
 
@@ -279,15 +317,23 @@ class SearchFragment : AbsMainActivityFragment(), IScrollHelper, MasterDetailHos
                         onDetailContainerAttached = { container ->
                             container.post {
                                 if (!isAdded || !container.isAttachedToWindow) return@post
-                                val existing = childFragmentManager.findFragmentByTag(DETAIL_FRAGMENT_TAG)
-                                if (existing == null || existing.view?.parent !== container) {
-                                    if (existing != null) {
-                                        childFragmentManager.beginTransaction()
-                                            .remove(existing)
-                                            .commitAllowingStateLoss()
-                                    }
-                                    selectedDetailKeyState = null
+                                if (container.id != R.id.search_detail_fragment_container) return@post
+                                if (view?.findViewById<ViewGroup>(R.id.search_detail_fragment_container) !== container) {
+                                    return@post
                                 }
+                                val pending = pendingDetailFragment
+                                if (pending != null) {
+                                    pendingDetailFragment = null
+                                    val (fragment, key) = pending
+                                    selectedDetailKeyState = key
+                                    commitDetailFragment(container, fragment)
+                                    return@post
+                                }
+                                val existingView = childFragmentManager.findFragmentByTag(DETAIL_FRAGMENT_TAG)?.view
+                                if (existingView != null && existingView.parent !== container) {
+                                    removeEmbeddedDetailFragment()
+                                }
+                                detailContainerVersion++
                             }
                         }
                     )
@@ -298,6 +344,7 @@ class SearchFragment : AbsMainActivityFragment(), IScrollHelper, MasterDetailHos
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        removeEmbeddedDetailFragment(immediate = true)
         materialSharedAxis(view)
 
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
@@ -348,66 +395,156 @@ class SearchFragment : AbsMainActivityFragment(), IScrollHelper, MasterDetailHos
         }
     }
 
+    private fun showAlbumDetail(album: Album) {
+        val key = searchDetailKeyFor(SearchListEntry.AlbumEntry(album)) ?: "album_${album.id}"
+        val detailFragment = AlbumDetailFragment().apply {
+            arguments = albumDetailArgs(album.id)
+        }
+        showDetailFragment(detailFragment, key)
+    }
+
+    private fun showArtistDetail(artist: Artist) {
+        val key = searchDetailKeyFor(SearchListEntry.ArtistEntry(artist))
+            ?: "artist_${artist.id}_${artist.name}"
+        val detailFragment = ArtistDetailFragment().apply {
+            arguments = artistDetailArgs(artist)
+        }
+        showDetailFragment(detailFragment, key)
+    }
+
+    private fun showPlaylistDetail(playlist: PlaylistWithSongs) {
+        val key = searchDetailKeyFor(SearchListEntry.PlaylistEntry(playlist))
+            ?: "playlist_${playlist.playlistEntity.playListId}"
+        val detailFragment = PlaylistDetailFragment().apply {
+            arguments = playlistDetailArgs(playlist.playlistEntity.playListId)
+        }
+        showDetailFragment(detailFragment, key)
+    }
+
+    private fun showGenreDetail(genre: Genre) {
+        val key = searchDetailKeyFor(SearchListEntry.GenreEntry(genre))
+            ?: "genre_${genre.id}_${genre.name}"
+        val detailFragment = GenreDetailFragment().apply {
+            arguments = genreDetailArgs(genre)
+        }
+        showDetailFragment(detailFragment, key)
+    }
+
+    private fun showDetailFromHandoff(handoff: MasterDetailHandoff, rawResults: List<Any>) {
+        when (handoff.detailDestinationId) {
+            R.id.nav_album_detail -> {
+                val albumId = AlbumDetailFragmentArgs.fromBundle(handoff.arguments).albumId
+                rawResults.filterIsInstance<Album>()
+                    .firstOrNull { it.id == albumId }
+                    ?.let(::showAlbumDetail)
+            }
+
+            R.id.nav_artist_detail -> {
+                val args = ArtistDetailFragmentArgs.fromBundle(handoff.arguments)
+                matchArtistForDetailArgs(
+                    artists = rawResults.filterIsInstance<Artist>(),
+                    artistId = args.artistId,
+                    artistName = args.artistName
+                )?.let(::showArtistDetail)
+            }
+
+            R.id.nav_playlist_detail -> {
+                val playlistId = PlaylistDetailFragmentArgs.fromBundle(handoff.arguments).playlistId
+                rawResults.filterIsInstance<PlaylistWithSongs>()
+                    .firstOrNull { it.playlistEntity.playListId == playlistId }
+                    ?.let(::showPlaylistDetail)
+            }
+
+            R.id.nav_genre_detail -> {
+                val target = GenreDetailFragmentArgs.fromBundle(handoff.arguments).extraGenre
+                val genres = rawResults.filterIsInstance<Genre>()
+                val matched = genres.firstOrNull {
+                    it.id == target.id && it.name.equals(target.name, ignoreCase = true)
+                } ?: genres.firstOrNull { it.id == target.id }
+                    ?: genres.firstOrNull { it.name.equals(target.name, ignoreCase = true) }
+                matched?.let(::showGenreDetail)
+            }
+        }
+    }
+
+    private fun showDetailForSelectedKey(selectedKey: String, rawResults: List<Any>) {
+        for (item in rawResults) {
+            when (item) {
+                is Album -> if (searchDetailKeyFor(SearchListEntry.AlbumEntry(item)) == selectedKey) {
+                    showAlbumDetail(item)
+                    return
+                }
+
+                is Artist -> if (searchDetailKeyFor(SearchListEntry.ArtistEntry(item)) == selectedKey) {
+                    showArtistDetail(item)
+                    return
+                }
+
+                is PlaylistWithSongs -> if (searchDetailKeyFor(SearchListEntry.PlaylistEntry(item)) == selectedKey) {
+                    showPlaylistDetail(item)
+                    return
+                }
+
+                is Genre -> if (searchDetailKeyFor(SearchListEntry.GenreEntry(item)) == selectedKey) {
+                    showGenreDetail(item)
+                    return
+                }
+            }
+        }
+    }
+
     private fun openAlbum(album: Album, isMasterDetailActive: Boolean) {
         viewModel.saveRecentSearch(queryState)
-        val key = searchDetailKeyFor(SearchListEntry.AlbumEntry(album)) ?: "album_${album.id}"
         if (isMasterDetailActive) {
             view?.performHapticFeedback()
-            val detailFragment = AlbumDetailFragment().apply {
-                arguments = albumDetailArgs(album.id)
-            }
-            showDetailFragment(detailFragment, key)
+            showAlbumDetail(album)
             return
         }
-        findNavController().navigate(R.id.nav_album_detail, albumDetailArgs(album.id))
+        findNavController().navigate(
+            R.id.nav_album_detail,
+            albumDetailArgs(album.id).apply { putBoolean(EXTRA_FROM_SEARCH_RESULT, true) }
+        )
     }
 
     private fun openArtist(artist: Artist, isMasterDetailActive: Boolean) {
         viewModel.saveRecentSearch(queryState)
-        val key = searchDetailKeyFor(SearchListEntry.ArtistEntry(artist))
-            ?: "artist_${artist.id}_${artist.name}"
         if (isMasterDetailActive) {
             view?.performHapticFeedback()
-            val detailFragment = ArtistDetailFragment().apply {
-                arguments = artistDetailArgs(artist)
-            }
-            showDetailFragment(detailFragment, key)
+            showArtistDetail(artist)
             return
         }
-        findNavController().navigate(R.id.nav_artist_detail, artistDetailArgs(artist))
+        findNavController().navigate(
+            R.id.nav_artist_detail,
+            artistDetailArgs(artist).apply { putBoolean(EXTRA_FROM_SEARCH_RESULT, true) }
+        )
     }
 
     private fun openPlaylist(playlist: PlaylistWithSongs, isMasterDetailActive: Boolean) {
         viewModel.saveRecentSearch(queryState)
-        val key = searchDetailKeyFor(SearchListEntry.PlaylistEntry(playlist))
-            ?: "playlist_${playlist.playlistEntity.playListId}"
         if (isMasterDetailActive) {
             view?.performHapticFeedback()
-            val detailFragment = PlaylistDetailFragment().apply {
-                arguments = playlistDetailArgs(playlist.playlistEntity.playListId)
-            }
-            showDetailFragment(detailFragment, key)
+            showPlaylistDetail(playlist)
             return
         }
         findNavController().navigate(
             R.id.nav_playlist_detail,
-            playlistDetailArgs(playlist.playlistEntity.playListId)
+            playlistDetailArgs(playlist.playlistEntity.playListId).apply {
+                putBoolean(EXTRA_FROM_SEARCH_RESULT, true)
+            }
         )
     }
 
     private fun openGenre(genre: Genre, isMasterDetailActive: Boolean) {
         viewModel.saveRecentSearch(queryState)
-        val key = searchDetailKeyFor(SearchListEntry.GenreEntry(genre))
-            ?: "genre_${genre.id}_${genre.name}"
         if (isMasterDetailActive) {
             view?.performHapticFeedback()
-            val detailFragment = GenreDetailFragment().apply {
-                arguments = genreDetailArgs(genre)
-            }
-            showDetailFragment(detailFragment, key)
+            showGenreDetail(genre)
             return
         }
-        findNavController().navigate(R.id.nav_genre_detail, genreDetailArgs(genre))
+        findNavController().navigate(
+            R.id.nav_genre_detail,
+            genreDetailArgs(genre).apply { putBoolean(EXTRA_FROM_SEARCH_RESULT, true) }
+        )
     }
 
     private fun showSongMenu(song: Song) {
@@ -465,10 +602,12 @@ class SearchFragment : AbsMainActivityFragment(), IScrollHelper, MasterDetailHos
 
     private fun showDetailFragment(fragment: Fragment, key: String) {
         if (!isAdded) return
-        val container = view?.findViewById<ViewGroup>(R.id.search_detail_fragment_container) ?: return
+        val container = view?.findViewById<ViewGroup>(R.id.search_detail_fragment_container)
         activity?.hideSoftKeyboard()
         val existing = childFragmentManager.findFragmentByTag(DETAIL_FRAGMENT_TAG)
-        val isAttachedToCurrentContainer = existing != null && existing.view?.parent === container
+        val isAttachedToCurrentContainer = existing != null &&
+            container != null &&
+            existing.view?.parent === container
         if (selectedDetailKeyState == key && isAttachedToCurrentContainer) {
             return
         }
@@ -476,23 +615,58 @@ class SearchFragment : AbsMainActivityFragment(), IScrollHelper, MasterDetailHos
         fragment.arguments = (fragment.arguments ?: Bundle()).apply {
             putBoolean(MasterDetailHost.EXTRA_EMBEDDED_DETAIL, true)
         }
-        childFragmentManager.beginTransaction()
-            .setTransition(FragmentTransaction.TRANSIT_FRAGMENT_FADE)
-            .replace(R.id.search_detail_fragment_container, fragment, DETAIL_FRAGMENT_TAG)
-            .commitAllowingStateLoss()
+        if (container == null || !container.isAttachedToWindow) {
+            pendingDetailFragment = fragment to key
+            return
+        }
+        pendingDetailFragment = null
+        commitDetailFragment(container, fragment)
+    }
+
+    private fun commitDetailFragment(container: ViewGroup, fragment: Fragment) {
+        if (!isAdded || childFragmentManager.isDestroyed) return
+        val toRemove = linkedSetOf<Fragment>()
+        activeDetailFragment?.let { toRemove += it }
+        childFragmentManager.findFragmentByTag(DETAIL_FRAGMENT_TAG)?.let { toRemove += it }
+        childFragmentManager.findFragmentById(container.id)?.let { toRemove += it }
+        activeDetailFragment = fragment
+        childFragmentManager.beginTransaction().apply {
+            setTransition(FragmentTransaction.TRANSIT_FRAGMENT_FADE)
+            toRemove.forEach { existing ->
+                if (existing !== fragment) {
+                    remove(existing)
+                }
+            }
+            add(container, fragment, DETAIL_FRAGMENT_TAG)
+        }.commitAllowingStateLoss()
     }
 
     override fun clearDetailFragment() {
         selectedDetailKeyState = null
+        pendingDetailFragment = null
         removeEmbeddedDetailFragment()
     }
 
-    private fun removeEmbeddedDetailFragment() {
-        if (!isAdded) return
-        childFragmentManager.findFragmentByTag(DETAIL_FRAGMENT_TAG)?.let { existing ->
-            childFragmentManager.beginTransaction()
-                .remove(existing)
-                .commitAllowingStateLoss()
+    private fun removeEmbeddedDetailFragment(immediate: Boolean = false) {
+        pendingDetailFragment = null
+        if (!isAdded || childFragmentManager.isDestroyed) {
+            activeDetailFragment = null
+            return
+        }
+        val toRemove = linkedSetOf<Fragment>()
+        activeDetailFragment?.let { toRemove += it }
+        childFragmentManager.findFragmentByTag(DETAIL_FRAGMENT_TAG)?.let { toRemove += it }
+        childFragmentManager.findFragmentById(R.id.search_detail_fragment_container)?.let { toRemove += it }
+        activeDetailFragment = null
+        if (toRemove.isEmpty()) return
+        val transaction = childFragmentManager.beginTransaction()
+        toRemove.forEach { existing ->
+            transaction.remove(existing)
+        }
+        if (immediate) {
+            transaction.commitNowAllowingStateLoss()
+        } else {
+            transaction.commitAllowingStateLoss()
         }
     }
 
@@ -549,6 +723,7 @@ class SearchFragment : AbsMainActivityFragment(), IScrollHelper, MasterDetailHos
 
     override fun onDestroyView() {
         activity?.hideSoftKeyboard()
+        removeEmbeddedDetailFragment(immediate = true)
         super.onDestroyView()
     }
 

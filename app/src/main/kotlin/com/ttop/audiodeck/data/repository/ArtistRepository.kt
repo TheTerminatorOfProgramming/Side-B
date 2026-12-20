@@ -22,6 +22,7 @@ import com.ttop.audiodeck.core.sort.ArtistSortMode
 import com.ttop.audiodeck.data.model.Album
 import com.ttop.audiodeck.data.model.Artist
 import com.ttop.audiodeck.data.model.Song
+import com.ttop.audiodeck.extensions.media.genreNames
 import com.ttop.audiodeck.extensions.media.splitArtistNames
 import com.ttop.audiodeck.extensions.utilities.collapseSpaces
 import com.ttop.audiodeck.util.Preferences
@@ -51,7 +52,11 @@ class RealArtistRepository(
     override fun artists(): List<Artist> {
         val songs = songRepository.songs()
         val artists = if (splitMultiArtists) {
-            splitSongsIntoArtists(songs, isAlbumArtist = false)
+            splitSongsIntoArtists(
+                songs = songs,
+                isAlbumArtist = false,
+                albumSongCounts = songs.groupingBy { it.albumId }.eachCount()
+            )
         } else {
             splitIntoArtists(albumRepository.splitIntoAlbums(songs))
         }.filter { it.songCount >= 1 }
@@ -76,22 +81,26 @@ class RealArtistRepository(
                     if (merged.songCount > 0) return merged
                 }
             }
+            val albumSongCounts = songRepository.songCountsByAlbumIds(directSongs.map { it.albumId })
             return Artist(
                 id = artistId,
                 albums = albumRepository.splitIntoAlbums(
                     songs = directSongs,
-                    sortMode = AlbumSortMode.ArtistAlbums
+                    sortMode = AlbumSortMode.ArtistAlbums,
+                    albumSongCounts = albumSongCounts
                 ),
                 filterSingles = filterSingles
             )
         }
 
         val songs = songRepository.songsByArtistId(artistId)
+        val albumSongCounts = songRepository.songCountsByAlbumIds(songs.map { it.albumId })
         return Artist(
             id = artistId,
             albums = albumRepository.splitIntoAlbums(
                 songs = songs,
-                sortMode = AlbumSortMode.ArtistAlbums
+                sortMode = AlbumSortMode.ArtistAlbums,
+                albumSongCounts = albumSongCounts
             ),
             filterSingles = filterSingles
         )
@@ -104,19 +113,22 @@ class RealArtistRepository(
             return variousArtists(isAlbumArtist = false)
         }
 
-        val finalSongs = songRepository.songs().filter { song ->
+        val allSongs = songRepository.songs()
+        val finalSongs = allSongs.filter { song ->
             song.artistName.splitArtistNames(enabled = splitMultiArtists)
                 .any { it.equals(target, ignoreCase = true) }
         }
         if (finalSongs.isEmpty()) return Artist.empty
 
+        val albumSongCounts = allSongs.groupingBy { it.albumId }.eachCount()
         val canonicalName = resolveCanonicalName(finalSongs, target, isAlbumArtist = false)
         val resolvedId = resolveArtistId(finalSongs, canonicalName)
         return Artist(
             id = resolvedId,
             albums = albumRepository.splitIntoAlbums(
                 songs = finalSongs,
-                sortMode = AlbumSortMode.ArtistAlbums
+                sortMode = AlbumSortMode.ArtistAlbums,
+                albumSongCounts = albumSongCounts
             ),
             filterSingles = filterSingles,
             isAlbumArtist = false,
@@ -125,14 +137,24 @@ class RealArtistRepository(
     }
 
     override fun artists(query: String): List<Artist> {
-        val songs = songRepository.songs().filter {
+        val allSongs = songRepository.songs()
+        val albumSongCounts = allSongs.groupingBy { it.albumId }.eachCount()
+        val songs = allSongs.filter {
             it.artistName.contains(query, ignoreCase = true)
         }
         val artists = if (splitMultiArtists) {
-            splitSongsIntoArtists(songs, isAlbumArtist = false)
-                .filter { it.name.contains(query, ignoreCase = true) }
+            splitSongsIntoArtists(
+                songs = songs,
+                isAlbumArtist = false,
+                albumSongCounts = albumSongCounts
+            ).filter { it.name.contains(query, ignoreCase = true) }
         } else {
-            splitIntoArtists(albumRepository.splitIntoAlbums(songs))
+            splitIntoArtists(
+                albumRepository.splitIntoAlbums(
+                    songs = songs,
+                    albumSongCounts = albumSongCounts
+                )
+            )
         }
         return sortArtists(artists)
     }
@@ -140,7 +162,11 @@ class RealArtistRepository(
     override fun albumArtists(): List<Artist> {
         val songs = songRepository.songs()
         val albumArtists = if (splitMultiArtists) {
-            splitSongsIntoArtists(songs, isAlbumArtist = true)
+            splitSongsIntoArtists(
+                songs = songs,
+                isAlbumArtist = true,
+                albumSongCounts = songs.groupingBy { it.albumId }.eachCount()
+            )
         } else {
             splitIntoAlbumArtists(albumRepository.splitIntoAlbums(songs))
         }.filter { it.songCount >= 1 }
@@ -154,8 +180,11 @@ class RealArtistRepository(
             return variousArtists(isAlbumArtist = true)
         }
 
+        val allSongs = songRepository.songs()
+        val albumSongCounts = allSongs.groupingBy { it.albumId }.eachCount()
+
         if (splitMultiArtists) {
-            val matchedSongs = songRepository.songs().filter { song ->
+            val matchedSongs = allSongs.filter { song ->
                 song.albumArtistName.splitArtistNames(enabled = true)
                     .any { it.equals(target, ignoreCase = true) }
             }
@@ -166,7 +195,8 @@ class RealArtistRepository(
                 id = resolvedId,
                 albums = albumRepository.splitIntoAlbums(
                     songs = matchedSongs,
-                    sortMode = AlbumSortMode.ArtistAlbums
+                    sortMode = AlbumSortMode.ArtistAlbums,
+                    albumSongCounts = albumSongCounts
                 ),
                 filterSingles = filterSingles,
                 isAlbumArtist = true,
@@ -174,45 +204,65 @@ class RealArtistRepository(
             )
         }
 
-        val songs = songRepository.songs().filter {
+        val songs = allSongs.filter {
             it.albumArtistName?.trim()?.collapseSpaces().equals(target, ignoreCase = true)
         }
         return Artist(
             artistName = target,
             albums = albumRepository.splitIntoAlbums(
                 songs = songs,
-                sortMode = AlbumSortMode.ArtistAlbums
+                sortMode = AlbumSortMode.ArtistAlbums,
+                albumSongCounts = albumSongCounts
             ),
             filterSingles = filterSingles
         )
     }
 
     override fun albumArtists(query: String): List<Artist> {
-        val songs = songRepository.songs().filter {
+        val allSongs = songRepository.songs()
+        val albumSongCounts = allSongs.groupingBy { it.albumId }.eachCount()
+        val songs = allSongs.filter {
             it.albumArtistName?.contains(query, ignoreCase = true) == true
         }
         val artists = if (splitMultiArtists) {
-            splitSongsIntoArtists(songs, isAlbumArtist = true)
-                .filter { it.name.contains(query, ignoreCase = true) }
+            splitSongsIntoArtists(
+                songs = songs,
+                isAlbumArtist = true,
+                albumSongCounts = albumSongCounts
+            ).filter { it.name.contains(query, ignoreCase = true) }
         } else {
-            splitIntoAlbumArtists(albumRepository.splitIntoAlbums(songs))
+            splitIntoAlbumArtists(
+                albumRepository.splitIntoAlbums(
+                    songs = songs,
+                    albumSongCounts = albumSongCounts
+                )
+            )
         }
         return sortArtists(artists)
     }
 
     override fun similarAlbumArtists(artist: Artist): List<Artist> {
-        val genreNames = artist.songs.mapNotNull { it.genreName?.lowercase() }.toSet()
+        val genreNames = artist.songs
+            .flatMap { it.genreNames() }
+            .map { it.lowercase() }
+            .toSet()
         if (genreNames.isEmpty()) {
             return arrayListOf()
         }
-        val songs = songRepository.songs().filter { song ->
-            val songGenre = song.genreName?.lowercase()
-            songGenre != null &&
-                songGenre in genreNames &&
-                !song.albumArtistName.isNullOrBlank() &&
-                !song.albumArtistName.equals(artist.name, ignoreCase = true)
+        val allSongs = songRepository.songs()
+        val albumSongCounts = allSongs.groupingBy { it.albumId }.eachCount()
+        val songs = allSongs.filter { song ->
+            !song.albumArtistName.isNullOrBlank() &&
+                !song.albumArtistName.equals(artist.name, ignoreCase = true) &&
+                song.genreNames().any { it.lowercase() in genreNames }
         }
-        return splitIntoAlbumArtists(albumRepository.splitIntoAlbums(songs, sorted = false))
+        return splitIntoAlbumArtists(
+            albumRepository.splitIntoAlbums(
+                songs = songs,
+                sorted = false,
+                albumSongCounts = albumSongCounts
+            )
+        )
             .filterNot { it.name.equals(artist.name, ignoreCase = true) }
             .take(MAX_SIMILAR_ARTISTS)
     }
@@ -233,8 +283,13 @@ class RealArtistRepository(
         )
     }
 
-    private fun splitSongsIntoArtists(songs: List<Song>, isAlbumArtist: Boolean): List<Artist> {
+    private fun splitSongsIntoArtists(
+        songs: List<Song>,
+        isAlbumArtist: Boolean,
+        albumSongCounts: Map<Long, Int>? = null
+    ): List<Artist> {
         val filterSingles = this.filterSingles
+        val effectiveAlbumSongCounts = albumSongCounts ?: songs.groupingBy { it.albumId }.eachCount()
         val grouped = LinkedHashMap<String, MutableList<Song>>()
         val canonicalNames = HashMap<String, String>()
 
@@ -257,7 +312,8 @@ class RealArtistRepository(
             val displayName = canonicalNames[key] ?: return@mapNotNull null
             val sortedAlbums = albumRepository.splitIntoAlbums(
                 songs = artistSongs,
-                sortMode = AlbumSortMode.ArtistAlbums
+                sortMode = AlbumSortMode.ArtistAlbums,
+                albumSongCounts = effectiveAlbumSongCounts
             )
             if (Artist.VARIOUS_ARTISTS_DISPLAY_NAME.equals(displayName, ignoreCase = true)) {
                 Artist(
@@ -319,7 +375,12 @@ class RealArtistRepository(
 
     fun splitIntoAlbumArtists(albums: List<Album>): List<Artist> {
         if (splitMultiArtists) {
-            return splitSongsIntoArtists(albums.flatMap { it.songs }, isAlbumArtist = true)
+            val albumSongCounts = albums.associate { it.id to maxOf(it.songCount, it.librarySongCount) }
+            return splitSongsIntoArtists(
+                songs = albums.flatMap { it.songs },
+                isAlbumArtist = true,
+                albumSongCounts = albumSongCounts
+            )
         }
         val filterSingles = this.filterSingles
         return albums.groupBy { it.albumArtistName?.collapseSpaces()?.lowercase() }

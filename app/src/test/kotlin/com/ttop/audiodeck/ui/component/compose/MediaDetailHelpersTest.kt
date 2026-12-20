@@ -1,6 +1,8 @@
 package com.ttop.audiodeck.ui.component.compose
 
 import com.ttop.audiodeck.core.model.sort.SortKey
+import com.ttop.audiodeck.data.model.Album
+import com.ttop.audiodeck.data.model.Artist
 import com.ttop.audiodeck.data.model.Song
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -117,5 +119,119 @@ class MediaDetailHelpersTest {
         val raw = "<p>Daft Punk &amp; friends<br/>Formed in 1993.</p><a href=\"https://last.fm\">Read &quot;more&quot;</a>"
         assertEquals("Daft Punk & friends\nFormed in 1993.\n\nRead \"more\"", cleanWikiText(raw))
         assertEquals("", cleanWikiText("   "))
+    }
+
+    @Test
+    fun `resolveArtistSingleGridColumns uses two columns only in standalone landscape vertical mode`() {
+        assertEquals(
+            1,
+            resolveArtistSingleGridColumns(
+                isEmbeddedInMasterDetail = true,
+                isLandscape = true,
+                isHorizontalAlbums = false
+            )
+        )
+        assertEquals(
+            2,
+            resolveArtistSingleGridColumns(
+                isEmbeddedInMasterDetail = false,
+                isLandscape = true,
+                isHorizontalAlbums = false
+            )
+        )
+        assertEquals(
+            1,
+            resolveArtistSingleGridColumns(
+                isEmbeddedInMasterDetail = false,
+                isLandscape = true,
+                isHorizontalAlbums = true
+            )
+        )
+        assertEquals(
+            1,
+            resolveArtistSingleGridColumns(
+                isEmbeddedInMasterDetail = false,
+                isLandscape = false,
+                isHorizontalAlbums = false
+            )
+        )
+    }
+
+    @Test
+    fun `Artist separates fullAlbums and singles while respecting filterSingles`() {
+        val fullAlbum = Album(
+            id = 10L,
+            artistName = "Daft Punk",
+            albumArtistName = "Daft Punk",
+            year = 2001,
+            firstSongIndex = 0,
+            songs = listOf(song(trackNumber = 1), song(trackNumber = 2))
+        )
+        val singleRelease = Album(
+            id = 11L,
+            artistName = "Daft Punk",
+            albumArtistName = "Daft Punk",
+            year = 2013,
+            firstSongIndex = 0,
+            songs = listOf(song(trackNumber = 1, albumName = "Get Lucky", year = 2013))
+        )
+
+        val artistWithSingles = Artist(
+            id = 20L,
+            albums = listOf(fullAlbum, singleRelease),
+            filterSingles = false
+        )
+        assertEquals(listOf(fullAlbum, singleRelease), artistWithSingles.sortedAlbums)
+        assertEquals(2, artistWithSingles.albumCount)
+        assertEquals(listOf(fullAlbum), artistWithSingles.fullAlbums)
+        assertEquals(listOf(singleRelease), artistWithSingles.singles)
+        assertEquals(1, artistWithSingles.fullAlbumCount)
+        assertEquals(1, artistWithSingles.singleCount)
+
+        val artistIgnoringSingles = artistWithSingles.copy(filterSingles = true)
+        assertEquals(listOf(fullAlbum, singleRelease), artistIgnoringSingles.sortedAlbums)
+        assertEquals(2, artistIgnoringSingles.albumCount)
+        assertEquals(listOf(fullAlbum), artistIgnoringSingles.fullAlbums)
+        assertTrue(artistIgnoringSingles.singles.isEmpty())
+        assertEquals(1, artistIgnoringSingles.fullAlbumCount)
+        assertEquals(0, artistIgnoringSingles.singleCount)
+    }
+
+    @Test
+    fun `Artist keeps multi-track library albums in fullAlbums when artist has only one track on them`() {
+        val compilationAlbum = Album(
+            id = 12L,
+            artistName = "Daft Punk",
+            albumArtistName = "Various Artists",
+            year = 2010,
+            firstSongIndex = 0,
+            songs = listOf(song(trackNumber = 4, albumName = "Tron: Legacy", year = 2010)),
+            librarySongCount = 12
+        )
+        val trueSingle = Album(
+            id = 13L,
+            artistName = "Daft Punk",
+            albumArtistName = "Daft Punk",
+            year = 2013,
+            firstSongIndex = 0,
+            songs = listOf(song(trackNumber = 1, albumName = "Get Lucky", year = 2013)),
+            librarySongCount = 1
+        )
+
+        val artist = Artist(
+            id = 20L,
+            albums = listOf(compilationAlbum, trueSingle),
+            filterSingles = false
+        )
+        assertFalse(compilationAlbum.isSingle)
+        assertTrue(trueSingle.isSingle)
+        assertEquals(listOf(compilationAlbum, trueSingle), artist.sortedAlbums)
+        assertEquals(listOf(compilationAlbum), artist.fullAlbums)
+        assertEquals(listOf(trueSingle), artist.singles)
+
+        val artistIgnoringSingles = artist.copy(filterSingles = true)
+        assertEquals(listOf(compilationAlbum, trueSingle), artistIgnoringSingles.sortedAlbums)
+        assertEquals(listOf(compilationAlbum), artistIgnoringSingles.fullAlbums)
+        assertTrue(artistIgnoringSingles.singles.isEmpty())
     }
 }

@@ -46,8 +46,11 @@ import com.ttop.audiodeck.ui.IScrollHelper
 import com.ttop.audiodeck.ui.component.compose.resolveEffectiveGridSize
 import com.ttop.audiodeck.ui.component.compose.resolveMaxGridSize
 import com.ttop.audiodeck.ui.component.menu.MenuBottomSheetDialog
+import com.ttop.audiodeck.ui.component.menu.MenuSectionSpec
 import com.ttop.audiodeck.ui.dialogs.playlists.ImportPlaylistDialog
+import com.ttop.audiodeck.ui.screen.library.ReloadType
 import com.ttop.audiodeck.ui.screen.other.ShuffleModeFragment
+import com.ttop.audiodeck.util.IGNORE_ARTICLES_WHEN_SORTING
 import com.ttop.audiodeck.util.NAV_RAIL_EXPANDED
 import com.ttop.audiodeck.util.Preferences
 import org.koin.android.ext.android.inject
@@ -72,11 +75,14 @@ abstract class AbsLibraryTabFragment :
     open val supportsMasterDetail: Boolean = false
     @get:StringRes
     open val masterDetailEmptyTextRes: Int = 0
+    @get:StringRes
+    open val tabMenuTitleRes: Int = R.string.menu_label
     open val masterDetailGridSizeKey: String? = null
     @get:StringRes
     open val emptyMessageRes: Int = R.string.empty_label
 
     protected open val showGridSizeOption: Boolean = false
+    protected open val showIgnoreArticlesOption: Boolean = true
     protected open val gridSizePrefKey: String? = null
     protected open val gridSizeFoldablePrefKey: String? = null
 
@@ -85,12 +91,17 @@ abstract class AbsLibraryTabFragment :
     protected var scrollToTopTrigger by mutableIntStateOf(0)
     protected var clearSelectionTrigger by mutableIntStateOf(0)
     protected var layoutPrefsVersion by mutableIntStateOf(0)
+    protected var sortPrefsVersion by mutableIntStateOf(0)
     protected var detailContainerVersion by mutableIntStateOf(0)
 
     private var pendingDetailFragment: Pair<Fragment, String>? = null
+    private var activeDetailFragment: Fragment? = null
 
     protected val isMasterDetailActive: Boolean
         get() = supportsMasterDetail && resources.isTablet
+
+    override val handlesEmbeddedDetailMenu: Boolean
+        get() = isMasterDetailActive
 
     protected open val defaultGridSize: Int
         get() = if (isMasterDetailActive) 1 else resources.getInteger(R.integer.default_list_columns)
@@ -128,10 +139,18 @@ abstract class AbsLibraryTabFragment :
         navRailExpandedState = Preferences.navRailExpanded
         Preferences.registerOnSharedPreferenceChangeListener(this)
 
+        removeEmbeddedDetailFragment(immediate = true)
         if (!isMasterDetailActive) {
-            removeEmbeddedDetailFragment()
             if (!supportsMasterDetail) {
                 selectedDetailKeyState = null
+            }
+        } else {
+            peekMasterDetailHandoff()?.let { handoff ->
+                val resolvedKey = resolveDetailKeyFromHandoff(handoff)
+                if (resolvedKey != null) {
+                    selectedDetailKeyState = resolvedKey
+                    clearMasterDetailHandoff()
+                }
             }
         }
 
@@ -154,7 +173,7 @@ abstract class AbsLibraryTabFragment :
 
     override fun onDestroyView() {
         Preferences.unregisterOnSharedPreferenceChangeListener(this)
-        pendingDetailFragment = null
+        removeEmbeddedDetailFragment(immediate = true)
         super.onDestroyView()
     }
 
@@ -170,6 +189,7 @@ abstract class AbsLibraryTabFragment :
     override fun onSharedPreferenceChanged(preferences: SharedPreferences, key: String?) {
         when (key) {
             NAV_RAIL_EXPANDED -> navRailExpandedState = Preferences.navRailExpanded
+            IGNORE_ARTICLES_WHEN_SORTING -> sortPrefsVersion++
         }
     }
 
@@ -214,8 +234,47 @@ abstract class AbsLibraryTabFragment :
 
     protected open fun onTabMenuItemSelected(item: MenuItem): Boolean = false
 
+    private fun activeEmbeddedDetailMenuProvider(): EmbeddedDetailMenuProvider? {
+        if (!isAdded || !isMasterDetailActive) return null
+        val detail = childFragmentManager.findFragmentByTag(DETAIL_FRAGMENT_TAG)
+        return if (detail != null && detail.isAdded) detail as? EmbeddedDetailMenuProvider else null
+    }
+
     protected fun showTabMenu() {
         if (!isAdded) return
+        if (activeEmbeddedDetailMenuProvider() != null) {
+            MenuBottomSheetDialog.showSectionsForHost(
+                host = this,
+                sections = listOf(
+                    MenuSectionSpec(
+                        titleProvider = { host ->
+                            host.activeEmbeddedDetailMenuProvider()?.detailMenuTitle
+                        },
+                        menuResProvider = { host ->
+                            host.activeEmbeddedDetailMenuProvider()?.detailMenuRes ?: 0
+                        },
+                        onPrepareMenu = { host, menu ->
+                            host.activeEmbeddedDetailMenuProvider()?.prepareDetailMenu(menu)
+                        },
+                        onMenuItemSelected = { host, item ->
+                            host.activeEmbeddedDetailMenuProvider()?.selectDetailMenuItem(item) == true
+                        }
+                    ),
+                    MenuSectionSpec(
+                        titleProvider = { host -> host.getString(host.tabMenuTitleRes) },
+                        menuResProvider = { R.menu.menu_library },
+                        onPrepareMenu = { host, menu ->
+                            host.prepareBaseTabMenu(menu)
+                            host.onPrepareTabMenu(menu)
+                        },
+                        onMenuItemSelected = { host, item ->
+                            host.handleTabMenuItemSelected(item)
+                        }
+                    )
+                )
+            )
+            return
+        }
         MenuBottomSheetDialog.showForHost(
             host = this,
             menuRes = R.menu.menu_library,
@@ -241,6 +300,15 @@ abstract class AbsLibraryTabFragment :
             }
         } else {
             menu.removeItem(R.id.action_grid_size)
+        }
+
+        if (showIgnoreArticlesOption) {
+            menu.findItem(R.id.action_ignore_articles)?.apply {
+                isCheckable = true
+                isChecked = Preferences.ignoreArticlesWhenSorting
+            }
+        } else {
+            menu.removeItem(R.id.action_ignore_articles)
         }
     }
 
@@ -288,6 +356,14 @@ abstract class AbsLibraryTabFragment :
         }
 
         return when (item.itemId) {
+            R.id.action_ignore_articles -> {
+                val isChecked = !Preferences.ignoreArticlesWhenSorting
+                Preferences.ignoreArticlesWhenSorting = isChecked
+                item.isChecked = isChecked
+                sortPrefsVersion++
+                reloadLibraryForSortPreferenceChange()
+                true
+            }
             R.id.action_shuffle -> {
                 onShuffleClicked()
                 true
@@ -302,6 +378,15 @@ abstract class AbsLibraryTabFragment :
             }
             else -> false
         }
+    }
+
+    private fun reloadLibraryForSortPreferenceChange() {
+        libraryViewModel.forceReload(ReloadType.Songs)
+        libraryViewModel.forceReload(ReloadType.Albums)
+        libraryViewModel.forceReload(ReloadType.Artists)
+        libraryViewModel.forceReload(ReloadType.Genres)
+        libraryViewModel.forceReload(ReloadType.Playlists)
+        libraryViewModel.forceReload(ReloadType.Folders)
     }
 
     protected fun <T : AbsLibraryTabFragment> T.showHostItemMenu(
@@ -337,6 +422,8 @@ abstract class AbsLibraryTabFragment :
         )
     }
 
+    internal open fun resolveDetailKeyFromHandoff(handoff: MasterDetailHandoff): String? = null
+
     protected fun showDetailFragment(fragment: Fragment, key: String) {
         if (!isMasterDetailActive || !isAdded) return
         val existing = childFragmentManager.findFragmentByTag(DETAIL_FRAGMENT_TAG)
@@ -356,10 +443,7 @@ abstract class AbsLibraryTabFragment :
             return
         }
         pendingDetailFragment = null
-        childFragmentManager.beginTransaction()
-            .setTransition(FragmentTransaction.TRANSIT_FRAGMENT_FADE)
-            .replace(R.id.detail_fragment_container, fragment, DETAIL_FRAGMENT_TAG)
-            .commitAllowingStateLoss()
+        commitDetailFragment(container, fragment)
     }
 
     protected fun onDetailContainerAttached(container: FragmentContainerView) {
@@ -368,25 +452,41 @@ abstract class AbsLibraryTabFragment :
             if (container.id != R.id.detail_fragment_container || !container.isAttachedToWindow) {
                 return@post
             }
+            if (view?.findViewById<ViewGroup>(R.id.detail_fragment_container) !== container) {
+                return@post
+            }
             val pending = pendingDetailFragment
             if (pending != null) {
                 pendingDetailFragment = null
                 val (fragment, key) = pending
                 selectedDetailKeyState = key
-                childFragmentManager.beginTransaction()
-                    .setTransition(FragmentTransaction.TRANSIT_FRAGMENT_FADE)
-                    .replace(R.id.detail_fragment_container, fragment, DETAIL_FRAGMENT_TAG)
-                    .commitAllowingStateLoss()
+                commitDetailFragment(container, fragment)
                 return@post
             }
-            val existing = childFragmentManager.findFragmentByTag(DETAIL_FRAGMENT_TAG)
-            if (existing != null && existing.view?.parent !== container) {
-                childFragmentManager.beginTransaction()
-                    .remove(existing)
-                    .commitAllowingStateLoss()
+            val existingView = childFragmentManager.findFragmentByTag(DETAIL_FRAGMENT_TAG)?.view
+            if (existingView != null && existingView.parent !== container) {
+                removeEmbeddedDetailFragment()
             }
             detailContainerVersion++
         }
+    }
+
+    private fun commitDetailFragment(container: ViewGroup, fragment: Fragment) {
+        if (!isAdded || childFragmentManager.isDestroyed) return
+        val toRemove = linkedSetOf<Fragment>()
+        activeDetailFragment?.let { toRemove += it }
+        childFragmentManager.findFragmentByTag(DETAIL_FRAGMENT_TAG)?.let { toRemove += it }
+        childFragmentManager.findFragmentById(container.id)?.let { toRemove += it }
+        activeDetailFragment = fragment
+        childFragmentManager.beginTransaction().apply {
+            setTransition(FragmentTransaction.TRANSIT_FRAGMENT_FADE)
+            toRemove.forEach { existing ->
+                if (existing !== fragment) {
+                    remove(existing)
+                }
+            }
+            add(container, fragment, DETAIL_FRAGMENT_TAG)
+        }.commitAllowingStateLoss()
     }
 
     override fun clearDetailFragment() {
@@ -395,12 +495,26 @@ abstract class AbsLibraryTabFragment :
         removeEmbeddedDetailFragment()
     }
 
-    protected fun removeEmbeddedDetailFragment() {
-        if (!isAdded) return
-        childFragmentManager.findFragmentByTag(DETAIL_FRAGMENT_TAG)?.let { existing ->
-            childFragmentManager.beginTransaction()
-                .remove(existing)
-                .commitAllowingStateLoss()
+    protected fun removeEmbeddedDetailFragment(immediate: Boolean = false) {
+        pendingDetailFragment = null
+        if (!isAdded || childFragmentManager.isDestroyed) {
+            activeDetailFragment = null
+            return
+        }
+        val toRemove = linkedSetOf<Fragment>()
+        activeDetailFragment?.let { toRemove += it }
+        childFragmentManager.findFragmentByTag(DETAIL_FRAGMENT_TAG)?.let { toRemove += it }
+        childFragmentManager.findFragmentById(R.id.detail_fragment_container)?.let { toRemove += it }
+        activeDetailFragment = null
+        if (toRemove.isEmpty()) return
+        val transaction = childFragmentManager.beginTransaction()
+        toRemove.forEach { existing ->
+            transaction.remove(existing)
+        }
+        if (immediate) {
+            transaction.commitNowAllowingStateLoss()
+        } else {
+            transaction.commitAllowingStateLoss()
         }
     }
 

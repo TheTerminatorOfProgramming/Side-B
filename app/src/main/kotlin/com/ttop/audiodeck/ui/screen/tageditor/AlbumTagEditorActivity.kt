@@ -33,6 +33,7 @@ import com.ttop.audiodeck.R
 import com.ttop.audiodeck.data.local.MetadataReader
 import com.ttop.audiodeck.data.local.toBitmap
 import com.ttop.audiodeck.data.remote.discogs.model.DiscogsSearchResult
+import com.ttop.audiodeck.extensions.media.appendGenreTag
 import com.ttop.audiodeck.extensions.openUrl
 import com.ttop.audiodeck.ui.component.preferences.dialog.DiscogsTokenDialogFragment
 import com.ttop.audiodeck.util.Preferences
@@ -182,11 +183,7 @@ class AlbumTagEditorActivity : AbsTagEditorActivity() {
     }
 
     override fun onDefaultGenreSelection(genre: String) {
-        this.genre = if (this.genre.isNotBlank()) {
-            "${this.genre};$genre"
-        } else {
-            genre
-        }
+        this.genre = appendGenreTag(this.genre, genre)
     }
 
     override fun downloadOnlineImage() {

@@ -24,7 +24,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -33,6 +32,7 @@ import com.ttop.audiodeck.data.local.MetadataReader
 import com.ttop.audiodeck.data.local.toBitmap
 import com.ttop.audiodeck.data.remote.discogs.model.DiscogsSearchResult
 import com.ttop.audiodeck.data.remote.musicbrainz.model.MusicBrainzRecording
+import com.ttop.audiodeck.extensions.media.appendGenreTag
 import com.ttop.audiodeck.extensions.openUrl
 import com.ttop.audiodeck.ui.component.preferences.dialog.DiscogsTokenDialogFragment
 import com.ttop.audiodeck.util.Preferences
@@ -421,11 +421,7 @@ class SongTagEditorActivity : AbsTagEditorActivity() {
     }
 
     override fun onDefaultGenreSelection(genre: String) {
-        this.genre = if (this.genre.isNotBlank()) {
-            "${this.genre};$genre"
-        } else {
-            genre
-        }
+        this.genre = appendGenreTag(this.genre, genre)
     }
 
     override fun downloadOnlineImage() {

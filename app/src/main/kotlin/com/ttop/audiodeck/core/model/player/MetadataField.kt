@@ -84,7 +84,7 @@ class MetadataField(
                                     .takeIf { ext -> ext.isNotEmpty() }
                                 else -> null
                             }
-                            MetadataReader.GENRE -> metadataReader.genre()
+                            MetadataReader.GENRE -> metadataReader.mergedGenres()
                             else -> metadataReader.first(it.content.key)
                         }
                     }

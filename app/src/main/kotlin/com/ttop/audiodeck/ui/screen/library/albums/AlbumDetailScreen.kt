@@ -99,7 +99,7 @@ fun AlbumDetailScreen(
     onPlayAll: () -> Unit,
     onShuffleAll: () -> Unit,
     onSearchClick: () -> Unit,
-    onOverflowClick: () -> Unit,
+    onOverflowClick: (() -> Unit)?,
     onSongSortClick: () -> Unit,
     onMoreAlbumsSortClick: () -> Unit,
     onSongClick: (index: Int, song: Song) -> Unit,
@@ -131,8 +131,13 @@ fun AlbumDetailScreen(
     }
 
     val buttonsOnTop = com.ttop.audiodeck.util.Preferences.bottomButtonsOnTop
+    val hasFloatingControls = !isEmbedded || onOverflowClick != null
     val bottomClearance = rememberDetailBottomClearance(isEmbedded, miniPlayerBottomPadding)
-    val effectiveBottomPadding = if (inSelectionMode || !buttonsOnTop) bottomClearance + 88.dp else bottomClearance + 16.dp
+    val effectiveBottomPadding = if (inSelectionMode || (!buttonsOnTop && hasFloatingControls)) {
+        bottomClearance + 88.dp
+    } else {
+        bottomClearance + 16.dp
+    }
 
     val albumArtistName = if (!album.albumArtistName.isNullOrEmpty()) {
         album.albumArtistName
@@ -213,6 +218,7 @@ fun AlbumDetailScreen(
                         wikiTitle = wikiTitle,
                         wikiContent = wikiContent,
                         includeInlineHeader = false,
+                        reserveTopButtonSpace = false,
                         compactSongView = compactSongView,
                         songSortKey = songSortKey,
                         currentSongId = currentSongId,
@@ -273,6 +279,7 @@ fun AlbumDetailScreen(
                     wikiTitle = wikiTitle,
                     wikiContent = wikiContent,
                     includeInlineHeader = true,
+                    reserveTopButtonSpace = hasFloatingControls,
                     compactSongView = compactSongView,
                     songSortKey = songSortKey,
                     currentSongId = currentSongId,
@@ -362,6 +369,7 @@ private fun AlbumDetailContentList(
     wikiTitle: String?,
     wikiContent: String?,
     includeInlineHeader: Boolean,
+    reserveTopButtonSpace: Boolean,
     compactSongView: Boolean,
     songSortKey: SortKey,
     currentSongId: Long,
@@ -403,7 +411,8 @@ private fun AlbumDetailContentList(
                     onSubtitleClick = onSubtitleClick,
                     onPlayClick = onPlayAll,
                     onShuffleClick = onShuffleAll,
-                    onSearchClick = onSearchClick
+                    onSearchClick = onSearchClick,
+                    reserveTopButtonSpace = reserveTopButtonSpace
                 )
             }
         }

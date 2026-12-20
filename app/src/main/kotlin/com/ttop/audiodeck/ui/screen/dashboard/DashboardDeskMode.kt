@@ -82,6 +82,8 @@ internal fun DeskModeContent(
     nightDim: Boolean,
     showLyrics: Boolean,
     lyricsOverAlbumArt: Boolean,
+    lyricsPinchToZoom: Boolean = false,
+    onLyricsFontSizeChange: (isSynced: Boolean, sizeSp: Int) -> Unit = { _, _ -> },
     onSelectMode: (DashboardMode) -> Unit,
     onToggleKeepScreenAwake: () -> Unit,
     onToggleNightDim: () -> Unit,
@@ -235,6 +237,8 @@ internal fun DeskModeContent(
                             nightDim = nightDim,
                             showLyrics = showLyrics,
                             lyricsOverAlbumArt = lyricsOverAlbumArt,
+                            lyricsPinchToZoom = lyricsPinchToZoom,
+                            onLyricsFontSizeChange = onLyricsFontSizeChange,
                             onOpenQueue = onOpenQueue,
                             onSeekTo = onSeekTo,
                             onTogglePlayPause = onTogglePlayPause,
@@ -264,6 +268,8 @@ internal fun DeskModeContent(
                             lyricsViewSettings = lyricsViewSettings,
                             nightDim = nightDim,
                             showLyrics = showLyrics,
+                            lyricsPinchToZoom = lyricsPinchToZoom,
+                            onLyricsFontSizeChange = onLyricsFontSizeChange,
                             onOpenQueue = onOpenQueue,
                             onSeekTo = onSeekTo,
                             onTogglePlayPause = onTogglePlayPause,
@@ -294,6 +300,8 @@ internal fun DeskModeContent(
                             nightDim = nightDim,
                             showLyrics = showLyrics,
                             lyricsOverAlbumArt = lyricsOverAlbumArt,
+                            lyricsPinchToZoom = lyricsPinchToZoom,
+                            onLyricsFontSizeChange = onLyricsFontSizeChange,
                             onOpenQueue = onOpenQueue,
                             onSeekTo = onSeekTo,
                             onTogglePlayPause = onTogglePlayPause,
@@ -330,6 +338,8 @@ private fun DeskTabletopLayout(
     nightDim: Boolean,
     showLyrics: Boolean,
     lyricsOverAlbumArt: Boolean,
+    lyricsPinchToZoom: Boolean,
+    onLyricsFontSizeChange: (isSynced: Boolean, sizeSp: Int) -> Unit,
     onOpenQueue: () -> Unit,
     onSeekTo: (Long) -> Unit,
     onTogglePlayPause: () -> Unit,
@@ -397,6 +407,8 @@ private fun DeskTabletopLayout(
                                 isPlaying = isPlaying,
                                 palette = palette,
                                 onSeekTo = onSeekTo,
+                                pinchToZoomEnabled = lyricsPinchToZoom,
+                                onLyricsFontSizeChange = onLyricsFontSizeChange,
                                 isOverlay = true,
                                 nightDim = nightDim,
                                 modifier = Modifier.fillMaxSize()
@@ -413,6 +425,8 @@ private fun DeskTabletopLayout(
                                 isPlaying = isPlaying,
                                 palette = palette,
                                 onSeekTo = onSeekTo,
+                                pinchToZoomEnabled = lyricsPinchToZoom,
+                                onLyricsFontSizeChange = onLyricsFontSizeChange,
                                 modifier = Modifier.fillMaxSize()
                             )
                         } else {
@@ -508,6 +522,8 @@ private fun DeskLandscapeLayout(
     lyricsViewSettings: LyricsViewSettings,
     nightDim: Boolean,
     showLyrics: Boolean,
+    lyricsPinchToZoom: Boolean,
+    onLyricsFontSizeChange: (isSynced: Boolean, sizeSp: Int) -> Unit,
     onOpenQueue: () -> Unit,
     onSeekTo: (Long) -> Unit,
     onTogglePlayPause: () -> Unit,
@@ -617,6 +633,8 @@ private fun DeskLandscapeLayout(
                                 isPlaying = isPlaying,
                                 palette = palette,
                                 onSeekTo = onSeekTo,
+                                pinchToZoomEnabled = lyricsPinchToZoom,
+                                onLyricsFontSizeChange = onLyricsFontSizeChange,
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .weight(1f)
@@ -696,6 +714,8 @@ private fun DeskPortraitLayout(
     nightDim: Boolean,
     showLyrics: Boolean,
     lyricsOverAlbumArt: Boolean,
+    lyricsPinchToZoom: Boolean,
+    onLyricsFontSizeChange: (isSynced: Boolean, sizeSp: Int) -> Unit,
     onOpenQueue: () -> Unit,
     onSeekTo: (Long) -> Unit,
     onTogglePlayPause: () -> Unit,
@@ -751,6 +771,8 @@ private fun DeskPortraitLayout(
                             isPlaying = isPlaying,
                             palette = palette,
                             onSeekTo = onSeekTo,
+                            pinchToZoomEnabled = lyricsPinchToZoom,
+                            onLyricsFontSizeChange = onLyricsFontSizeChange,
                             isOverlay = true,
                             nightDim = nightDim,
                             modifier = Modifier.fillMaxSize()
@@ -767,6 +789,8 @@ private fun DeskPortraitLayout(
                             isPlaying = isPlaying,
                             palette = palette,
                             onSeekTo = onSeekTo,
+                            pinchToZoomEnabled = lyricsPinchToZoom,
+                            onLyricsFontSizeChange = onLyricsFontSizeChange,
                             modifier = Modifier.fillMaxSize()
                         )
                     } else {

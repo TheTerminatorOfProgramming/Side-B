@@ -35,6 +35,7 @@ import com.ttop.audiodeck.data.SearchFilter
 import com.ttop.audiodeck.data.model.*
 import com.ttop.audiodeck.extensions.media.artistNames
 import com.ttop.audiodeck.extensions.media.displayArtistName
+import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.ui.screen.info.PlayInfoFragmentArgs
 import com.ttop.audiodeck.ui.screen.info.SongDetailFragmentArgs
 import com.ttop.audiodeck.ui.screen.library.albums.AlbumDetailFragmentArgs
@@ -180,6 +181,33 @@ private fun showArtistPickerDialog(
             artistNames.getOrNull(which)?.let(onSelected)
         }
         .show()
+}
+
+/**
+ * Navigates to the genre detail page for the given [genres].
+ * - If empty (untagged track), shows a toast and does not navigate to an empty screen.
+ * - If a single genre, navigates immediately.
+ * - If multiple genres, prompts the user to choose which genre to open.
+ */
+fun navigateToGenre(
+    context: Context,
+    genres: List<Genre>,
+    onNavigate: (Genre) -> Unit
+) {
+    val validGenres = genres.filter { it.id > 0L && it.name.isNotBlank() }
+    when (validGenres.size) {
+        0 -> context.showToast(R.string.no_genre_for_song)
+        1 -> onNavigate(validGenres.first())
+        else -> {
+            val displayNames = validGenres.map { it.name }.toTypedArray()
+            MaterialAlertDialogBuilder(context)
+                .setTitle(R.string.choose_genre_title)
+                .setItems(displayNames) { _, which ->
+                    validGenres.getOrNull(which)?.let(onNavigate)
+                }
+                .show()
+        }
+    }
 }
 
 fun searchArgs(filter: SearchFilter? = null, query: String? = null) =

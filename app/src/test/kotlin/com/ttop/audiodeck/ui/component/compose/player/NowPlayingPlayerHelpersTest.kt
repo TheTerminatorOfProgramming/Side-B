@@ -21,9 +21,16 @@ import androidx.media3.common.C
 import androidx.media3.common.Player
 import com.ttop.audiodeck.core.model.player.PlayerColorSchemeMode
 import com.ttop.audiodeck.core.model.player.PlayerTransition
+import com.ttop.audiodeck.core.model.player.SideQueuePosition
 import com.ttop.audiodeck.core.model.theme.NowPlayingScreen
+import com.ttop.audiodeck.ui.component.base.shouldUseCardFullBleedSideQueueOverlay
+import com.ttop.audiodeck.ui.screen.player.shouldAutoPlayOnQueueSelection
+import com.ttop.audiodeck.ui.screen.player.styles.computeCardSideQueueBlurBounds
+import com.ttop.audiodeck.ui.screen.player.styles.computeCardSideQueueOverlayInsets
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -273,6 +280,104 @@ class NowPlayingPlayerHelpersTest {
                 pendingUserSwipe = true,
                 isUserDragging = false,
                 isProgrammaticScroll = false
+            )
+        )
+    }
+
+    @Test
+    fun `card full bleed side queue overlay is enabled only for card player on large devices`() {
+        assertTrue(shouldUseCardFullBleedSideQueueOverlay(NowPlayingScreen.Card, hasSideQueue = true))
+        assertFalse(shouldUseCardFullBleedSideQueueOverlay(NowPlayingScreen.Card, hasSideQueue = false))
+        for (screen in NowPlayingScreen.entries) {
+            if (screen != NowPlayingScreen.Card) {
+                assertFalse(
+                    "Expected false for $screen with side queue",
+                    shouldUseCardFullBleedSideQueueOverlay(screen, hasSideQueue = true)
+                )
+            }
+        }
+    }
+
+    @Test
+    fun `card side queue overlay insets match dock position and progress`() {
+        val hidden = computeCardSideQueueOverlayInsets(1000f, 800f, SideQueuePosition.Right, 0f)
+        assertFalse(hidden.isActive)
+
+        val rightFull = computeCardSideQueueOverlayInsets(1000f, 800f, SideQueuePosition.Right, 1f)
+        assertTrue(rightFull.isActive)
+        assertEquals(0f, rightFull.startDp, 0.001f)
+        assertEquals(420f, rightFull.endDp, 0.001f)
+        assertEquals(0f, rightFull.topDp, 0.001f)
+        assertEquals(0f, rightFull.bottomDp, 0.001f)
+
+        val leftHalf = computeCardSideQueueOverlayInsets(1000f, 800f, SideQueuePosition.Left, 0.5f)
+        assertEquals(210f, leftHalf.startDp, 0.001f)
+        assertEquals(0f, leftHalf.endDp, 0.001f)
+
+        val topFull = computeCardSideQueueOverlayInsets(1000f, 800f, SideQueuePosition.Top, 1f)
+        assertEquals(352f, topFull.topDp, 0.001f)
+        assertEquals(0f, topFull.bottomDp, 0.001f)
+
+        val bottomFull = computeCardSideQueueOverlayInsets(1000f, 800f, SideQueuePosition.Bottom, 1f)
+        assertEquals(0f, bottomFull.topDp, 0.001f)
+        assertEquals(352f, bottomFull.bottomDp, 0.001f)
+    }
+
+    @Test
+    fun `card side queue blur bounds match exact queue area for all dock positions`() {
+        assertNull(computeCardSideQueueBlurBounds(1000f, 800f, SideQueuePosition.Right, 0f))
+
+        val right = computeCardSideQueueBlurBounds(1000f, 800f, SideQueuePosition.Right, 1f)
+        assertNotNull(right)
+        assertEquals(580f, right!!.leftPx, 0.01f)
+        assertEquals(0f, right.topPx, 0.01f)
+        assertEquals(420f, right.widthPx, 0.01f)
+        assertEquals(800f, right.heightPx, 0.01f)
+
+        val left = computeCardSideQueueBlurBounds(1000f, 800f, SideQueuePosition.Left, 1f)
+        assertNotNull(left)
+        assertEquals(0f, left!!.leftPx, 0.01f)
+        assertEquals(420f, left.widthPx, 0.01f)
+
+        val top = computeCardSideQueueBlurBounds(1000f, 800f, SideQueuePosition.Top, 1f)
+        assertNotNull(top)
+        assertEquals(0f, top!!.topPx, 0.01f)
+        assertEquals(352f, top.heightPx, 0.01f)
+
+        val bottom = computeCardSideQueueBlurBounds(1000f, 800f, SideQueuePosition.Bottom, 1f)
+        assertNotNull(bottom)
+        assertEquals(448f, bottom!!.topPx, 0.01f)
+        assertEquals(352f, bottom.heightPx, 0.01f)
+    }
+
+    @Test
+    fun `auto play on queue selection triggers only when enabled, paused, and selecting a different song`() {
+        assertTrue(
+            shouldAutoPlayOnQueueSelection(
+                autoPlayWhenPaused = true,
+                isCurrentMediaItemDifferent = true,
+                isCurrentlyPlaying = false
+            )
+        )
+        assertFalse(
+            shouldAutoPlayOnQueueSelection(
+                autoPlayWhenPaused = false,
+                isCurrentMediaItemDifferent = true,
+                isCurrentlyPlaying = false
+            )
+        )
+        assertFalse(
+            shouldAutoPlayOnQueueSelection(
+                autoPlayWhenPaused = true,
+                isCurrentMediaItemDifferent = false,
+                isCurrentlyPlaying = false
+            )
+        )
+        assertFalse(
+            shouldAutoPlayOnQueueSelection(
+                autoPlayWhenPaused = true,
+                isCurrentMediaItemDifferent = true,
+                isCurrentlyPlaying = true
             )
         )
     }

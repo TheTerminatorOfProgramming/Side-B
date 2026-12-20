@@ -30,10 +30,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 
 object MenuDefaults {
     val OverflowIcon: Painter
@@ -163,6 +165,7 @@ fun OverflowMenu(
     state: MutableState<Boolean> = rememberSaveable { mutableStateOf(false) }
 ) {
     var expanded by state
+    val view = LocalView.current
 
     Box(
         contentAlignment = Alignment.CenterEnd,
@@ -170,7 +173,10 @@ fun OverflowMenu(
     ) {
         if (colors.overflowContainerColor.isSpecified) {
             FilledIconButton(
-                onClick = { expanded = !expanded },
+                onClick = {
+                    view.performHapticFeedback()
+                    expanded = !expanded
+                },
                 colors = IconButtonDefaults.filledIconButtonColors(
                     containerColor = colors.overflowContainerColor,
                     contentColor = colors.overflowIconColor
@@ -184,7 +190,10 @@ fun OverflowMenu(
             }
         } else {
             IconButton(
-                onClick = { expanded = !expanded },
+                onClick = {
+                    view.performHapticFeedback()
+                    expanded = !expanded
+                },
                 enabled = enabled,
             ) {
                 Icon(
@@ -200,6 +209,7 @@ fun OverflowMenu(
             items = items,
             expanded = expanded,
             showIcons = showItemIcons,
+            onItemHapticFeedback = { view.performHapticFeedback() },
             onDismissRequest = { expanded = false },
             colors = colors,
         )
@@ -213,6 +223,7 @@ private fun DropDownMenuInternal(
     items: Collection<MenuItem>,
     expanded: Boolean,
     showIcons: Boolean,
+    onItemHapticFeedback: () -> Unit,
     onDismissRequest: () -> Unit,
     colors: MenuColors
 ) {
@@ -284,8 +295,11 @@ private fun DropDownMenuInternal(
                             }
                         },
                         onClick = {
+                            onItemHapticFeedback()
                             it.onClick()
-                            onDismissRequest()
+                            if (it !is MenuItem.Button.Checkable) {
+                                onDismissRequest()
+                            }
                         },
                         enabled = it.enabled
                     )

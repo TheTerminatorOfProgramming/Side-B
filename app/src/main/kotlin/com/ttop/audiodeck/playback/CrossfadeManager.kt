@@ -120,7 +120,7 @@ class CrossfadeManager(
         if (monitorJob?.isActive == true) return
         monitorJob = scope.launch {
             while (primaryPlayer.isPlaying) {
-                val crossfadeEnabled = Preferences.enableCrossfade && Preferences.enableExperimentalSettings
+                val crossfadeEnabled = Preferences.enableCrossfade
                 if (crossfadeEnabled && !isCrossfading) {
                     val duration = primaryPlayer.duration
                     val position = primaryPlayer.currentPosition

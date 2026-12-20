@@ -286,7 +286,7 @@ object Preferences : KoinComponent {
         set(value) = preferences.edit { putBoolean(USE_GLOBAL_LYRICS_DELAY, value) }
 
     var enableCrossfade: Boolean
-        get() = enableExperimentalSettings && preferences.getBoolean(ENABLE_CROSSFADE, false)
+        get() = preferences.getBoolean(ENABLE_CROSSFADE, false)
         set(value) = preferences.edit { putBoolean(ENABLE_CROSSFADE, value) }
 
     var crossfadeDuration: Long
@@ -352,6 +352,14 @@ object Preferences : KoinComponent {
     var alwaysShowQueueLargeScreen: Boolean
         get() = preferences.getBoolean(ALWAYS_SHOW_QUEUE_LARGE_SCREEN, false)
         set(value) = preferences.edit { putBoolean(ALWAYS_SHOW_QUEUE_LARGE_SCREEN, value) }
+
+    var playOnQueueSelection: Boolean
+        get() = preferences.getBoolean(PLAY_ON_QUEUE_SELECTION, false)
+        set(value) = preferences.edit { putBoolean(PLAY_ON_QUEUE_SELECTION, value) }
+
+    var queueHeaderAtBottom: Boolean
+        get() = preferences.getBoolean(QUEUE_HEADER_AT_BOTTOM, false)
+        set(value) = preferences.edit { putBoolean(QUEUE_HEADER_AT_BOTTOM, value) }
 
     var sideQueuePosition: SideQueuePosition
         get() {
@@ -660,8 +668,9 @@ object Preferences : KoinComponent {
     val isCustomFont: Boolean
         get() = !isLimitedExperience && preferences.getBoolean(USE_CUSTOM_FONT, false)
 
-    val ignoreArticlesWhenSorting: Boolean
+    var ignoreArticlesWhenSorting: Boolean
         get() = preferences.getBoolean(IGNORE_ARTICLES_WHEN_SORTING, false)
+        set(value) = preferences.edit { putBoolean(IGNORE_ARTICLES_WHEN_SORTING, value) }
 
     var isFromPlayer: Boolean
         get() = preferences.getBoolean(IS_FROM_PLAYER, false)
@@ -790,6 +799,10 @@ object Preferences : KoinComponent {
     var lyricsOverAlbumArt: Boolean
         get() = preferences.getBoolean(LYRICS_OVER_ALBUM_ART, false)
         set(value) = preferences.edit { putBoolean(LYRICS_OVER_ALBUM_ART, value) }
+
+    var lyricsPinchToZoom: Boolean
+        get() = preferences.getBoolean(LYRICS_PINCH_TO_ZOOM, false)
+        set(value) = preferences.edit { putBoolean(LYRICS_PINCH_TO_ZOOM, value) }
 
     var roundAlbumCover: Boolean
         get() = preferences.getBoolean(ROUND_ALBUM_COVER, true)
@@ -950,10 +963,13 @@ const val OPEN_PLAYER_ON_LAUNCH = "open_player_on_launch"
 const val ALWAYS_SHOW_LYRICS = "always_show_lyrics"
 const val LYRICS_GESTURE_DOUBLE_TAP = "lyrics_gesture_double_tap"
 const val LYRICS_OVER_ALBUM_ART = "lyrics_over_album_art"
+const val LYRICS_PINCH_TO_ZOOM = "lyrics_pinch_to_zoom"
 const val ROUND_ALBUM_COVER = "round_album_cover"
 const val BOTTOM_BUTTONS_ON_TOP = "bottom_buttons_on_top"
 const val HIDE_NAV_LABELS = "hide_nav_labels"
 const val ALWAYS_SHOW_QUEUE_LARGE_SCREEN = "always_show_queue_large_screen"
+const val QUEUE_HEADER_AT_BOTTOM = "queue_header_at_bottom"
+const val PLAY_ON_QUEUE_SELECTION = "play_on_queue_selection"
 const val DISCOGS_API_ENABLED = "discogs_api_enabled"
 const val DISCOGS_API_KEY = "discogs_api_key"
 const val SPLIT_MULTI_ARTISTS = "split_multi_artists"

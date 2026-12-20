@@ -57,6 +57,7 @@ import com.ttop.audiodeck.ui.IScrollHelper
 import com.ttop.audiodeck.ui.component.KeyboardAction
 import com.ttop.audiodeck.ui.component.KeyboardShortcutHandler
 import com.ttop.audiodeck.ui.component.base.AbsSlidingMusicPanelActivity
+import com.ttop.audiodeck.ui.component.base.promoteDetailToMasterDetailIfNeeded
 import com.ttop.audiodeck.ui.screen.dashboard.DashboardActivity
 import com.ttop.audiodeck.ui.screen.library.search.SearchFragment
 import com.ttop.audiodeck.ui.screen.notice.AppNoticeCheckResult
@@ -245,10 +246,18 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
         navGraph.setStartDestination(startDestinationId)
 
         navController.graph = navGraph
-        selectedNavDestinationIdState = savedInstanceState?.getInt(
-            STATE_SELECTED_NAV_DESTINATION,
-            startDestinationId
-        ) ?: startDestinationId
+        if (savedInstanceState != null) {
+            navController.promoteDetailToMasterDetailIfNeeded(
+                isTablet = resources.isTablet,
+                hierarchyFolderView = Preferences.hierarchyFolderView,
+                useCompactSearchLayout = Preferences.useCompactSearchLayout
+            )
+        }
+        selectedNavDestinationIdState = navController.currentDestination?.id
+            ?: savedInstanceState?.getInt(
+                STATE_SELECTED_NAV_DESTINATION,
+                startDestinationId
+            ) ?: startDestinationId
 
         navController.addOnDestinationChangedListener { _, destination, _ ->
             if (destination.id == navGraph.startDestinationId) {

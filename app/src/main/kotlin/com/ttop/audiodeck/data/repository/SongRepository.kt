@@ -46,8 +46,10 @@ interface SongRepository {
     fun songs(songIds: List<Long>): List<Song>
     fun songs(query: String): List<Song>
     fun songsByAlbumId(albumId: Long): List<Song>
+    fun songCountsByAlbumIds(albumIds: Collection<Long>): Map<Long, Int>
     fun songsByArtistId(artistId: Long): List<Song>
     fun songsByGenreId(genreId: Long): List<Song>
+    fun songsWithGenre(): List<Song>
     fun songsWithoutGenre(): List<Song>
     fun songsByYear(year: Int): List<Song>
     fun songsWithYear(): List<Song>
@@ -98,12 +100,28 @@ class RealSongRepository(
         return libraryDao.getSongsByAlbumId(albumId, MIN_DURATION_MS).toIndexedSongs()
     }
 
+    override fun songCountsByAlbumIds(albumIds: Collection<Long>): Map<Long, Int> {
+        if (albumIds.isEmpty()) return emptyMap()
+        val uniqueIds = albumIds.distinct()
+        val counts = HashMap<Long, Int>(uniqueIds.size)
+        uniqueIds.chunked(MAX_ITEMS_PER_CHUNK).forEach { chunk ->
+            libraryDao.getSongCountsByAlbumIds(chunk, MIN_DURATION_MS).forEach { entry ->
+                counts[entry.albumId] = entry.songCount
+            }
+        }
+        return counts
+    }
+
     override fun songsByArtistId(artistId: Long): List<Song> {
         return libraryDao.getSongsByArtistId(artistId, MIN_DURATION_MS).toIndexedSongs()
     }
 
     override fun songsByGenreId(genreId: Long): List<Song> {
         return libraryDao.getSongsByGenreId(genreId, MIN_DURATION_MS).toIndexedSongs()
+    }
+
+    override fun songsWithGenre(): List<Song> {
+        return libraryDao.getSongsWithGenre(MIN_DURATION_MS).toIndexedSongs()
     }
 
     override fun songsWithoutGenre(): List<Song> {

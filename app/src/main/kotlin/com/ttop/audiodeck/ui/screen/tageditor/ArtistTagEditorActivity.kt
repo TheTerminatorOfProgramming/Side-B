@@ -33,6 +33,7 @@ import coil3.request.allowHardware
 import coil3.toBitmap
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.data.local.MetadataReader
+import com.ttop.audiodeck.extensions.media.appendGenreTag
 import com.ttop.audiodeck.extensions.openUrl
 import com.ttop.audiodeck.extensions.webSearch
 import com.ttop.audiodeck.ui.component.base.AbsTagEditorActivity
@@ -101,11 +102,7 @@ class ArtistTagEditorActivity : AbsTagEditorActivity() {
     }
 
     override fun onDefaultGenreSelection(genre: String) {
-        this.genre = if (this.genre.isNotBlank()) {
-            "${this.genre};$genre"
-        } else {
-            genre
-        }
+        this.genre = appendGenreTag(this.genre, genre)
     }
 
     override fun selectImage() {

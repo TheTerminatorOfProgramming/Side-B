@@ -10,6 +10,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import androidx.core.content.edit
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.ttop.audiodeck.core.model.lyrics.LyricsViewSettings
@@ -27,6 +28,7 @@ import com.ttop.audiodeck.util.ALWAYS_SHOW_LYRICS
 import com.ttop.audiodeck.util.GLOBAL_LYRICS_DELAY
 import com.ttop.audiodeck.util.LYRICS_GESTURE_DOUBLE_TAP
 import com.ttop.audiodeck.util.LYRICS_OVER_ALBUM_ART
+import com.ttop.audiodeck.util.LYRICS_PINCH_TO_ZOOM
 import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.util.USE_GLOBAL_LYRICS_DELAY
 import kotlinx.coroutines.Dispatchers.IO
@@ -75,6 +77,9 @@ class LyricsViewModel(
 
     private val _lyricsOverAlbumArt = MutableStateFlow(preferences.getBoolean(LYRICS_OVER_ALBUM_ART, false))
     val lyricsOverAlbumArt = _lyricsOverAlbumArt.asStateFlow()
+
+    private val _lyricsPinchToZoom = MutableStateFlow(preferences.getBoolean(LYRICS_PINCH_TO_ZOOM, false))
+    val lyricsPinchToZoom = _lyricsPinchToZoom.asStateFlow()
 
     private var lyricsJob: Job? = null
 
@@ -183,6 +188,23 @@ class LyricsViewModel(
         updateSong(song, showLoading = false)
     }
 
+    /** Persists a pinched font size (in sp) for synced or unsynced lyrics on the active layout class. */
+    fun setLyricsFontSize(isSynced: Boolean, sizeSp: Int) {
+        val clamped = sizeSp.coerceIn(
+            LyricsViewSettings.MIN_FONT_SIZE,
+            LyricsViewSettings.MAX_FONT_SIZE
+        )
+        val key = when {
+            isSynced && isTablet() -> Key.SYNCED_FONT_SIZE_FOLDABLE
+            isSynced -> Key.SYNCED_FONT_SIZE
+            isTablet() -> Key.UNSYNCED_FONT_SIZE_FOLDABLE
+            else -> Key.UNSYNCED_FONT_SIZE
+        }
+        if (preferences.getInt(key, -1) != clamped) {
+            preferences.edit { putInt(key, clamped) }
+        }
+    }
+
     fun updateSong(song: Song, showLoading: Boolean = true) {
         currentSong = song
         lyricsJob?.cancel()
@@ -249,15 +271,15 @@ class LyricsViewModel(
 
     private fun createViewSettings(): LyricsViewSettings {
         val syncedFontSize = if (isTablet()) {
-            preferences.getInt(Key.SYNCED_FONT_SIZE_FOLDABLE, 30)
+            preferences.getInt(Key.SYNCED_FONT_SIZE_FOLDABLE, LyricsViewSettings.DEFAULT_TABLET_FONT_SIZE)
         } else {
-            preferences.getInt(Key.SYNCED_FONT_SIZE, 24)
-        }
+            preferences.getInt(Key.SYNCED_FONT_SIZE, LyricsViewSettings.DEFAULT_PHONE_FONT_SIZE)
+        }.coerceIn(LyricsViewSettings.MIN_FONT_SIZE, LyricsViewSettings.MAX_FONT_SIZE)
         val unsyncedFontSize = if (isTablet()) {
-            preferences.getInt(Key.UNSYNCED_FONT_SIZE_FOLDABLE, 30)
+            preferences.getInt(Key.UNSYNCED_FONT_SIZE_FOLDABLE, LyricsViewSettings.DEFAULT_TABLET_FONT_SIZE)
         } else {
-            preferences.getInt(Key.UNSYNCED_FONT_SIZE, 24)
-        }
+            preferences.getInt(Key.UNSYNCED_FONT_SIZE, LyricsViewSettings.DEFAULT_PHONE_FONT_SIZE)
+        }.coerceIn(LyricsViewSettings.MIN_FONT_SIZE, LyricsViewSettings.MAX_FONT_SIZE)
         val syncedStyle = TextStyle(
             fontFamily = FontFamily.Default,
             fontSize = syncedFontSize.sp,
@@ -298,6 +320,9 @@ class LyricsViewModel(
             }
             LYRICS_OVER_ALBUM_ART -> {
                 _lyricsOverAlbumArt.value = preferences.getBoolean(LYRICS_OVER_ALBUM_ART, false)
+            }
+            LYRICS_PINCH_TO_ZOOM -> {
+                _lyricsPinchToZoom.value = preferences.getBoolean(LYRICS_PINCH_TO_ZOOM, false)
             }
         }
     }

@@ -18,6 +18,7 @@ import com.ttop.audiodeck.data.local.library.CustomLibraryScanner
 import com.ttop.audiodeck.data.model.Album
 import com.ttop.audiodeck.data.model.Artist
 import com.ttop.audiodeck.data.model.Song
+import com.ttop.audiodeck.extensions.media.splitGenreNames
 import kotlinx.coroutines.Dispatchers.IO
 import kotlinx.coroutines.withContext
 import kotlinx.parcelize.Parcelize
@@ -123,6 +124,9 @@ class MetadataWriter : KoinComponent {
         for ((key, newValueRaw) in properties) {
             val newValue = if (newValueRaw.isNullOrBlank()) {
                 emptyArray()
+            } else if (key.equals(MetadataReader.GENRE, ignoreCase = true)) {
+                val genres = newValueRaw.splitGenreNames()
+                if (genres.isEmpty()) emptyArray() else genres.toTypedArray()
             } else {
                 arrayOf(newValueRaw.trim())
             }

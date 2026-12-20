@@ -41,6 +41,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -75,6 +76,7 @@ import com.ttop.audiodeck.ui.component.compose.MediaDetailAlbumCard
 import com.ttop.audiodeck.ui.component.compose.MediaDetailArtistCard
 import com.ttop.audiodeck.ui.component.compose.MediaDetailHeroHeader
 import com.ttop.audiodeck.ui.component.compose.MediaDetailSectionHeader
+import com.ttop.audiodeck.ui.component.compose.MediaDetailSingleCard
 import com.ttop.audiodeck.ui.component.compose.MediaDetailSongRow
 import com.ttop.audiodeck.ui.component.compose.MediaDetailWikiSection
 import com.ttop.audiodeck.ui.component.compose.rememberDetailBottomClearance
@@ -93,6 +95,7 @@ fun ArtistDetailScreen(
     wikiTitle: String?,
     wikiContent: String?,
     albumGridColumns: Int,
+    singleGridColumns: Int = 1,
     currentSongId: Long,
     isPlaying: Boolean,
     isTablet: Boolean,
@@ -102,7 +105,7 @@ fun ArtistDetailScreen(
     onPlayAll: () -> Unit,
     onShuffleAll: () -> Unit,
     onSearchClick: () -> Unit,
-    onOverflowClick: () -> Unit,
+    onOverflowClick: (() -> Unit)?,
     onAlbumSortClick: () -> Unit,
     onSongSortClick: () -> Unit,
     onAlbumClick: (Album) -> Unit,
@@ -121,10 +124,8 @@ fun ArtistDetailScreen(
     val listState = rememberLazyListState()
 
     val songs = remember(artist) { artist.sortedSongs }
-    val albums = remember(artist, horizontalAlbums) {
-        if (horizontalAlbums) artist.sortedAlbums else artist.albums
-    }
-    val hasAlbums = remember(artist) { artist.sortedAlbums.isNotEmpty() }
+    val albums = remember(artist) { artist.sortedAlbums }
+    val singles = remember(artist) { artist.singles }
 
     var selectedSongIds by remember { mutableStateOf(emptySet<Long>()) }
     LaunchedEffect(songs) {
@@ -140,12 +141,18 @@ fun ArtistDetailScreen(
     }
 
     val buttonsOnTop = com.ttop.audiodeck.util.Preferences.bottomButtonsOnTop
+    val hasFloatingControls = !isEmbedded || onOverflowClick != null
     val bottomClearance = rememberDetailBottomClearance(isEmbedded, miniPlayerBottomPadding)
-    val effectiveBottomPadding = if (inSelectionMode || !buttonsOnTop) bottomClearance + 88.dp else bottomClearance + 16.dp
+    val effectiveBottomPadding = if (inSelectionMode || (!buttonsOnTop && hasFloatingControls)) {
+        bottomClearance + 88.dp
+    } else {
+        bottomClearance + 16.dp
+    }
 
     val displayName = remember(artist) { artist.displayName() }
     val subtitle = remember(artist, context) { artist.artistInfo(context) }
-    val albumsHeaderTitle = pluralStringResource(R.plurals.albums, artist.albumCount)
+    val albumsHeaderTitle = pluralStringResource(R.plurals.albums, albums.size)
+    val singlesHeaderTitle = pluralStringResource(R.plurals.singles, singles.size)
     val songsHeaderTitle = pluralStringResource(R.plurals.tracks, artist.songCount)
 
     Scaffold(
@@ -158,200 +165,206 @@ fun ArtistDetailScreen(
     ) { innerPadding ->
         val backdropState = rememberUiEffectBackdropState()
         CompositionLocalProvider(LocalUiEffectBackdrop provides backdropState) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-        ) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .uiEffectBackdropSource(backdropState)
+                    .padding(innerPadding)
             ) {
-            if (isLoading) {
-                CircularProgressIndicator(
-                    color = primaryColor,
-                    strokeCap = StrokeCap.Round,
-                    modifier = Modifier.align(Alignment.Center)
-                )
-            } else if (useSplitHeader) {
-                Row(modifier = Modifier.fillMaxSize()) {
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                            .verticalScroll(rememberScrollState())
-                            .padding(bottom = effectiveBottomPadding)
-                    ) {
-                        MediaDetailHeroHeader(
-                            imageModel = artist,
-                            placeholderIcon = R.drawable.ic_artist_24dp,
-                            title = displayName,
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .uiEffectBackdropSource(backdropState)
+                ) {
+                    if (isLoading) {
+                        CircularProgressIndicator(
+                            color = primaryColor,
+                            strokeCap = StrokeCap.Round,
+                            modifier = Modifier.align(Alignment.Center)
+                        )
+                    } else if (useSplitHeader) {
+                        Row(modifier = Modifier.fillMaxSize()) {
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                                    .verticalScroll(rememberScrollState())
+                                    .padding(bottom = effectiveBottomPadding)
+                            ) {
+                                MediaDetailHeroHeader(
+                                    imageModel = artist,
+                                    placeholderIcon = R.drawable.ic_artist_24dp,
+                                    title = displayName,
+                                    subtitle = subtitle,
+                                    actionsEnabled = songs.isNotEmpty(),
+                                    primaryColor = primaryColor,
+                                    surfaceColor = surfaceColor,
+                                    onPlayClick = onPlayAll,
+                                    onShuffleClick = onShuffleAll,
+                                    onSearchClick = onSearchClick
+                                )
+                            }
+
+                            ArtistDetailContentList(
+                                artist = artist,
+                                displayName = displayName,
+                                subtitle = subtitle,
+                                albums = albums,
+                                singles = singles,
+                                horizontalAlbums = horizontalAlbums,
+                                albumGridColumns = albumGridColumns,
+                                singleGridColumns = singleGridColumns,
+                                albumsHeaderTitle = albumsHeaderTitle,
+                                singlesHeaderTitle = singlesHeaderTitle,
+                                songs = songs,
+                                songsHeaderTitle = songsHeaderTitle,
+                                similarArtists = similarArtists,
+                                wikiTitle = wikiTitle,
+                                wikiContent = wikiContent,
+                                includeInlineHeader = false,
+                                reserveTopButtonSpace = false,
+                                compactSongView = compactSongView,
+                                songSortKey = songSortKey,
+                                currentSongId = currentSongId,
+                                isPlaying = isPlaying,
+                                selectedSongIds = selectedSongIds,
+                                inSelectionMode = inSelectionMode,
+                                primaryColor = primaryColor,
+                                surfaceColor = surfaceColor,
+                                listState = listState,
+                                bottomPadding = effectiveBottomPadding,
+                                onPlayAll = onPlayAll,
+                                onShuffleAll = onShuffleAll,
+                                onSearchClick = onSearchClick,
+                                onAlbumSortClick = onAlbumSortClick,
+                                onSongSortClick = onSongSortClick,
+                                onAlbumClick = onAlbumClick,
+                                onAlbumMenuClick = { album ->
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    onAlbumMenuClick(album)
+                                },
+                                onSongClick = { index, song ->
+                                    if (inSelectionMode) {
+                                        selectedSongIds = if (song.id in selectedSongIds) {
+                                            selectedSongIds - song.id
+                                        } else {
+                                            selectedSongIds + song.id
+                                        }
+                                    } else {
+                                        onSongClick(index, song)
+                                    }
+                                },
+                                onSongLongClick = { song ->
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    selectedSongIds = if (song.id in selectedSongIds) {
+                                        selectedSongIds - song.id
+                                    } else {
+                                        selectedSongIds + song.id
+                                    }
+                                },
+                                onSongMenuClick = { index, song ->
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    onSongMenuClick(index, song)
+                                },
+                                onSimilarArtistClick = onSimilarArtistClick,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                            )
+                        }
+                    } else {
+                        ArtistDetailContentList(
+                            artist = artist,
+                            displayName = displayName,
                             subtitle = subtitle,
-                            actionsEnabled = songs.isNotEmpty(),
+                            albums = albums,
+                            singles = singles,
+                            horizontalAlbums = horizontalAlbums,
+                            albumGridColumns = albumGridColumns,
+                            singleGridColumns = singleGridColumns,
+                            albumsHeaderTitle = albumsHeaderTitle,
+                            singlesHeaderTitle = singlesHeaderTitle,
+                            songs = songs,
+                            songsHeaderTitle = songsHeaderTitle,
+                            similarArtists = similarArtists,
+                            wikiTitle = wikiTitle,
+                            wikiContent = wikiContent,
+                            includeInlineHeader = true,
+                            reserveTopButtonSpace = hasFloatingControls,
+                            compactSongView = compactSongView,
+                            songSortKey = songSortKey,
+                            currentSongId = currentSongId,
+                            isPlaying = isPlaying,
+                            selectedSongIds = selectedSongIds,
+                            inSelectionMode = inSelectionMode,
                             primaryColor = primaryColor,
                             surfaceColor = surfaceColor,
-                            onPlayClick = onPlayAll,
-                            onShuffleClick = onShuffleAll,
-                            onSearchClick = onSearchClick
-                        )
-                    }
-
-                    ArtistDetailContentList(
-                        artist = artist,
-                        displayName = displayName,
-                        subtitle = subtitle,
-                        hasAlbums = hasAlbums,
-                        albums = albums,
-                        horizontalAlbums = horizontalAlbums,
-                        albumGridColumns = albumGridColumns,
-                        albumsHeaderTitle = albumsHeaderTitle,
-                        songs = songs,
-                        songsHeaderTitle = songsHeaderTitle,
-                        similarArtists = similarArtists,
-                        wikiTitle = wikiTitle,
-                        wikiContent = wikiContent,
-                        includeInlineHeader = false,
-                        compactSongView = compactSongView,
-                        songSortKey = songSortKey,
-                        currentSongId = currentSongId,
-                        isPlaying = isPlaying,
-                        selectedSongIds = selectedSongIds,
-                        inSelectionMode = inSelectionMode,
-                        primaryColor = primaryColor,
-                        surfaceColor = surfaceColor,
-                        listState = listState,
-                        bottomPadding = effectiveBottomPadding,
-                        onPlayAll = onPlayAll,
-                        onShuffleAll = onShuffleAll,
-                        onSearchClick = onSearchClick,
-                        onAlbumSortClick = onAlbumSortClick,
-                        onSongSortClick = onSongSortClick,
-                        onAlbumClick = onAlbumClick,
-                        onAlbumMenuClick = { album ->
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            onAlbumMenuClick(album)
-                        },
-                        onSongClick = { index, song ->
-                            if (inSelectionMode) {
+                            listState = listState,
+                            bottomPadding = effectiveBottomPadding,
+                            onPlayAll = onPlayAll,
+                            onShuffleAll = onShuffleAll,
+                            onSearchClick = onSearchClick,
+                            onAlbumSortClick = onAlbumSortClick,
+                            onSongSortClick = onSongSortClick,
+                            onAlbumClick = onAlbumClick,
+                            onAlbumMenuClick = { album ->
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                onAlbumMenuClick(album)
+                            },
+                            onSongClick = { index, song ->
+                                if (inSelectionMode) {
+                                    selectedSongIds = if (song.id in selectedSongIds) {
+                                        selectedSongIds - song.id
+                                    } else {
+                                        selectedSongIds + song.id
+                                    }
+                                } else {
+                                    onSongClick(index, song)
+                                }
+                            },
+                            onSongLongClick = { song ->
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                 selectedSongIds = if (song.id in selectedSongIds) {
                                     selectedSongIds - song.id
                                 } else {
                                     selectedSongIds + song.id
                                 }
-                            } else {
-                                onSongClick(index, song)
-                            }
-                        },
-                        onSongLongClick = { song ->
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            selectedSongIds = if (song.id in selectedSongIds) {
-                                selectedSongIds - song.id
-                            } else {
-                                selectedSongIds + song.id
-                            }
-                        },
-                        onSongMenuClick = { index, song ->
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            onSongMenuClick(index, song)
-                        },
-                        onSimilarArtistClick = onSimilarArtistClick,
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                    )
+                            },
+                            onSongMenuClick = { index, song ->
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                onSongMenuClick(index, song)
+                            },
+                            onSimilarArtistClick = onSimilarArtistClick,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
                 }
-            } else {
-                ArtistDetailContentList(
-                    artist = artist,
-                    displayName = displayName,
-                    subtitle = subtitle,
-                    hasAlbums = hasAlbums,
-                    albums = albums,
-                    horizontalAlbums = horizontalAlbums,
-                    albumGridColumns = albumGridColumns,
-                    albumsHeaderTitle = albumsHeaderTitle,
-                    songs = songs,
-                    songsHeaderTitle = songsHeaderTitle,
-                    similarArtists = similarArtists,
-                    wikiTitle = wikiTitle,
-                    wikiContent = wikiContent,
-                    includeInlineHeader = true,
-                    compactSongView = compactSongView,
-                    songSortKey = songSortKey,
-                    currentSongId = currentSongId,
-                    isPlaying = isPlaying,
-                    selectedSongIds = selectedSongIds,
-                    inSelectionMode = inSelectionMode,
-                    primaryColor = primaryColor,
+
+                DetailFloatingBottomControls(
+                    isEmbedded = isEmbedded,
+                    selectedCount = selectedSongIds.size,
+                    allSelected = songs.isNotEmpty() && selectedSongIds.size >= songs.size,
                     surfaceColor = surfaceColor,
-                    listState = listState,
-                    bottomPadding = effectiveBottomPadding,
-                    onPlayAll = onPlayAll,
-                    onShuffleAll = onShuffleAll,
-                    onSearchClick = onSearchClick,
-                    onAlbumSortClick = onAlbumSortClick,
-                    onSongSortClick = onSongSortClick,
-                    onAlbumClick = onAlbumClick,
-                    onAlbumMenuClick = { album ->
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        onAlbumMenuClick(album)
-                    },
-                    onSongClick = { index, song ->
-                        if (inSelectionMode) {
-                            selectedSongIds = if (song.id in selectedSongIds) {
-                                selectedSongIds - song.id
-                            } else {
-                                selectedSongIds + song.id
-                            }
+                    primaryColor = primaryColor,
+                    bottomClearance = bottomClearance,
+                    onNavigateUp = onNavigateUp,
+                    onClearSelection = { selectedSongIds = emptySet() },
+                    onToggleSelectAll = {
+                        selectedSongIds = if (selectedSongIds.size >= songs.size) {
+                            emptySet()
                         } else {
-                            onSongClick(index, song)
+                            songs.mapTo(LinkedHashSet(songs.size)) { it.id }
                         }
                     },
-                    onSongLongClick = { song ->
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        selectedSongIds = if (song.id in selectedSongIds) {
-                            selectedSongIds - song.id
-                        } else {
-                            selectedSongIds + song.id
+                    onSelectionOverflowClick = {
+                        val selected = songs.filter { it.id in selectedSongIds }
+                        if (selected.isNotEmpty()) {
+                            onSongsSelectionMenuClick(selected) { selectedSongIds = emptySet() }
                         }
                     },
-                    onSongMenuClick = { index, song ->
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        onSongMenuClick(index, song)
-                    },
-                    onSimilarArtistClick = onSimilarArtistClick,
-                    modifier = Modifier.fillMaxSize()
+                    onOverflowClick = onOverflowClick
                 )
             }
-            }
-
-            DetailFloatingBottomControls(
-                isEmbedded = isEmbedded,
-                selectedCount = selectedSongIds.size,
-                allSelected = songs.isNotEmpty() && selectedSongIds.size >= songs.size,
-                surfaceColor = surfaceColor,
-                primaryColor = primaryColor,
-                bottomClearance = bottomClearance,
-                onNavigateUp = onNavigateUp,
-                onClearSelection = { selectedSongIds = emptySet() },
-                onToggleSelectAll = {
-                    selectedSongIds = if (selectedSongIds.size >= songs.size) {
-                        emptySet()
-                    } else {
-                        songs.mapTo(LinkedHashSet(songs.size)) { it.id }
-                    }
-                },
-                onSelectionOverflowClick = {
-                    val selected = songs.filter { it.id in selectedSongIds }
-                    if (selected.isNotEmpty()) {
-                        onSongsSelectionMenuClick(selected) { selectedSongIds = emptySet() }
-                    }
-                },
-                onOverflowClick = onOverflowClick
-            )
-        }
         }
     }
 }
@@ -361,17 +374,20 @@ private fun ArtistDetailContentList(
     artist: Artist,
     displayName: String,
     subtitle: String,
-    hasAlbums: Boolean,
     albums: List<Album>,
+    singles: List<Album>,
     horizontalAlbums: Boolean,
     albumGridColumns: Int,
+    singleGridColumns: Int,
     albumsHeaderTitle: String,
+    singlesHeaderTitle: String,
     songs: List<Song>,
     songsHeaderTitle: String,
     similarArtists: List<Artist>,
     wikiTitle: String?,
     wikiContent: String?,
     includeInlineHeader: Boolean,
+    reserveTopButtonSpace: Boolean,
     compactSongView: Boolean,
     songSortKey: SortKey,
     currentSongId: Long,
@@ -395,9 +411,13 @@ private fun ArtistDetailContentList(
     onSimilarArtistClick: (Artist) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val safeColumns = albumGridColumns.coerceAtLeast(2)
-    val albumRows = remember(albums, horizontalAlbums, safeColumns) {
-        if (!horizontalAlbums) albums.chunked(safeColumns) else emptyList()
+    val safeAlbumColumns = albumGridColumns.coerceAtLeast(2)
+    val safeSingleColumns = singleGridColumns.coerceAtLeast(1)
+    val albumRows = remember(albums, horizontalAlbums, safeAlbumColumns) {
+        if (!horizontalAlbums) albums.chunked(safeAlbumColumns) else emptyList()
+    }
+    val singleRows = remember(singles, horizontalAlbums, safeSingleColumns) {
+        if (!horizontalAlbums) singles.chunked(safeSingleColumns) else emptyList()
     }
 
     LazyColumn(
@@ -417,16 +437,19 @@ private fun ArtistDetailContentList(
                     surfaceColor = surfaceColor,
                     onPlayClick = onPlayAll,
                     onShuffleClick = onShuffleAll,
-                    onSearchClick = onSearchClick
+                    onSearchClick = onSearchClick,
+                    reserveTopButtonSpace = reserveTopButtonSpace
                 )
             }
         }
 
-        if (hasAlbums && albums.isNotEmpty()) {
+        if (albums.isNotEmpty()) {
             item(key = "albums_header") {
                 MediaDetailSectionHeader(
                     title = albumsHeaderTitle,
                     primaryColor = primaryColor,
+                    count = albums.size,
+                    iconRes = R.drawable.ic_album_24dp,
                     onSortClick = onAlbumSortClick
                 )
             }
@@ -472,7 +495,7 @@ private fun ArtistDetailContentList(
                                 modifier = Modifier.weight(1f)
                             )
                         }
-                        repeat(safeColumns - rowAlbums.size) {
+                        repeat(safeAlbumColumns - rowAlbums.size) {
                             Spacer(Modifier.weight(1f))
                         }
                     }
@@ -480,12 +503,93 @@ private fun ArtistDetailContentList(
             }
         }
 
+        if (singles.isNotEmpty()) {
+            if (albums.isNotEmpty()) {
+                item(key = "albums_singles_divider") {
+                    HorizontalDivider(
+                        color = primaryColor.copy(alpha = 0.10f),
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                    )
+                }
+            }
+
+            item(key = "singles_header") {
+                MediaDetailSectionHeader(
+                    title = singlesHeaderTitle,
+                    primaryColor = primaryColor,
+                    count = singles.size,
+                    iconRes = R.drawable.ic_music_note_24dp,
+                    onSortClick = onAlbumSortClick
+                )
+            }
+
+            if (horizontalAlbums) {
+                item(key = "singles_horizontal") {
+                    LazyRow(
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        items(
+                            items = singles,
+                            key = { "artist_h_single_${it.id}" }
+                        ) { single ->
+                            MediaDetailSingleCard(
+                                single = single,
+                                primaryColor = primaryColor,
+                                onClick = { onAlbumClick(single) },
+                                onLongClick = { onAlbumMenuClick(single) },
+                                onMenuClick = { onAlbumMenuClick(single) },
+                                modifier = Modifier.width(236.dp)
+                            )
+                        }
+                    }
+                }
+            } else {
+                itemsIndexed(
+                    items = singleRows,
+                    key = { rowIndex, row -> "single_row_${rowIndex}_${row.first().id}" }
+                ) { _, rowSingles ->
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 4.dp)
+                    ) {
+                        rowSingles.forEach { single ->
+                            MediaDetailSingleCard(
+                                single = single,
+                                primaryColor = primaryColor,
+                                onClick = { onAlbumClick(single) },
+                                onLongClick = { onAlbumMenuClick(single) },
+                                onMenuClick = { onAlbumMenuClick(single) },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                        repeat(safeSingleColumns - rowSingles.size) {
+                            Spacer(Modifier.weight(1f))
+                        }
+                    }
+                }
+            }
+        }
+
+        if (albums.isNotEmpty() || singles.isNotEmpty()) {
+            item(key = "releases_songs_divider") {
+                HorizontalDivider(
+                    color = primaryColor.copy(alpha = 0.10f),
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                )
+            }
+        }
+
         item(key = "songs_header") {
             MediaDetailSectionHeader(
                 title = songsHeaderTitle,
                 primaryColor = primaryColor,
-                onSortClick = onSongSortClick,
-                modifier = Modifier.padding(top = 8.dp)
+                count = songs.size,
+                iconRes = R.drawable.ic_queue_music_24dp,
+                onSortClick = onSongSortClick
             )
         }
 

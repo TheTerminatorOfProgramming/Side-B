@@ -31,11 +31,9 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -197,10 +195,10 @@ fun SettingsThemeSelectorRow(
 ) {
     val haptic = LocalHapticFeedback.current
     val options = listOf(
-        Triple(GeneralTheme.MD3, stringResource(R.string.follow_system_md3), R.drawable.ic_color_lens_24dp),
-        Triple(GeneralTheme.AUTO, stringResource(R.string.follow_system), R.drawable.ic_settings_applications_24dp),
-        Triple(GeneralTheme.CUSTOM, stringResource(R.string.custom_theme), R.drawable.ic_format_color_fill_24dp),
-        Triple(GeneralTheme.ALBUM_ART, stringResource(R.string.theme_album_art), R.drawable.ic_album_24dp)
+        Triple(GeneralTheme.MD3, stringResource(R.string.follow_system_md3), R.drawable.ic_style_24dp),
+        Triple(GeneralTheme.AUTO, stringResource(R.string.follow_system), R.drawable.ic_contrast_24dp),
+        Triple(GeneralTheme.CUSTOM, stringResource(R.string.custom_theme), R.drawable.ic_brush_24dp),
+        Triple(GeneralTheme.ALBUM_ART, stringResource(R.string.theme_album_art), R.drawable.ic_wallpaper_24dp)
     )
 
     Column(

@@ -46,7 +46,6 @@ import com.ttop.audiodeck.util.CROSSFADE_DURATION
 import com.ttop.audiodeck.util.CUSTOM_HIGHLIGHT
 import com.ttop.audiodeck.util.CUSTOM_PRIMARY
 import com.ttop.audiodeck.util.CUSTOM_SURFACE
-import com.ttop.audiodeck.util.ALWAYS_SHOW_QUEUE_LARGE_SCREEN
 import com.ttop.audiodeck.util.DISCOGS_API_ENABLED
 import com.ttop.audiodeck.util.DISCOGS_API_KEY
 import com.ttop.audiodeck.util.DISPLAY_EXTRA_INFO
@@ -62,7 +61,6 @@ import com.ttop.audiodeck.util.GENERAL_THEME
 import com.ttop.audiodeck.util.GeneralTheme
 import com.ttop.audiodeck.util.HIDE_NAV_LABELS
 import com.ttop.audiodeck.util.HIDE_SEARCH_BAR
-import com.ttop.audiodeck.util.IGNORE_ARTICLES_WHEN_SORTING
 import com.ttop.audiodeck.core.model.player.MusicVideoProvider
 import com.ttop.audiodeck.util.LASTFM_LOGIN
 import com.ttop.audiodeck.util.LIBRARY_CATEGORIES
@@ -70,6 +68,7 @@ import com.ttop.audiodeck.util.LISTENBRAINZ_LOGIN
 import com.ttop.audiodeck.util.MUSIC_VIDEO_PROVIDER
 import com.ttop.audiodeck.util.YOUTUBE_API_KEY
 import com.ttop.audiodeck.util.LYRICS_GESTURE_DOUBLE_TAP
+import com.ttop.audiodeck.util.LYRICS_PINCH_TO_ZOOM
 import com.ttop.audiodeck.util.MARK_INSTRUMENTAL_TRACKS_BY_TITLE
 import com.ttop.audiodeck.util.MP3_INDEX_SEEKING
 import com.ttop.audiodeck.util.ON_CLEAR_QUEUE_ACTION
@@ -238,7 +237,6 @@ data class SettingsSnapshot(
     val customPrimary: Int,
     val customHighlight: Int,
     val albumArtThemeColors: CustomThemeColorOverlay.ThemeColors? = null,
-    val ignoreArticlesWhenSorting: Boolean,
     val useFolderArt: Boolean,
     val hideSearchBar: Boolean,
     val bottomButtonsOnTop: Boolean = false,
@@ -250,7 +248,6 @@ data class SettingsSnapshot(
     val bottomSheetCornerRadiusFoldable: Int,
     val openPlayerOnLaunch: Boolean,
     val unifiedNps: Boolean,
-    val alwaysShowQueueLargeScreen: Boolean = false,
     val enableScrollingText: Boolean,
     val displayExtraInfo: Boolean,
     val enablePauseFade: Boolean,
@@ -271,6 +268,7 @@ data class SettingsSnapshot(
     val bluetoothDevices: List<SettingsChoiceOption>,
     val lyricsGestureDoubleTap: Boolean,
     val alwaysShowLyrics: Boolean,
+    val lyricsPinchToZoom: Boolean = false,
     val syncedLyricsFontSize: Int,
     val unsyncedLyricsFontSize: Int,
     val syncedLyricsFontSizeFoldable: Int,
@@ -354,7 +352,6 @@ fun readSettingsSnapshot(
         customPrimary = Preferences.customColorPrimary,
         customHighlight = Preferences.customColorHighlight,
         albumArtThemeColors = albumArtThemeColors,
-        ignoreArticlesWhenSorting = preferences.getBoolean(IGNORE_ARTICLES_WHEN_SORTING, false),
         useFolderArt = preferences.getBoolean(USE_FOLDER_ART, false),
         hideSearchBar = preferences.getBoolean(HIDE_SEARCH_BAR, false),
         bottomButtonsOnTop = preferences.getBoolean(BOTTOM_BUTTONS_ON_TOP, false),
@@ -367,7 +364,6 @@ fun readSettingsSnapshot(
         bottomSheetCornerRadiusFoldable = preferences.getInt(BOTTOM_SHEET_CORNER_RADIUS_FOLDABLE, 0),
         openPlayerOnLaunch = preferences.getBoolean(OPEN_PLAYER_ON_LAUNCH, false),
         unifiedNps = preferences.getBoolean(UNIFIED_NPS, false),
-        alwaysShowQueueLargeScreen = preferences.getBoolean(ALWAYS_SHOW_QUEUE_LARGE_SCREEN, false),
         enableScrollingText = preferences.getBoolean(ENABLE_SCROLLING_TEXT, false),
         displayExtraInfo = preferences.getBoolean(DISPLAY_EXTRA_INFO, BuildConfig.DEFAULT_DISPLAY_EXTRA_INFO),
         enablePauseFade = preferences.getBoolean(ENABLE_PAUSE_FADE, BuildConfig.ENABLE_PAUSE_FADE),
@@ -388,10 +384,11 @@ fun readSettingsSnapshot(
         bluetoothDevices = bluetoothDevices,
         lyricsGestureDoubleTap = preferences.getBoolean(LYRICS_GESTURE_DOUBLE_TAP, false),
         alwaysShowLyrics = preferences.getBoolean(ALWAYS_SHOW_LYRICS, false),
-        syncedLyricsFontSize = preferences.getInt(LyricsViewSettings.Key.SYNCED_FONT_SIZE, 24),
-        unsyncedLyricsFontSize = preferences.getInt(LyricsViewSettings.Key.UNSYNCED_FONT_SIZE, 24),
-        syncedLyricsFontSizeFoldable = preferences.getInt(LyricsViewSettings.Key.SYNCED_FONT_SIZE_FOLDABLE, 30),
-        unsyncedLyricsFontSizeFoldable = preferences.getInt(LyricsViewSettings.Key.UNSYNCED_FONT_SIZE_FOLDABLE, 30),
+        lyricsPinchToZoom = preferences.getBoolean(LYRICS_PINCH_TO_ZOOM, false),
+        syncedLyricsFontSize = preferences.getInt(LyricsViewSettings.Key.SYNCED_FONT_SIZE, LyricsViewSettings.DEFAULT_PHONE_FONT_SIZE),
+        unsyncedLyricsFontSize = preferences.getInt(LyricsViewSettings.Key.UNSYNCED_FONT_SIZE, LyricsViewSettings.DEFAULT_PHONE_FONT_SIZE),
+        syncedLyricsFontSizeFoldable = preferences.getInt(LyricsViewSettings.Key.SYNCED_FONT_SIZE_FOLDABLE, LyricsViewSettings.DEFAULT_TABLET_FONT_SIZE),
+        unsyncedLyricsFontSizeFoldable = preferences.getInt(LyricsViewSettings.Key.UNSYNCED_FONT_SIZE_FOLDABLE, LyricsViewSettings.DEFAULT_TABLET_FONT_SIZE),
         markInstrumentalTracksByTitle = preferences.getBoolean(MARK_INSTRUMENTAL_TRACKS_BY_TITLE, false),
         forceUtf8EncodingForLyrics = preferences.getBoolean(KEY_FORCE_UTF8_LYRICS, true),
         alwaysSkipToFirstVocal = preferences.getBoolean(ALWAYS_SKIP_TO_FIRST_VOCAL, false),
@@ -440,8 +437,8 @@ fun buildSettingsCategories(
     context: Context,
     snapshot: SettingsSnapshot
 ): List<SettingsCategorySpec> {
-    val lyricsFontMin = context.resources.getInteger(R.integer.lyrics_font_size_min)
-    val lyricsFontMax = context.resources.getInteger(R.integer.lyrics_font_size_max)
+    val lyricsFontMin = LyricsViewSettings.MIN_FONT_SIZE
+    val lyricsFontMax = LyricsViewSettings.MAX_FONT_SIZE
 
     fun readOptions(@ArrayRes entriesRes: Int, @ArrayRes valuesRes: Int): List<SettingsChoiceOption> {
         val entries = context.resources.getStringArray(entriesRes)
@@ -525,7 +522,7 @@ fun buildSettingsCategories(
                                 add(
                                     SettingsItem.ColorPicker(
                                         key = CUSTOM_HIGHLIGHT,
-                                        iconRes = R.drawable.ic_color_lens_24dp,
+                                        iconRes = R.drawable.ic_invert_colors_24dp,
                                         title = context.getString(R.string.custom_highlight_title),
                                         colorInt = snapshot.customHighlight,
                                         summary = formatColorSummary(
@@ -535,27 +532,14 @@ fun buildSettingsCategories(
                                         )
                                     )
                                 )
+                            }
+                            if (snapshot.generalTheme == GeneralTheme.CUSTOM ||
+                                snapshot.generalTheme == GeneralTheme.ALBUM_ART
+                            ) {
                                 add(
                                     SettingsItem.Action(
                                         key = KEY_USE_ALBUM_ART_COLORS_FOR_CUSTOM_THEME,
-                                        iconRes = R.drawable.ic_album_24dp,
-                                        title = context.getString(R.string.use_album_art_colors_in_custom_theme_title),
-                                        summary = context.getString(
-                                            if (albumArtColors != null) {
-                                                R.string.use_album_art_colors_in_custom_theme_summary
-                                            } else {
-                                                R.string.use_album_art_colors_unavailable_summary
-                                            }
-                                        ),
-                                        enabled = albumArtColors != null,
-                                        previewColors = albumArtSwatches
-                                    )
-                                )
-                            } else if (snapshot.generalTheme == GeneralTheme.ALBUM_ART) {
-                                add(
-                                    SettingsItem.Action(
-                                        key = KEY_USE_ALBUM_ART_COLORS_FOR_CUSTOM_THEME,
-                                        iconRes = R.drawable.ic_format_color_fill_24dp,
+                                        iconRes = R.drawable.ic_colorize_24dp,
                                         title = context.getString(R.string.use_album_art_colors_for_custom_theme_title),
                                         summary = context.getString(
                                             if (albumArtColors != null) {
@@ -581,7 +565,7 @@ fun buildSettingsCategories(
                                 add(
                                     SettingsItem.Switch(
                                         key = HIDE_NAV_LABELS,
-                                        iconRes = R.drawable.ic_text_fields_24dp,
+                                        iconRes = R.drawable.ic_visibility_off_24dp,
                                         title = context.getString(R.string.hide_nav_labels_title),
                                         summary = context.getString(R.string.hide_nav_labels_summary),
                                         checked = snapshot.hideNavLabels
@@ -620,15 +604,6 @@ fun buildSettingsCategories(
                                     summary = context.getString(R.string.choose_library_folders_summary),
                                     primaryButtonLabel = context.getString(R.string.configure_action),
                                     secondaryButtonLabel = context.getString(R.string.action_scan)
-                                )
-                            )
-                            add(
-                                SettingsItem.Switch(
-                                    key = IGNORE_ARTICLES_WHEN_SORTING,
-                                    iconRes = R.drawable.ic_sort_by_az_24dp,
-                                    title = context.getString(R.string.ignore_articles_when_sorting_title),
-                                    summary = context.getString(R.string.ignore_articles_when_sorting_summary),
-                                    checked = snapshot.ignoreArticlesWhenSorting
                                 )
                             )
                             if (!isLimited) {
@@ -703,7 +678,7 @@ fun buildSettingsCategories(
                             add(
                                 SettingsItem.Switch(
                                     key = OPEN_PLAYER_ON_LAUNCH,
-                                    iconRes = R.drawable.ic_play_circle_24dp,
+                                    iconRes = R.drawable.ic_rocket_launch_24dp,
                                     title = context.getString(R.string.open_player_on_launch_title),
                                     summary = context.getString(R.string.open_player_on_launch_summary),
                                     checked = snapshot.openPlayerOnLaunch
@@ -720,15 +695,6 @@ fun buildSettingsCategories(
                                     )
                                 )
                             }
-                            add(
-                                SettingsItem.Switch(
-                                    key = ALWAYS_SHOW_QUEUE_LARGE_SCREEN,
-                                    iconRes = R.drawable.ic_queue_music_24dp,
-                                    title = context.getString(R.string.action_always_show_queue),
-                                    summary = context.getString(R.string.always_show_queue_summary),
-                                    checked = snapshot.alwaysShowQueueLargeScreen
-                                )
-                            )
                             add(
                                 SettingsItem.Switch(
                                     key = ENABLE_SCROLLING_TEXT,
@@ -786,6 +752,29 @@ fun buildSettingsCategories(
                                     checked = snapshot.enablePauseFade
                                 )
                             )
+                            add(
+                                SettingsItem.Switch(
+                                    key = ENABLE_CROSSFADE,
+                                    iconRes = R.drawable.ic_instant_mix_24dp,
+                                    title = context.getString(R.string.crossfade_title),
+                                    summary = context.getString(R.string.crossfade_summary),
+                                    checked = snapshot.enableCrossfade
+                                )
+                            )
+                            if (snapshot.enableCrossfade) {
+                                add(
+                                    SettingsItem.Slider(
+                                        key = CROSSFADE_DURATION,
+                                        iconRes = R.drawable.ic_timer_24dp,
+                                        title = context.getString(R.string.crossfade_duration_title),
+                                        summary = context.getString(R.string.crossfade_duration_summary),
+                                        value = snapshot.crossfadeDurationSeconds,
+                                        min = 1,
+                                        max = 10,
+                                        valueSuffix = " s"
+                                    )
+                                )
+                            }
                             add(
                                 SettingsItem.Switch(
                                     key = PAUSE_ON_ZERO_VOLUME,
@@ -993,40 +982,51 @@ fun buildSettingsCategories(
                                     checked = snapshot.alwaysShowLyrics
                                 )
                             )
-                            if (!snapshot.isTablet) {
-                                add(
-                                    SettingsItem.Action(
-                                        key = LyricsViewSettings.Key.SYNCED_FONT_SIZE,
-                                        iconRes = R.drawable.ic_format_size_24dp,
-                                        title = context.getString(R.string.synced_font_size_title),
-                                        summary = "${context.getString(R.string.lyrics_font_size_sp_value, snapshot.syncedLyricsFontSize.coerceIn(lyricsFontMin, lyricsFontMax))} • ${context.getString(R.string.synced_font_size_summary)}"
-                                    )
+                            add(
+                                SettingsItem.Switch(
+                                    key = LYRICS_PINCH_TO_ZOOM,
+                                    iconRes = R.drawable.ic_pinch_zoom_24dp,
+                                    title = context.getString(R.string.lyrics_pinch_to_zoom_title),
+                                    summary = context.getString(R.string.lyrics_pinch_to_zoom_summary),
+                                    checked = snapshot.lyricsPinchToZoom
                                 )
-                                add(
-                                    SettingsItem.Action(
-                                        key = LyricsViewSettings.Key.UNSYNCED_FONT_SIZE,
-                                        iconRes = R.drawable.ic_text_fields_24dp,
-                                        title = context.getString(R.string.unsynced_font_size_title),
-                                        summary = "${context.getString(R.string.lyrics_font_size_sp_value, snapshot.unsyncedLyricsFontSize.coerceIn(lyricsFontMin, lyricsFontMax))} • ${context.getString(R.string.unsynced_font_size_summary)}"
+                            )
+                            if (!snapshot.lyricsPinchToZoom) {
+                                if (!snapshot.isTablet) {
+                                    add(
+                                        SettingsItem.Action(
+                                            key = LyricsViewSettings.Key.SYNCED_FONT_SIZE,
+                                            iconRes = R.drawable.ic_format_size_24dp,
+                                            title = context.getString(R.string.synced_font_size_title),
+                                            summary = "${context.getString(R.string.lyrics_font_size_sp_value, snapshot.syncedLyricsFontSize.coerceIn(lyricsFontMin, lyricsFontMax))} • ${context.getString(R.string.synced_font_size_summary)}"
+                                        )
                                     )
-                                )
-                            } else {
-                                add(
-                                    SettingsItem.Action(
-                                        key = LyricsViewSettings.Key.SYNCED_FONT_SIZE_FOLDABLE,
-                                        iconRes = R.drawable.ic_text_increase_24dp,
-                                        title = context.getString(R.string.synced_font_size_title),
-                                        summary = "${context.getString(R.string.lyrics_font_size_sp_value, snapshot.syncedLyricsFontSizeFoldable.coerceIn(lyricsFontMin, lyricsFontMax))} • ${context.getString(R.string.synced_font_size_summary)}"
+                                    add(
+                                        SettingsItem.Action(
+                                            key = LyricsViewSettings.Key.UNSYNCED_FONT_SIZE,
+                                            iconRes = R.drawable.ic_subject_24dp,
+                                            title = context.getString(R.string.unsynced_font_size_title),
+                                            summary = "${context.getString(R.string.lyrics_font_size_sp_value, snapshot.unsyncedLyricsFontSize.coerceIn(lyricsFontMin, lyricsFontMax))} • ${context.getString(R.string.unsynced_font_size_summary)}"
+                                        )
                                     )
-                                )
-                                add(
-                                    SettingsItem.Action(
-                                        key = LyricsViewSettings.Key.UNSYNCED_FONT_SIZE_FOLDABLE,
-                                        iconRes = R.drawable.ic_format_align_left_24dp,
-                                        title = context.getString(R.string.unsynced_font_size_title),
-                                        summary = "${context.getString(R.string.lyrics_font_size_sp_value, snapshot.unsyncedLyricsFontSizeFoldable.coerceIn(lyricsFontMin, lyricsFontMax))} • ${context.getString(R.string.unsynced_font_size_summary)}"
+                                } else {
+                                    add(
+                                        SettingsItem.Action(
+                                            key = LyricsViewSettings.Key.SYNCED_FONT_SIZE_FOLDABLE,
+                                            iconRes = R.drawable.ic_text_increase_24dp,
+                                            title = context.getString(R.string.synced_font_size_title),
+                                            summary = "${context.getString(R.string.lyrics_font_size_sp_value, snapshot.syncedLyricsFontSizeFoldable.coerceIn(lyricsFontMin, lyricsFontMax))} • ${context.getString(R.string.synced_font_size_summary)}"
+                                        )
                                     )
-                                )
+                                    add(
+                                        SettingsItem.Action(
+                                            key = LyricsViewSettings.Key.UNSYNCED_FONT_SIZE_FOLDABLE,
+                                            iconRes = R.drawable.ic_format_align_left_24dp,
+                                            title = context.getString(R.string.unsynced_font_size_title),
+                                            summary = "${context.getString(R.string.lyrics_font_size_sp_value, snapshot.unsyncedLyricsFontSizeFoldable.coerceIn(lyricsFontMin, lyricsFontMax))} • ${context.getString(R.string.unsynced_font_size_summary)}"
+                                        )
+                                    )
+                                }
                             }
                             add(
                                 SettingsItem.Switch(
@@ -1381,29 +1381,6 @@ fun buildSettingsCategories(
                                 )
                                 add(
                                     SettingsItem.Switch(
-                                        key = ENABLE_CROSSFADE,
-                                        iconRes = R.drawable.ic_instant_mix_24dp,
-                                        title = context.getString(R.string.crossfade_title),
-                                        summary = context.getString(R.string.crossfade_summary),
-                                        checked = snapshot.enableCrossfade
-                                    )
-                                )
-                                if (snapshot.enableCrossfade) {
-                                    add(
-                                        SettingsItem.Slider(
-                                            key = CROSSFADE_DURATION,
-                                            iconRes = R.drawable.ic_timer_24dp,
-                                            title = context.getString(R.string.crossfade_duration_title),
-                                            summary = context.getString(R.string.crossfade_duration_summary),
-                                            value = snapshot.crossfadeDurationSeconds,
-                                            min = 1,
-                                            max = 10,
-                                            valueSuffix = " s"
-                                        )
-                                    )
-                                }
-                                add(
-                                    SettingsItem.Switch(
                                         key = ENABLE_MUSIC_VIDEO,
                                         iconRes = R.drawable.ic_music_video_24dp,
                                         title = context.getString(R.string.music_video_setting_title),
@@ -1431,7 +1408,7 @@ fun buildSettingsCategories(
                                         add(
                                             SettingsItem.Action(
                                                 key = YOUTUBE_API_KEY,
-                                                iconRes = R.drawable.ic_lock_open_24dp,
+                                                iconRes = R.drawable.ic_vpn_key_24dp,
                                                 title = context.getString(R.string.youtube_api_key_title),
                                                 summary = when {
                                                     snapshot.youtubeApiKeyConfigured ->
@@ -1525,7 +1502,7 @@ fun buildSettingsCategories(
                             add(
                                 SettingsItem.Action(
                                     key = KEY_ABOUT,
-                                    iconRes = R.drawable.ic_settings_24dp,
+                                    iconRes = R.drawable.ic_verified_24dp,
                                     title = context.getString(R.string.about_title),
                                     summary = context.getString(R.string.about_summary, snapshot.versionDisplayName)
                                 )

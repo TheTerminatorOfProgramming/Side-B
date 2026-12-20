@@ -21,6 +21,7 @@ import androidx.annotation.DrawableRes
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -118,6 +119,16 @@ internal fun resolveArtistAlbumGridColumns(
     else -> defaultColumns.coerceAtLeast(2)
 }
 
+internal fun resolveArtistSingleGridColumns(
+    isEmbeddedInMasterDetail: Boolean,
+    isLandscape: Boolean,
+    isHorizontalAlbums: Boolean
+): Int = when {
+    isEmbeddedInMasterDetail -> 1
+    isLandscape && !isHorizontalAlbums -> 2
+    else -> 1
+}
+
 internal fun <T> reorderListItem(items: List<T>, fromIndex: Int, toIndex: Int): List<T> {
     if (fromIndex == toIndex) return items
     if (fromIndex !in items.indices || toIndex !in items.indices) return items
@@ -157,10 +168,11 @@ fun MediaDetailHeroHeader(
     onPlayClick: () -> Unit,
     onShuffleClick: () -> Unit,
     onSearchClick: () -> Unit,
+    reserveTopButtonSpace: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     val buttonsOnTop = com.ttop.audiodeck.util.Preferences.bottomButtonsOnTop
-    val topPadding = if (buttonsOnTop) 88.dp else 16.dp
+    val topPadding = if (buttonsOnTop && reserveTopButtonSpace) 88.dp else 16.dp
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -291,6 +303,8 @@ fun MediaDetailHeroHeader(
 fun MediaDetailSectionHeader(
     title: String,
     primaryColor: Color,
+    count: Int? = null,
+    @DrawableRes iconRes: Int? = null,
     onSortClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
@@ -300,15 +314,48 @@ fun MediaDetailSectionHeader(
             .fillMaxWidth()
             .padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 4.dp)
     ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
-            color = primaryColor,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+        if (iconRes != null) {
+            Icon(
+                painter = painterResource(iconRes),
+                contentDescription = null,
+                tint = primaryColor.copy(alpha = 0.78f),
+                modifier = Modifier
+                    .padding(end = 8.dp)
+                    .size(18.dp)
+            )
+        }
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.weight(1f)
-        )
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = primaryColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false)
+            )
+            if (count != null && count > 0) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(primaryColor.copy(alpha = 0.12f))
+                        .padding(horizontal = 8.dp, vertical = 2.dp)
+                ) {
+                    Text(
+                        text = count.toString(),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = primaryColor.copy(alpha = 0.85f),
+                        maxLines = 1
+                    )
+                }
+            }
+        }
         if (onSortClick != null) {
             IconButton(onClick = onSortClick) {
                 Icon(
@@ -336,20 +383,16 @@ fun MediaDetailSongRow(
     onMenuClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val rowBackground = if (isSelected) {
-        primaryColor.copy(alpha = 0.14f)
-    } else {
-        Color.Transparent
-    }
-
     if (compact) {
+        val rowShape = RoundedCornerShape(12.dp)
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = modifier
                 .fillMaxWidth()
                 .padding(horizontal = 8.dp, vertical = 2.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(rowBackground)
+                .clip(rowShape)
+                .background(Color.Transparent)
+                .then(if (isSelected) Modifier.border(2.dp, primaryColor, rowShape) else Modifier)
                 .combinedClickable(
                     onClick = onClick,
                     onLongClick = onLongClick
@@ -427,13 +470,15 @@ fun MediaDetailSongRow(
             }
         }
     } else {
+        val rowShape = RoundedCornerShape(14.dp)
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = modifier
                 .fillMaxWidth()
                 .padding(horizontal = 8.dp, vertical = 3.dp)
-                .clip(RoundedCornerShape(14.dp))
-                .background(rowBackground)
+                .clip(rowShape)
+                .background(Color.Transparent)
+                .then(if (isSelected) Modifier.border(2.dp, primaryColor, rowShape) else Modifier)
                 .combinedClickable(
                     onClick = onClick,
                     onLongClick = onLongClick
@@ -591,6 +636,99 @@ fun MediaDetailAlbumCard(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(horizontal = 2.dp)
             )
+        }
+    }
+}
+
+@Composable
+fun MediaDetailSingleCard(
+    single: Album,
+    primaryColor: Color,
+    onClick: () -> Unit,
+    onLongClick: (() -> Unit)? = null,
+    onMenuClick: (() -> Unit)? = null,
+    modifier: Modifier = Modifier
+) {
+    val cardShape = RoundedCornerShape(18.dp)
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier
+            .clip(cardShape)
+            .background(primaryColor.copy(alpha = 0.06f), cardShape)
+            .border(1.dp, primaryColor.copy(alpha = 0.14f), cardShape)
+            .combinedClickable(
+                onClick = onClick,
+                onLongClick = onLongClick
+            )
+            .padding(start = 10.dp, end = if (onMenuClick != null) 4.dp else 12.dp, top = 8.dp, bottom = 8.dp)
+    ) {
+        MediaImage(
+            model = single,
+            placeholderIcon = R.drawable.ic_music_note_24dp,
+            modifier = Modifier
+                .size(52.dp)
+                .clip(CircleShape)
+                .border(1.dp, primaryColor.copy(alpha = 0.16f), CircleShape)
+        )
+
+        Spacer(Modifier.width(12.dp))
+
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Text(
+                text = single.name,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = primaryColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(primaryColor.copy(alpha = 0.14f))
+                        .padding(horizontal = 6.dp, vertical = 1.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.single_label),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Medium,
+                        color = primaryColor,
+                        maxLines = 1
+                    )
+                }
+
+                if (single.year > 0) {
+                    Text(
+                        text = single.year.toString(),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = primaryColor.copy(alpha = 0.72f),
+                        maxLines = 1
+                    )
+                }
+            }
+        }
+
+        if (onMenuClick != null) {
+            IconButton(
+                onClick = onMenuClick,
+                modifier = Modifier.size(36.dp)
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_more_vert_24dp),
+                    contentDescription = stringResource(R.string.action_more),
+                    tint = primaryColor.copy(alpha = 0.78f),
+                    modifier = Modifier.size(20.dp)
+                )
+            }
         }
     }
 }

@@ -44,7 +44,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -54,7 +53,6 @@ import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -66,12 +64,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonColors
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.LocalContentColor
@@ -1020,39 +1014,14 @@ private fun ControlsStepContent(
                             R.drawable.ic_music_note_24dp
                         ),
                         GuideItem(
-                            R.string.guide_item_audio_formats_title,
-                            R.string.guide_item_audio_formats_desc,
-                            R.drawable.ic_audio_file_24dp
-                        ),
-                        GuideItem(
-                            R.string.guide_item_queue_title,
-                            R.string.guide_item_queue_desc,
+                            R.string.guide_item_queue_limited_title,
+                            R.string.guide_item_queue_limited_desc,
                             R.drawable.ic_queue_music_24dp
                         ),
                         GuideItem(
-                            R.string.waveform_seekbar_title,
-                            R.string.guide_item_waveform_seekbar_desc,
-                            R.drawable.ic_squiggly_seekbar_24dp
-                        ),
-                        GuideItem(
-                            R.string.pause_fade_title,
-                            R.string.pause_fade_summary,
-                            R.drawable.ic_play_circle_24dp
-                        ),
-                        GuideItem(
-                            R.string.pause_on_zero_volume_title,
-                            R.string.pause_on_zero_volume_summary,
-                            R.drawable.ic_volume_off_24dp
-                        ),
-                        GuideItem(
-                            R.string.guide_item_lyrics_gesture_title,
-                            R.string.guide_item_lyrics_gesture_desc,
+                            R.string.guide_item_lyrics_limited_title,
+                            R.string.guide_item_lyrics_limited_desc,
                             R.drawable.ic_lyrics_outline_24dp
-                        ),
-                        GuideItem(
-                            R.string.guide_item_sleep_timer_title,
-                            R.string.guide_item_sleep_timer_desc,
-                            R.drawable.ic_bedtime_24dp
                         )
                     )
                 ),
@@ -1060,34 +1029,19 @@ private fun ControlsStepContent(
                     headerRes = R.string.guide_section_library,
                     items = listOf(
                         GuideItem(
-                            R.string.guide_item_home_screen_title,
-                            R.string.guide_item_home_screen_desc,
-                            R.drawable.ic_home_24dp
-                        ),
-                        GuideItem(
-                            R.string.guide_item_music_folders_title,
-                            R.string.guide_item_music_folders_desc,
+                            R.string.guide_item_music_folders_limited_title,
+                            R.string.guide_item_music_folders_limited_desc,
                             R.drawable.ic_folder_24dp
                         ),
                         GuideItem(
-                            R.string.guide_item_floating_nav_alphabet_title,
-                            R.string.guide_item_floating_nav_alphabet_desc,
+                            R.string.guide_item_floating_nav_limited_title,
+                            R.string.guide_item_floating_nav_limited_desc,
                             R.drawable.ic_sort_by_az_24dp
                         ),
                         GuideItem(
                             R.string.guide_item_search_title,
                             R.string.guide_item_search_desc,
                             R.drawable.ic_search_24dp
-                        )
-                    )
-                ),
-                GuideSection(
-                    headerRes = R.string.guide_section_system,
-                    items = listOf(
-                        GuideItem(
-                            R.string.guide_item_app_notices_title,
-                            R.string.guide_item_app_notices_desc,
-                            R.drawable.ic_notifications_24dp
                         )
                     )
                 )
@@ -1103,54 +1057,19 @@ private fun ControlsStepContent(
                             R.drawable.ic_music_note_24dp
                         ),
                         GuideItem(
-                            R.string.guide_item_audio_formats_title,
-                            R.string.guide_item_audio_formats_desc,
-                            R.drawable.ic_audio_file_24dp
-                        ),
-                        GuideItem(
                             R.string.guide_item_queue_title,
                             R.string.guide_item_queue_desc,
                             R.drawable.ic_queue_music_24dp
                         ),
                         GuideItem(
-                            R.string.waveform_seekbar_title,
+                            R.string.guide_item_waveform_seekbar_title,
                             R.string.guide_item_waveform_seekbar_desc,
                             R.drawable.ic_squiggly_seekbar_24dp
-                        ),
-                        GuideItem(
-                            R.string.waveform_progress_title,
-                            R.string.waveform_progress_summary,
-                            R.drawable.ic_graphic_eq_24dp
-                        ),
-                        GuideItem(
-                            R.string.guide_item_ab_loop_title,
-                            R.string.guide_item_ab_loop_desc,
-                            R.drawable.ic_repeat_24dp
-                        ),
-                        GuideItem(
-                            R.string.always_skip_to_first_vocal_title,
-                            R.string.always_skip_to_first_vocal_summary,
-                            R.drawable.ic_mic_24dp
-                        ),
-                        GuideItem(
-                            R.string.pause_fade_title,
-                            R.string.pause_fade_summary,
-                            R.drawable.ic_play_circle_24dp
-                        ),
-                        GuideItem(
-                            R.string.pause_on_zero_volume_title,
-                            R.string.pause_on_zero_volume_summary,
-                            R.drawable.ic_volume_off_24dp
                         ),
                         GuideItem(
                             R.string.guide_item_lyrics_gesture_title,
                             R.string.guide_item_lyrics_gesture_desc,
                             R.drawable.ic_lyrics_outline_24dp
-                        ),
-                        GuideItem(
-                            R.string.guide_item_sleep_timer_title,
-                            R.string.guide_item_sleep_timer_desc,
-                            R.drawable.ic_bedtime_24dp
                         ),
                     )
                 )
@@ -1159,11 +1078,6 @@ private fun ControlsStepContent(
                 GuideSection(
                     headerRes = R.string.guide_section_library,
                     items = listOf(
-                        GuideItem(
-                            R.string.guide_item_home_screen_title,
-                            R.string.guide_item_home_screen_desc,
-                            R.drawable.ic_home_24dp
-                        ),
                         GuideItem(
                             R.string.guide_item_music_folders_title,
                             R.string.guide_item_music_folders_desc,
@@ -1175,44 +1089,14 @@ private fun ControlsStepContent(
                             R.drawable.ic_sort_by_az_24dp
                         ),
                         GuideItem(
-                            R.string.guide_item_menu_fab_title,
-                            R.string.guide_item_menu_fab_desc,
-                            R.drawable.ic_more_vert_24dp
-                        ),
-                        GuideItem(
                             R.string.guide_item_smart_playlists_title,
                             R.string.guide_item_smart_playlists_desc,
                             R.drawable.ic_auto_awesome_24dp
                         ),
                         GuideItem(
-                            R.string.folder_playlist_sync_guide_title,
-                            R.string.folder_playlist_sync_guide_desc,
-                            R.drawable.ic_playlist_add_24dp
-                        ),
-                        GuideItem(
                             R.string.guide_item_tag_editors_title,
                             R.string.guide_item_tag_editors_desc,
                             R.drawable.ic_edit_24dp
-                        ),
-                        GuideItem(
-                            R.string.enable_discogs_api_title,
-                            R.string.enable_discogs_api_summary,
-                            R.drawable.ic_library_add_24dp
-                        ),
-                        GuideItem(
-                            R.string.bottom_buttons_on_top_title,
-                            R.string.bottom_buttons_on_top_summary,
-                            R.drawable.ic_dock_top_24dp
-                        ),
-                        GuideItem(
-                            R.string.guide_item_multi_artist_title,
-                            R.string.guide_item_multi_artist_desc,
-                            R.drawable.ic_artist_24dp
-                        ),
-                        GuideItem(
-                            R.string.guide_item_search_title,
-                            R.string.guide_item_search_desc,
-                            R.drawable.ic_search_24dp
                         ),
                     )
                 )
@@ -1232,11 +1116,6 @@ private fun ControlsStepContent(
                             R.drawable.ic_palette_24dp
                         ),
                         GuideItem(
-                            R.string.theme_album_art,
-                            R.string.theme_album_art_summary,
-                            R.drawable.ic_album_24dp
-                        ),
-                        GuideItem(
                             R.string.guide_item_device_eq_title,
                             R.string.guide_item_device_eq_desc,
                             R.drawable.ic_equalizer_24dp
@@ -1245,11 +1124,6 @@ private fun ControlsStepContent(
                             R.string.guide_item_bit_perfect_title,
                             R.string.guide_item_bit_perfect_desc,
                             R.drawable.ic_usb_24dp
-                        ),
-                        GuideItem(
-                            R.string.guide_item_settings_search_title,
-                            R.string.guide_item_settings_search_desc,
-                            R.drawable.ic_tune_24dp
                         ),
                     )
                 )
@@ -1273,11 +1147,6 @@ private fun ControlsStepContent(
                             R.string.guide_item_song_trivia_desc,
                             R.drawable.ic_lightbulb_24dp
                         ),
-                        GuideItem(
-                            R.string.crossfade_title,
-                            R.string.guide_item_crossfade_desc,
-                            R.drawable.ic_instant_mix_24dp
-                        ),
                     )
                 )
             )
@@ -1295,31 +1164,6 @@ private fun ControlsStepContent(
                             R.string.guide_item_cast_desc,
                             R.drawable.ic_media_output_24dp
                         ),
-                        GuideItem(
-                            R.string.guide_item_keyboard_shortcuts_title,
-                            R.string.guide_item_keyboard_shortcuts_desc,
-                            R.drawable.ic_keyboard_24dp
-                        ),
-                        GuideItem(
-                            R.string.guide_item_qs_tiles_title,
-                            R.string.guide_item_qs_tiles_desc,
-                            R.drawable.ic_settings_applications_24dp
-                        ),
-                        GuideItem(
-                            R.string.guide_item_app_shortcuts_title,
-                            R.string.guide_item_app_shortcuts_desc,
-                            R.drawable.ic_touch_app_24dp
-                        ),
-                        GuideItem(
-                            R.string.guide_item_appfunctions_title,
-                            R.string.guide_item_appfunctions_desc,
-                            R.drawable.ic_library_music_24dp
-                        ),
-                        GuideItem(
-                            R.string.guide_item_app_notices_title,
-                            R.string.guide_item_app_notices_desc,
-                            R.drawable.ic_notifications_24dp
-                        ),
                     )
                 )
             )
@@ -1329,14 +1173,9 @@ private fun ControlsStepContent(
                         headerRes = R.string.guide_section_large_screens,
                         items = listOf(
                             GuideItem(
-                                R.string.guide_item_nav_rail_gravity_title,
-                                R.string.guide_item_nav_rail_gravity_desc,
-                                R.drawable.ic_view_sidebar_24dp
-                            ),
-                            GuideItem(
                                 R.string.guide_item_two_pane_title,
                                 R.string.guide_item_two_pane_desc,
-                                R.drawable.ic_folder_24dp
+                                R.drawable.ic_view_sidebar_24dp
                             ),
                             GuideItem(
                                 R.string.guide_item_side_queue_title,

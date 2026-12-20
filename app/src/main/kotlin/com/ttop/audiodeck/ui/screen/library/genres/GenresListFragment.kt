@@ -28,6 +28,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
@@ -40,6 +41,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.fragment.findNavController
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.coil.DEFAULT_GENRE_IMAGE
+import com.ttop.audiodeck.core.model.GridViewType
 import com.ttop.audiodeck.core.sort.GenreSortMode
 import com.ttop.audiodeck.data.model.Genre
 import com.ttop.audiodeck.extensions.isTablet
@@ -50,9 +52,11 @@ import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.ui.component.base.AbsLibraryTabFragment
-import com.ttop.audiodeck.ui.component.compose.LibraryItemStyle
+import com.ttop.audiodeck.ui.component.base.MasterDetailHandoff
 import com.ttop.audiodeck.ui.component.compose.LibraryMediaItem
 import com.ttop.audiodeck.ui.component.compose.LibraryTabScaffold
+import com.ttop.audiodeck.ui.component.compose.resolveLibraryItemStyle
+import com.ttop.audiodeck.ui.component.menu.onSongsMenu
 import com.ttop.audiodeck.ui.screen.library.ReloadType
 import com.ttop.audiodeck.ui.theme.AudioDeckTheme
 
@@ -60,7 +64,12 @@ class GenresListFragment : AbsLibraryTabFragment() {
 
     override val supportsMasterDetail: Boolean = true
     override val masterDetailEmptyTextRes: Int = R.string.master_detail_select_genre
+    override val tabMenuTitleRes: Int = R.string.genres_label
     override val emptyMessageRes: Int = R.string.no_genres_label
+    override val showGridSizeOption: Boolean = true
+    override val gridSizePrefKey: String = GRID_SIZE
+    override val gridSizeFoldablePrefKey: String = GRID_SIZE_FOLDABLE
+    override val masterDetailGridSizeKey: String = MASTER_DETAIL_GRID_SIZE
 
     private var sortVersion by mutableIntStateOf(0)
 
@@ -89,7 +98,10 @@ class GenresListFragment : AbsLibraryTabFragment() {
 
                     val masterDetailActive = isMasterDetailActive
                     val gridColumns = currentGridSize
-                    val itemStyle = LibraryItemStyle.ListRow
+                    val itemStyle = resolveLibraryItemStyle(
+                        isGridMode = gridColumns > 1,
+                        viewType = GridViewType.Card
+                    )
 
                     LaunchedEffect(genresState, masterDetailActive, detailContainerVersion) {
                         if (masterDetailActive && genresState != null) {
@@ -107,10 +119,32 @@ class GenresListFragment : AbsLibraryTabFragment() {
                         }
                     }
 
-                    val sectionLabels = remember(genres, currentSortVersion) {
+                    val sectionLabels = remember(genres, currentSortVersion, sortPrefsVersion) {
                         genres.map { genre ->
-                            if (genre.id != -1L) genre.name.asSectionName() else ""
+                            if (genre.id != -1L) genre.name.asSectionName(GenreSortMode.AllGenres) else ""
                         }
+                    }
+
+                    var selectedGenreIds by remember { mutableStateOf(emptySet<Long>()) }
+                    LaunchedEffect(clearSelectionTrigger) {
+                        if (clearSelectionTrigger > 0) selectedGenreIds = emptySet()
+                    }
+                    LaunchedEffect(genres) {
+                        if (selectedGenreIds.isNotEmpty()) {
+                            val valid = genres.mapTo(HashSet(genres.size)) { it.id }
+                            selectedGenreIds = selectedGenreIds.intersect(valid)
+                        }
+                    }
+
+                    val inSelectionMode = selectedGenreIds.isNotEmpty()
+                    val selectedGenres = remember(genres, selectedGenreIds) {
+                        if (selectedGenreIds.isEmpty()) emptyList()
+                        else genres.filter { it.id in selectedGenreIds }
+                    }
+                    val selectionTitle = when (selectedGenres.size) {
+                        0 -> ""
+                        1 -> selectedGenres.first().name
+                        else -> stringResource(R.string.x_selected, selectedGenres.size)
                     }
 
                     LibraryTabScaffold(
@@ -127,13 +161,30 @@ class GenresListFragment : AbsLibraryTabFragment() {
                         selectedDetailKey = selectedDetailKeyState,
                         hasQueue = queue.isNotEmpty(),
                         navRailExpanded = navRailExpandedState,
-                        selectedCount = 0,
-                        selectionTitle = "",
-                        allSelected = false,
+                        selectedCount = selectedGenres.size,
+                        selectionTitle = selectionTitle,
+                        allSelected = genres.isNotEmpty() && selectedGenreIds.size == genres.size,
                         scrollToTopTrigger = scrollToTopTrigger,
-                        onClearSelection = {},
-                        onToggleSelectAll = {},
-                        onSelectionMenuClick = {},
+                        onClearSelection = { selectedGenreIds = emptySet() },
+                        onToggleSelectAll = {
+                            selectedGenreIds = if (selectedGenreIds.size == genres.size) {
+                                emptySet()
+                            } else {
+                                genres.mapTo(LinkedHashSet(genres.size)) { it.id }
+                            }
+                        },
+                        onSelectionMenuClick = {
+                            showHostSelectionMenu(
+                                menuRes = R.menu.menu_media_selection,
+                                onMenuItemSelected = { host, item ->
+                                    host.libraryViewModel.songsByGenres(selectedGenres)
+                                        .observe(host.viewLifecycleOwner) { songs ->
+                                            songs.onSongsMenu(host, item)
+                                        }
+                                    true
+                                }
+                            )
+                        },
                         onMenuFabClick = { showTabMenu() },
                         onDetailContainerAttached = { onDetailContainerAttached(it) }
                     ) {
@@ -142,6 +193,7 @@ class GenresListFragment : AbsLibraryTabFragment() {
                             key = { genre -> genreDetailKey(genre) }
                         ) { genre ->
                             val key = genreDetailKey(genre)
+                            val isChecked = genre.id in selectedGenreIds
                             val isMasterSelected = masterDetailActive && selectedDetailKeyState == key
 
                             LibraryMediaItem(
@@ -152,18 +204,56 @@ class GenresListFragment : AbsLibraryTabFragment() {
                                 subtitle = genre.songCount.asNumberOfSongs(context),
                                 style = itemStyle,
                                 isTablet = isTablet,
-                                isChecked = false,
+                                isChecked = isChecked,
                                 isMasterSelected = isMasterSelected,
-                                showMenuButton = false,
+                                showMenuButton = true,
                                 primaryColor = primaryColor,
                                 surfaceColor = surfaceColor,
-                                onClick = { openGenre(genre) }
+                                onClick = {
+                                    if (inSelectionMode) {
+                                        selectedGenreIds = if (isChecked) {
+                                            selectedGenreIds - genre.id
+                                        } else {
+                                            selectedGenreIds + genre.id
+                                        }
+                                    } else {
+                                        openGenre(genre)
+                                    }
+                                },
+                                onLongClick = {
+                                    selectedGenreIds = if (isChecked) {
+                                        selectedGenreIds - genre.id
+                                    } else {
+                                        selectedGenreIds + genre.id
+                                    }
+                                },
+                                onMenuClick = {
+                                    showHostItemMenu(
+                                        menuRes = R.menu.menu_item_artist,
+                                        onPrepareMenu = { _, menu ->
+                                            menu.removeItem(R.id.action_tag_editor)
+                                        },
+                                        onMenuItemSelected = { host, item ->
+                                            host.libraryViewModel.songsByGenre(genre.id)
+                                                .observe(host.viewLifecycleOwner) { songs ->
+                                                    songs.onSongsMenu(host, item)
+                                                }
+                                            true
+                                        }
+                                    )
+                                }
                             )
                         }
                     }
                 }
             }
         }
+    }
+
+    override fun resolveDetailKeyFromHandoff(handoff: MasterDetailHandoff): String? {
+        if (handoff.detailDestinationId != R.id.nav_genre_detail) return null
+        val genre = GenreDetailFragmentArgs.fromBundle(handoff.arguments).extraGenre
+        return genreDetailKey(genre)
     }
 
     private fun genreDetailKey(genre: Genre) = "genre_${genre.id}_${genre.name}"
@@ -205,5 +295,11 @@ class GenresListFragment : AbsLibraryTabFragment() {
     override fun onMediaContentChanged() {
         super.onMediaContentChanged()
         libraryViewModel.forceReload(ReloadType.Genres)
+    }
+
+    companion object {
+        private const val GRID_SIZE = "genres_grid_size"
+        private const val GRID_SIZE_FOLDABLE = "genres_grid_size_foldable"
+        private const val MASTER_DETAIL_GRID_SIZE = "genres_master_detail_grid_size"
     }
 }

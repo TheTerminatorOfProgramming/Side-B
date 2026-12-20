@@ -66,6 +66,7 @@ import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.extensions.utilities.buildInfoString
 import com.ttop.audiodeck.ui.IBackConsumer
 import com.ttop.audiodeck.ui.component.base.AbsLibraryTabFragment
+import com.ttop.audiodeck.ui.component.base.MasterDetailHandoff
 import com.ttop.audiodeck.ui.component.compose.LibraryFolderRowItem
 import com.ttop.audiodeck.ui.component.compose.LibraryItemStyle
 import com.ttop.audiodeck.ui.component.compose.LibraryTabScaffold
@@ -88,6 +89,7 @@ class FoldersListFragment : AbsLibraryTabFragment(), IBackConsumer {
         get() = !hierarchyViewState
 
     override val masterDetailEmptyTextRes: Int = R.string.master_detail_select_folder
+    override val tabMenuTitleRes: Int = R.string.folders_label
 
     private val fileSystem: FileSystemQuery?
         get() = libraryViewModel.getFileSystem().value
@@ -162,10 +164,14 @@ class FoldersListFragment : AbsLibraryTabFragment(), IBackConsumer {
                         }
                     }
 
-                    val sectionLabels = remember(files) {
+                    val sectionLabels = remember(files, activeSortMode, sortPrefsVersion) {
                         files.map { file ->
-                            if (file is FileSystemQuery.GoUpFileSystemItem) ""
-                            else file.fileName.asSectionName()
+                            when {
+                                file is FileSystemQuery.GoUpFileSystemItem -> ""
+                                file is Song && activeSortMode.selectedKey != SortKey.FileName ->
+                                    file.title.asSectionName(activeSortMode)
+                                else -> file.fileName.asSectionName()
+                            }
                         }
                     }
 
@@ -326,6 +332,12 @@ class FoldersListFragment : AbsLibraryTabFragment(), IBackConsumer {
         } else {
             false
         }
+    }
+
+    override fun resolveDetailKeyFromHandoff(handoff: MasterDetailHandoff): String? {
+        if (handoff.detailDestinationId != R.id.nav_folder_detail) return null
+        val folderPath = FolderDetailFragmentArgs.fromBundle(handoff.arguments).extraFolderPath
+        return "folder_$folderPath"
     }
 
     private fun folderDetailKey(folder: Folder) = "folder_${folder.filePath}"

@@ -54,6 +54,7 @@ import com.ttop.audiodeck.extensions.navigation.searchArgs
 import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.extensions.utilities.buildInfoString
 import com.ttop.audiodeck.ui.component.base.AbsMainActivityFragment
+import com.ttop.audiodeck.ui.component.base.EmbeddedDetailMenuProvider
 import com.ttop.audiodeck.ui.component.base.MasterDetailHost
 import com.ttop.audiodeck.ui.component.compose.DetailSongListScreen
 import com.ttop.audiodeck.ui.component.compose.openDetailSong
@@ -68,7 +69,7 @@ import kotlinx.coroutines.withContext
 import org.koin.androidx.viewmodel.ext.android.viewModel
 import org.koin.core.parameter.parametersOf
 
-class FolderDetailFragment : AbsMainActivityFragment() {
+class FolderDetailFragment : AbsMainActivityFragment(), EmbeddedDetailMenuProvider {
 
     private val arguments by navArgs<FolderDetailFragmentArgs>()
     private val detailViewModel: FolderDetailViewModel by viewModel {
@@ -78,6 +79,18 @@ class FolderDetailFragment : AbsMainActivityFragment() {
     private val isEmbeddedInMasterDetail: Boolean
         get() = parentFragment is MasterDetailHost ||
             getArguments()?.getBoolean(MasterDetailHost.EXTRA_EMBEDDED_DETAIL, false) == true
+
+    private val isDetailMenuHandledByHost: Boolean
+        get() = isEmbeddedInMasterDetail &&
+            (parentFragment as? MasterDetailHost)?.handlesEmbeddedDetailMenu == true
+
+    override val detailMenuTitle: String
+        get() = detailViewModel.getFolder().value?.fileName?.ifBlank { null }
+            ?: java.io.File(arguments.extraFolderPath).name.ifBlank {
+                getString(R.string.folders_label)
+            }
+
+    override val detailMenuRes: Int = R.menu.menu_folder_detail
 
     override val registerActivityMenuProvider: Boolean = false
 
@@ -158,54 +171,65 @@ class FolderDetailFragment : AbsMainActivityFragment() {
                         onSelectionMenuClick = { selectedSongs, clearSelection ->
                             showDetailSongsSelectionMenu(selectedSongs, clearSelection)
                         },
-                        onOverflowClick = {
-                            val currentFolder = folderState ?: Folder.empty
-                            showDetailOverflowMenu(
-                                menuRes = R.menu.menu_folder_detail,
-                                onPrepareMenu = { _, menu ->
-                                    SongSortMode.FolderSongs.createMenu(menu)
-                                },
-                                onSearchClick = { host ->
-                                    host.findNavController().navigate(
-                                        R.id.nav_search,
-                                        searchArgs(currentFolder.searchFilter(host.requireContext()))
-                                    )
-                                },
-                                onMenuItemSelected = { host, item ->
-                                    when {
-                                        SongSortMode.FolderSongs.sortItemSelected(item) -> {
-                                            sortVersion.intValue++
-                                            host.detailViewModel.loadDetail()
-                                            true
-                                        }
-
-                                        item.itemId == R.id.action_sync_folder_playlist -> {
-                                            host.lifecycleScope.launch(Dispatchers.IO) {
-                                                val isCreated = host.libraryViewModel.syncFolderAsPlaylist(
-                                                    currentFolder.filePath,
-                                                    currentFolder.fileName,
-                                                    currentFolder.songs
-                                                )
-                                                val messageRes = if (isCreated) {
-                                                    R.string.folder_playlist_created
-                                                } else {
-                                                    R.string.folder_playlist_synced
-                                                }
-                                                withContext(Dispatchers.Main) {
-                                                    host.showToast(messageRes)
-                                                }
-                                            }
-                                            true
-                                        }
-
-                                        else -> songs.onSongsMenu(host, item)
-                                    }
-                                }
-                            )
+                        onOverflowClick = if (isDetailMenuHandledByHost) {
+                            null
+                        } else {
+                            {
+                                showDetailOverflowMenu(
+                                    menuRes = detailMenuRes,
+                                    onPrepareMenu = { host, menu -> host.prepareDetailMenu(menu) },
+                                    onMenuItemSelected = { host, item -> host.selectDetailMenuItem(item) }
+                                )
+                            }
                         }
                     )
                 }
             }
+        }
+    }
+
+    override fun prepareDetailMenu(menu: Menu) {
+        menu.findItem(R.id.action_search)?.isVisible = true
+        SongSortMode.FolderSongs.createMenu(menu)
+    }
+
+    override fun selectDetailMenuItem(item: MenuItem): Boolean {
+        val currentFolder = detailViewModel.getFolder().value ?: Folder.empty
+        return when {
+            item.itemId == R.id.action_search -> {
+                findNavController().navigate(
+                    R.id.nav_search,
+                    searchArgs(currentFolder.searchFilter(requireContext()))
+                )
+                true
+            }
+
+            SongSortMode.FolderSongs.sortItemSelected(item) -> {
+                sortVersion.intValue++
+                detailViewModel.loadDetail()
+                true
+            }
+
+            item.itemId == R.id.action_sync_folder_playlist -> {
+                lifecycleScope.launch(Dispatchers.IO) {
+                    val isCreated = libraryViewModel.syncFolderAsPlaylist(
+                        currentFolder.filePath,
+                        currentFolder.fileName,
+                        currentFolder.songs
+                    )
+                    val messageRes = if (isCreated) {
+                        R.string.folder_playlist_created
+                    } else {
+                        R.string.folder_playlist_synced
+                    }
+                    withContext(Dispatchers.Main) {
+                        showToast(messageRes)
+                    }
+                }
+                true
+            }
+
+            else -> currentFolder.songs.onSongsMenu(this, item)
         }
     }
 

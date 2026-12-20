@@ -100,7 +100,7 @@ import com.ttop.audiodeck.ui.component.base.AbsThemeActivity
 import com.ttop.audiodeck.ui.component.base.goToAlbum
 import com.ttop.audiodeck.ui.component.base.goToArtist
 import com.ttop.audiodeck.ui.component.base.goToDestination
-import com.ttop.audiodeck.ui.component.base.goToGenre
+import com.ttop.audiodeck.ui.component.base.goToGenres
 import com.ttop.audiodeck.ui.component.compose.player.PlayerActions
 import com.ttop.audiodeck.ui.component.compose.player.PlayerUiState
 import com.ttop.audiodeck.ui.component.menu.MenuBottomSheetDialog
@@ -320,8 +320,11 @@ class NowPlayingPlayerFragment : Fragment(),
                         }
                     }
 
-                    val hasSideQueue =
-                        (activity as? AbsSlidingMusicPanelActivity)?.hasSideQueuePanel() == true
+                    val panelActivity = activity as? AbsSlidingMusicPanelActivity
+                    val hasSideQueue = panelActivity?.hasSideQueuePanel() == true
+                    val sideQueueOverlayProgress = panelActivity?.sideQueueOverlayProgress ?: 0f
+                    val sideQueueOverlayPosition =
+                        panelActivity?.sideQueueOverlayPosition ?: SideQueuePosition.Right
 
                     val uiState = PlayerUiState(
                         screen = screenState,
@@ -360,7 +363,9 @@ class NowPlayingPlayerFragment : Fragment(),
                         showMusicVideo = showMusicVideoState,
                         autoPlayMusicVideo = autoPlayMusicVideoState,
                         musicVideoState = musicVideoState,
-                        isTopArtworkLight = isTopArtworkLight
+                        isTopArtworkLight = isTopArtworkLight,
+                        sideQueueOverlayProgress = sideQueueOverlayProgress,
+                        sideQueueOverlayPosition = sideQueueOverlayPosition
                     )
 
                     val actions = remember {
@@ -1021,11 +1026,19 @@ class NowPlayingPlayerFragment : Fragment(),
 
         val hasSideQueue = (activity as? AbsSlidingMusicPanelActivity)?.hasSideQueuePanel() == true
         menu.findItem(R.id.action_queue_settings)?.apply {
-            isVisible = hasSideQueue
+            isVisible = true
         }
         menu.findItem(R.id.action_always_show_queue)?.apply {
             isVisible = hasSideQueue
             isChecked = Preferences.alwaysShowQueueLargeScreen
+        }
+        menu.findItem(R.id.action_queue_header_at_bottom)?.apply {
+            isVisible = true
+            isChecked = Preferences.queueHeaderAtBottom
+        }
+        menu.findItem(R.id.action_play_on_queue_selection)?.apply {
+            isVisible = true
+            isChecked = Preferences.playOnQueueSelection
         }
         menu.findItem(R.id.action_queue_position)?.apply {
             isVisible = hasSideQueue
@@ -1133,8 +1146,8 @@ class NowPlayingPlayerFragment : Fragment(),
             }
 
             R.id.action_go_to_genre -> {
-                libraryViewModel.genreBySong(currentSong).observe(viewLifecycleOwner) { genre ->
-                    goToGenre(requireActivity(), genre)
+                libraryViewModel.genresBySong(currentSong).observe(viewLifecycleOwner) { genres ->
+                    goToGenres(requireActivity(), genres)
                 }
                 true
             }
@@ -1216,6 +1229,22 @@ class NowPlayingPlayerFragment : Fragment(),
                 Preferences.alwaysShowQueueLargeScreen = newValue
                 menuItem.isChecked = newValue
                 (activity as? AbsSlidingMusicPanelActivity)?.updateSideQueueVisibility(playerViewModel.queue.isNotEmpty())
+                true
+            }
+
+            R.id.action_queue_header_at_bottom -> {
+                view?.performHapticFeedback()
+                val newValue = !Preferences.queueHeaderAtBottom
+                Preferences.queueHeaderAtBottom = newValue
+                menuItem.isChecked = newValue
+                true
+            }
+
+            R.id.action_play_on_queue_selection -> {
+                view?.performHapticFeedback()
+                val newValue = !Preferences.playOnQueueSelection
+                Preferences.playOnQueueSelection = newValue
+                menuItem.isChecked = newValue
                 true
             }
 

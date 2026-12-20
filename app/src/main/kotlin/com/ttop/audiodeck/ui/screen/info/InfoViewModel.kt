@@ -146,7 +146,7 @@ class InfoViewModel(
                 val publisher = metadataReader.merge(MetadataReader.COPYRIGHT)
                 val lyricist = metadataReader.merge(MetadataReader.LYRICIST)
                 val arranger = metadataReader.merge(MetadataReader.ARRANGER)
-                val genre = metadataReader.merge(MetadataReader.GENRE)
+                val genre = metadataReader.mergedGenres()
                 val comment = metadataReader.value(MetadataReader.COMMENT)
 
                 SongInfo(

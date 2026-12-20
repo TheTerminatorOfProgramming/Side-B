@@ -40,7 +40,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -52,7 +51,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -61,6 +59,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.core.model.lyrics.LyricsViewSettings
 import com.ttop.audiodeck.core.model.player.PlayerColorScheme
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.surfaceColor
@@ -69,10 +68,10 @@ import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import org.koin.compose.viewmodel.koinActivityViewModel
 import kotlin.math.roundToInt
 
-internal const val MIN_LYRICS_FONT_SIZE = 12
-internal const val MAX_LYRICS_FONT_SIZE = 48
-internal const val DEFAULT_PHONE_LYRICS_FONT_SIZE = 24
-internal const val DEFAULT_TABLET_LYRICS_FONT_SIZE = 30
+internal const val MIN_LYRICS_FONT_SIZE = LyricsViewSettings.MIN_FONT_SIZE
+internal const val MAX_LYRICS_FONT_SIZE = LyricsViewSettings.MAX_FONT_SIZE
+internal const val DEFAULT_PHONE_LYRICS_FONT_SIZE = LyricsViewSettings.DEFAULT_PHONE_FONT_SIZE
+internal const val DEFAULT_TABLET_LYRICS_FONT_SIZE = LyricsViewSettings.DEFAULT_TABLET_FONT_SIZE
 
 @Composable
 fun LyricsFontSizeBottomSheet(

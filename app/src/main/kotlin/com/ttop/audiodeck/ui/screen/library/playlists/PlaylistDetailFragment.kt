@@ -56,6 +56,7 @@ import com.ttop.audiodeck.extensions.media.isFavorites
 import com.ttop.audiodeck.extensions.navigation.searchArgs
 import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.ui.component.base.AbsMainActivityFragment
+import com.ttop.audiodeck.ui.component.base.EmbeddedDetailMenuProvider
 import com.ttop.audiodeck.ui.component.base.MasterDetailHost
 import com.ttop.audiodeck.ui.component.compose.openDetailSong
 import com.ttop.audiodeck.ui.component.compose.showDetailOverflowMenu
@@ -74,7 +75,7 @@ import org.koin.core.parameter.parametersOf
 /**
  * @author Christians M. A. (mardous)
  */
-class PlaylistDetailFragment : AbsMainActivityFragment() {
+class PlaylistDetailFragment : AbsMainActivityFragment(), EmbeddedDetailMenuProvider {
 
     private val arguments by navArgs<PlaylistDetailFragmentArgs>()
     private val detailViewModel by viewModel<PlaylistDetailViewModel> {
@@ -88,6 +89,15 @@ class PlaylistDetailFragment : AbsMainActivityFragment() {
     private val isEmbeddedInMasterDetail: Boolean
         get() = parentFragment is MasterDetailHost ||
             getArguments()?.getBoolean(MasterDetailHost.EXTRA_EMBEDDED_DETAIL, false) == true
+
+    private val isDetailMenuHandledByHost: Boolean
+        get() = isEmbeddedInMasterDetail &&
+            (parentFragment as? MasterDetailHost)?.handlesEmbeddedDetailMenu == true
+
+    override val detailMenuTitle: String
+        get() = playlist.playlistEntity.playlistName.ifBlank { getString(R.string.playlist_label) }
+
+    override val detailMenuRes: Int = R.menu.menu_playlist_detail
 
     override val registerActivityMenuProvider: Boolean = false
 
@@ -134,7 +144,11 @@ class PlaylistDetailFragment : AbsMainActivityFragment() {
                             playerViewModel.openAndShuffleQueue(activeSongs)
                         },
                         onSearchClick = { goToSearch() },
-                        onOverflowClick = { showPlaylistOverflowMenu() },
+                        onOverflowClick = if (isDetailMenuHandledByHost) {
+                            null
+                        } else {
+                            { showPlaylistOverflowMenu() }
+                        },
                         onSongClick = { activeSongs, index, _ ->
                             openDetailSong(activeSongs, index)
                         },
@@ -190,20 +204,25 @@ class PlaylistDetailFragment : AbsMainActivityFragment() {
         }
     }
 
+    override fun prepareDetailMenu(menu: Menu) {
+        menu.findItem(R.id.action_search)?.isVisible = false
+        menu.findItem(R.id.action_lock)?.apply {
+            isCheckable = true
+            isChecked = isLockedState
+            setIcon(if (isLockedState) R.drawable.ic_lock_24dp else R.drawable.ic_lock_open_24dp)
+        }
+        if (playlist.playlistEntity.isFavorites(requireContext())) {
+            menu.removeItem(R.id.action_delete_playlist)
+        }
+    }
+
+    override fun selectDetailMenuItem(item: MenuItem): Boolean = onMenuItemSelected(item)
+
     private fun showPlaylistOverflowMenu() {
         showDetailOverflowMenu(
-            menuRes = R.menu.menu_playlist_detail,
-            onPrepareMenu = { host, menu ->
-                menu.findItem(R.id.action_lock)?.apply {
-                    isCheckable = true
-                    isChecked = host.isLockedState
-                    setIcon(if (host.isLockedState) R.drawable.ic_lock_24dp else R.drawable.ic_lock_open_24dp)
-                }
-                if (playlist.playlistEntity.isFavorites(host.requireContext())) {
-                    menu.removeItem(R.id.action_delete_playlist)
-                }
-            },
-            onMenuItemSelected = { host, item -> host.onMenuItemSelected(item) }
+            menuRes = detailMenuRes,
+            onPrepareMenu = { host, menu -> host.prepareDetailMenu(menu) },
+            onMenuItemSelected = { host, item -> host.selectDetailMenuItem(item) }
         )
     }
 

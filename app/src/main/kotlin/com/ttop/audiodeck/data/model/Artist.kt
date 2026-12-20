@@ -40,7 +40,13 @@ data class Artist(
             ?: if (isAlbumArtist) getAlbumArtistName() ?: "-" else getArtistName()
 
     val albumCount: Int
-        get() = if (filterSingles) albums.count { !it.isSingle } else albums.size
+        get() = albums.size
+
+    val fullAlbumCount: Int
+        get() = albums.count { !it.isSingle }
+
+    val singleCount: Int
+        get() = if (filterSingles) 0 else albums.count { it.isSingle }
 
     val songCount: Int
         get() = songs.size
@@ -49,7 +55,13 @@ data class Artist(
         get() = albums.sumOf { it.duration }
 
     val sortedAlbums: List<Album>
-        get() = if (filterSingles) albums.filterNot { it.isSingle } else albums
+        get() = albums
+
+    val fullAlbums: List<Album>
+        get() = albums.filterNot { it.isSingle }
+
+    val singles: List<Album>
+        get() = if (filterSingles) emptyList() else albums.filter { it.isSingle }
 
     val sortedSongs: List<Song>
         get() = with(SongSortMode.ArtistSongs) { songs.sorted() }
@@ -81,13 +93,14 @@ data class Artist(
         val artist = other as Artist
         return id == artist.id &&
                 name == artist.name &&
+                albums == artist.albums &&
                 songs == artist.songs &&
                 isAlbumArtist == artist.isAlbumArtist &&
                 filterSingles == artist.filterSingles
     }
 
     override fun hashCode(): Int {
-        return Objects.hash(id, name, songs, isAlbumArtist, filterSingles)
+        return Objects.hash(id, name, albums, songs, isAlbumArtist, filterSingles)
     }
 
     override fun toString(): String {

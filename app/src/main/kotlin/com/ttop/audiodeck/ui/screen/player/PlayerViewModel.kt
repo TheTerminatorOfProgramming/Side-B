@@ -418,15 +418,23 @@ class PlayerViewModel(
         mediaController?.seekTo(positionMillis)
     }
 
-    fun playSongAt(newPosition: Int) {
+    fun playSongAt(newPosition: Int, autoPlayWhenPaused: Boolean = false) {
         mediaController?.let { controller ->
             if (!controller.currentTimeline.isEmpty) {
                 val timelineIndex = position.getIndexForPosition(newPosition)
                 if (timelineIndex != C.INDEX_UNSET) {
+                    val shouldStartPlaying = shouldAutoPlayOnQueueSelection(
+                        autoPlayWhenPaused = autoPlayWhenPaused,
+                        isCurrentMediaItemDifferent = controller.currentMediaItemIndex != timelineIndex,
+                        isCurrentlyPlaying = controller.isPlaying || controller.playWhenReady
+                    )
                     if (controller.playbackState == Player.STATE_IDLE) {
                         controller.prepare()
                     }
                     controller.seekToDefaultPosition(timelineIndex)
+                    if (shouldStartPlaying) {
+                        controller.play()
+                    }
                 }
             }
         }
@@ -746,3 +754,9 @@ class PlayerViewModel(
         private const val TAG = "PlayerViewModel"
     }
 }
+
+internal fun shouldAutoPlayOnQueueSelection(
+    autoPlayWhenPaused: Boolean,
+    isCurrentMediaItemDifferent: Boolean,
+    isCurrentlyPlaying: Boolean
+): Boolean = autoPlayWhenPaused && isCurrentMediaItemDifferent && !isCurrentlyPlaying

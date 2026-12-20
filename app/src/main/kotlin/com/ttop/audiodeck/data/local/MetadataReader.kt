@@ -12,7 +12,7 @@ import com.kyant.taglib.Metadata
 import com.kyant.taglib.Picture
 import com.kyant.taglib.TagLib
 import com.ttop.audiodeck.data.model.ChannelMode
-import org.jaudiotagger.tag.reference.GenreTypes
+import com.ttop.audiodeck.extensions.media.normalizeGenreValues
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.get
 
@@ -197,19 +197,13 @@ class MetadataReader(uri: Uri, readPictures: Boolean = false) : KoinComponent {
         }
     }
 
-    fun genre() = first(GENRE)?.normalizeGenre()
-    fun genres() = all(GENRE)?.map { it.normalizeGenre() }
+    fun genre(): String? = genres()?.firstOrNull()
 
-    private fun String.normalizeGenre(): String {
-        val genreAsNumber = toIntOrNull()
-        if (genreAsNumber != null) {
-            val normalizedGenreName = GenreTypes.getInstanceOf().getValueForId(genreAsNumber)
-            if (!normalizedGenreName.isNullOrEmpty()) {
-                return normalizedGenreName
-            }
-        }
-        return this
-    }
+    fun genres(): List<String>? = lookupTagValues(GENRE)
+        ?.let { normalizeGenreValues(it.asIterable()) }
+        ?.takeIf { it.isNotEmpty() }
+
+    fun mergedGenres(separator: String = "; "): String? = genres()?.joinToString(separator)
 
     companion object {
         private val DEFAULT_DELIMITERS = arrayOf("/", ";")

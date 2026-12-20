@@ -46,8 +46,9 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
+import com.ttop.audiodeck.extensions.media.normalizeGenreValues
+import com.ttop.audiodeck.extensions.media.splitGenreNames
 import kotlinx.coroutines.withContext
-import org.jaudiotagger.tag.reference.GenreTypes
 
 data class LibraryScanState(
     val isScanning: Boolean = false,
@@ -979,7 +980,10 @@ class CustomLibraryScanner(
                         ?.trim()?.takeIf { it.isNotEmpty() }
                     album = firstValue(MetadataReader.ALBUM)
                     albumArtist = firstValue(MetadataReader.ALBUM_ARTIST, "ALBUM ARTIST", "BAND")
-                    genre = firstValue(MetadataReader.GENRE)?.let { normalizeGenre(it) }
+                    genre = ciMap[MetadataReader.GENRE]
+                        ?.let { normalizeGenreValues(it.asIterable()) }
+                        ?.takeIf { it.isNotEmpty() }
+                        ?.joinToString("; ")
                     trackTag = firstValue(MetadataReader.TRACK_NUMBER, "TRACK")
                     discTag = firstValue(MetadataReader.DISC_NUMBER, "DISC", "PART_NUMBER")
                     yearTag = firstValue(
@@ -1028,8 +1032,9 @@ class CustomLibraryScanner(
                 }
                 if (genre == null) {
                     genre = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_GENRE)
-                        ?.trim()?.takeIf { it.isNotEmpty() }
-                        ?.let { normalizeGenre(it) }
+                        ?.splitGenreNames()
+                        ?.takeIf { it.isNotEmpty() }
+                        ?.joinToString("; ")
                 }
                 if (trackTag == null) {
                     trackTag = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_CD_TRACK_NUMBER)
@@ -1068,7 +1073,8 @@ class CustomLibraryScanner(
         val albumDisambiguator = albumArtist?.takeIf { it.isNotBlank() } ?: file.folderPath
         val albumId = LibraryIdGenerator.albumId(resolvedAlbum, albumDisambiguator)
         val artistId = LibraryIdGenerator.artistId(resolvedArtist)
-        val genreId = LibraryIdGenerator.genreId(genre)
+        val primaryGenre = genre?.splitGenreNames()?.firstOrNull()
+        val genreId = LibraryIdGenerator.genreId(primaryGenre)
         val lyricsFileUri = LibraryIdGenerator.findMatchingLyricsUri(
             audioFileName = file.displayName,
             artistName = resolvedArtist,
@@ -1104,17 +1110,6 @@ class CustomLibraryScanner(
             sampleRate = sampleRate,
             channels = channels
         )
-    }
-
-    private fun normalizeGenre(raw: String): String {
-        val trimmed = raw.trim()
-        val unwrapped = trimmed.removePrefix("(").removeSuffix(")")
-        val numericId = unwrapped.toIntOrNull()
-        if (numericId != null) {
-            val mapped = runCatching { GenreTypes.getInstanceOf().getValueForId(numericId) }.getOrNull()
-            if (!mapped.isNullOrBlank()) return mapped
-        }
-        return trimmed
     }
 
     private data class RawDocumentEntry(

@@ -1,12 +1,9 @@
 package com.ttop.audiodeck.ui.component.base
 
 import android.annotation.SuppressLint
-import android.content.Intent
-import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Bundle
-import android.os.Process
 import android.provider.MediaStore
 import androidx.activity.compose.setContent
 import androidx.lifecycle.lifecycleScope
@@ -42,20 +39,14 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -73,7 +64,6 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.ui.component.compose.ApplyDialogWindowUiEffect
@@ -121,6 +111,7 @@ abstract class AbsTagEditorActivity : AbsBaseActivity() {
         private set
 
     private var showGenreSelector by mutableStateOf(false)
+    private var libraryGenreTitles by mutableStateOf<List<String>>(emptyList())
 
     private val defaultGenreTitles: List<String> by lazy {
         GenreTypes.getInstanceOf().idToValueMap.values.sortedByName { it }
@@ -156,6 +147,10 @@ abstract class AbsTagEditorActivity : AbsBaseActivity() {
 
         if (savedInstanceState != null) {
             showGenreSelector = savedInstanceState.getBoolean(STATE_SHOW_GENRE_SELECTOR, false)
+        }
+
+        viewModel.loadLibraryGenres().observe(this) { genres ->
+            libraryGenreTitles = genres
         }
 
         setContent {
@@ -284,6 +279,7 @@ abstract class AbsTagEditorActivity : AbsBaseActivity() {
         if (showGenreSelector) {
             TagEditorGenreDialog(
                 genres = defaultGenreTitles,
+                libraryGenres = libraryGenreTitles,
                 surfaceColor = surfaceColor,
                 primaryColor = primaryColor,
                 onSelect = { selected ->

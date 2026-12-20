@@ -671,7 +671,7 @@ fun SearchScreen(
 
                 HorizontalDivider(
                     thickness = 1.dp,
-                    color = primaryColor.copy(alpha = 0.16f)
+                    color = primaryColor.copy(alpha = 0.5f)
                 )
 
                 SearchBottomControls(
@@ -1609,12 +1609,12 @@ private fun SearchMediaRow(
 ) {
     val rowShape = RoundedCornerShape(14.dp)
     val rowBg = when {
-        isSelected -> primaryColor.copy(alpha = 0.16f)
+        isSelected -> Color.Transparent
         isKeyboardFocused -> primaryColor.copy(alpha = 0.12f)
         else -> Color.Transparent
     }
     val rowBorder = when {
-        isSelected -> BorderStroke(1.dp, primaryColor.copy(alpha = 0.45f))
+        isSelected -> BorderStroke(2.dp, primaryColor)
         isKeyboardFocused -> BorderStroke(1.dp, primaryColor.copy(alpha = 0.5f))
         else -> null
     }

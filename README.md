@@ -27,7 +27,6 @@
     - [Tablet Portrait](#tablet-portrait)
     - [Tablet Landscape](#tablet-landscape)
 - [Building from Source](#building-from-source)
-- [Roadmap](#roadmap)
 - [Credits](#credits)
 - [License](#license)
 - [Generative AI Disclosure](#generative-ai-disclosure)
@@ -35,32 +34,40 @@
 ## Key Features
 
 ### Playback & Audio Engine
-- **Gapless Playback & A–B Loop** – Smooth zero-interruption transitions, precision A–B segment looping, and playback speed/pitch controls.
+- **Gapless Playback, Crossfade & A–B Loop** – Zero-interruption transitions, configurable 1–10 second audio crossfade, precision A–B segment looping, Pause on Zero Volume, and playback speed/pitch controls.
+- **Bit-Perfect USB DAC Audio** – Deliver bit-exact audio straight to compatible USB DACs with automatic per-track sample rate, channel count, and PCM bit-depth matching, plus automatic DSP bypass while active.
+- **Comprehensive Audio Format Support** – Playback, TagLib indexing, waveform, and ReplayGain support for MP3, FLAC, Opus, Ogg Vorbis, AAC/M4A/ALAC, WAV, AIFF, WMA, Matroska/WebM, AC-3/E-AC-3, DSD, APE, WavPack, Musepack, and MIDI.
 - **Cached Waveform Seekbar** – Instant prefetched audio waveforms with scrubbing playhead highlights and haptic feedback.
 - **Built-in Equalizer & AutoEq** – Powerful EQ with up to 15 configurable bands, customizable profiles, and AutoEq headphone correction profile import.
-- **ReplayGain & Tag Scanner** – Maintain consistent volume across tracks with built-in ReplayGain tag scanning.
+- **ReplayGain & Tag Scanner** – Maintain consistent volume across tracks with smooth 10 ms ReplayGain ramping, built-in tag scanning, and tag preservation on metadata edits.
 - **Sleep Timer** – Automatically stop playback after a set duration or at the end of the current song.
 
 ### Lyrics
-- **Automatic Lyrics Download & Editor** – Automatically fetch, sync, and edit lyrics right inside the app.
-- **Word-by-Word Synced Lyrics** – Real-time word-level lyric playback.
+- **Automatic Lyrics Download & Editor** – Automatically fetch, sync, and edit lyrics right inside the app with floating editor and sync-delay controls.
+- **Word-by-Word & Centered Synced Lyrics** – Real-time word-level lyric playback with vertically centered scrolling and an optional Lyrics Over Album Art view.
+- **Pinch-to-Zoom Font Sizing** – Optional two-finger pinch gesture directly on the lyrics screen to adjust font size on the fly.
 - **Translated Lyrics Support** – Display dual-language lyrics via TTML or LRC with translations.
 
 ### Personalization & Adaptive UI
-- **Customizable Now Playing Styles & Live Previews** – Choose from *Card*, *Classic*, *Compact*, *Full*, and *Simple* player styles with interactive live previews and a quick round/rounded album art toggle.
-- **Material You & Custom Theme Colors** – Dynamic Material 3 theming with customizable primary, surface, and highlight colors.
-- **Modern Jetpack Compose UI** – Smooth Compose screens for Settings, Tag Editors, Play Info, Queue, Detail Lists, Onboarding, What's New changelog, and Crash/Error reporting.
-- **Adaptive Phone, Foldable & Tablet Layouts** – Two-pane master-detail library views with haptic feedback, Car & Desk Dashboard modes, Jetpack Glance home screen widgets, keyboard shortcuts, and dynamic app shortcuts.
+- **Full Jetpack Compose UI & Now Playing Styles** – Built in Jetpack Compose with *Bento*, *Card*, *Classic*, *Dock*, and *Fade* player styles, interactive live previews, and a quick round/rounded album art toggle.
+- **Material You, Album Art Theme & Custom Colors** – Dynamic Material 3 theming, live Album Art color extraction with 1-tap Copy to Custom Theme, and customizable primary, surface, and highlight colors.
+- **Floating Navigation Chrome & Capsule Alphabet Bar** – Swipe-to-switch floating bottom bar on phones, collapsible floating navigation rail on tablets & foldables, floating rounded miniplayer, and a color-matched capsule Alphabet Index Bar.
+- **4-Way Dockable Queue** – Dock the live playback queue to the Top, Right, Bottom, or Left on large screens, keep it Always Visible, and optionally move the queue header bar to the bottom.
+- **Adaptive Phone, Foldable & Tablet Layouts** – Two-pane master-detail library and search views with unified two-pane menus, seamless foldable unfold promotion, configurable Top/Bottom floating controls, Car & Desk Dashboard modes, Jetpack Glance widgets, keyboard shortcuts, and dynamic app shortcuts.
+- **Limited & Full Experience Modes** – Switch anytime between a streamlined Classic experience and the full feature set.
+- **Experimental Features** – Optional *UI Effects* (*Frosted Glass*, *Liquid Glass*, *Ambient Glow*, *Soft Depth*, *Brushed Metal*), *In-App Music Videos* with captions, and *Song Trivia*.
 
 ### Library & Metadata
-- **Multi-Artist Support** – Automatically split and index collaborative artist tags (such as `feat.`, `;`, `/`, `,`, `&`) with customizable separators and smart handling for band names.
+- **Independent Multi-Format Library Scanner** – Fast Room- and TagLib-backed scanner with no MediaStore dependency—automatically adds your internal `Music` folder with incremental background rescans and custom folder selection.
+- **Multi-Artist & Multi-Genre Support** – Automatically split and index collaborative artist tags (such as `feat.`, `;`, `/`, `,`, `&`) and multi-genre tags with customizable separators, band-name exceptions, and case-insensitive deduplication.
+- **Enhanced Artist Pages** – Visually separates full albums from singles/EPs on artist detail screens.
 - **Smart Playlists** – Auto-generated collections including *Favorites*, *History*, *Top Tracks*, *Recently Added*, *Not Recently Played*, *Never Played*, *Most Skipped*, *Forgotten Favorites*, and *Lossless Audio*.
-- **Tag & Batch Tag Editor** – Edit song, album, and artist metadata or batch-edit tags and cover art across multiple tracks with MusicBrainz lookup.
-- **Folder Browsing & Playlist Sync** – Play songs directly from any folder, filter with blacklist/whitelist rules, and sync folders as playlists.
-- **Automatic Artist Images & Backup/Restore** – Fetch artist artwork automatically and back up or restore your app settings and playlists.
+- **Tag & Batch Tag Editor** – Edit song, album, and artist metadata or batch-edit tags and cover art across multiple tracks with **MusicBrainz** and **Discogs API** lookup & 1-tap auto-fill.
+- **Folder Browsing, Playlist Sync & Backup/Restore** – Play directly from folders, filter with blacklist/whitelist rules, sync folders as playlists, fetch artist artwork automatically, and back up or restore your settings and playlists.
 
 ### Connected Experiences
 - **Native Scrobbling** – Seamlessly sync listening history with **Last.fm** and **ListenBrainz**.
+- **Google Cast** – Stream local library tracks directly to Cast-enabled devices.
 - **Android Auto Integration** – Full hands-free browsing and playback on the road.
 
 ## Screenshots
@@ -100,15 +107,6 @@
   ./gradlew :app:assembleAlpha :app:testAlphaUnitTest
   ```
 - See [CONTRIBUTING.md](CONTRIBUTING.md) and [PERMISSIONS.md](PERMISSIONS.md) for contribution guidelines and permission details.
-
-## Roadmap
-
-- [x] Multi-artist support (split & index properly)
-- [x] Independent library scanner (no MediaStore dependency)
-- [ ] Improved genre handling
-- [ ] Last.fm integration (import/export playback data)
-- [ ] Enhanced artist pages (separate albums and singles visually)
-- [ ] Jellyfin & Navidrome integration
 
 ## Credits
 

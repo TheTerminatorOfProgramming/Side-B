@@ -28,6 +28,7 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -40,7 +41,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -49,8 +49,6 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -73,7 +71,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -304,6 +301,7 @@ fun BoxScope.DetailFloatingBottomControls(
 ) {
     val haptic = LocalHapticFeedback.current
     val inSelectionMode = selectedCount > 0
+    if (isEmbedded && !inSelectionMode && onOverflowClick == null) return
     val alignTop = onTop && !inSelectionMode
 
     Box(
@@ -444,10 +442,11 @@ fun DetailListHeader(
     surfaceColor: Color,
     onPlayAll: () -> Unit,
     onShuffleAll: () -> Unit,
+    reserveTopButtonSpace: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     val buttonsOnTop = Preferences.bottomButtonsOnTop
-    val topPadding = if (buttonsOnTop) 88.dp else 4.dp
+    val topPadding = if (buttonsOnTop && reserveTopButtonSpace) 88.dp else 4.dp
 
     Column(
         modifier = modifier
@@ -581,8 +580,17 @@ fun DetailSongListScreen(
         selectedSongIds = emptySet()
     }
 
-    val effectiveBottomPadding = if (inSelectionMode || !buttonsOnTop) bottomClearance + 88.dp else bottomClearance + 16.dp
-    val snackbarBottomPadding = if (inSelectionMode || !buttonsOnTop) bottomClearance + 80.dp else bottomClearance + 16.dp
+    val hasFloatingControls = !isEmbedded || onOverflowClick != null
+    val effectiveBottomPadding = if (inSelectionMode || (!buttonsOnTop && hasFloatingControls)) {
+        bottomClearance + 88.dp
+    } else {
+        bottomClearance + 16.dp
+    }
+    val snackbarBottomPadding = if (inSelectionMode || (!buttonsOnTop && hasFloatingControls)) {
+        bottomClearance + 80.dp
+    } else {
+        bottomClearance + 16.dp
+    }
 
     Scaffold(
         containerColor = surfaceColor,
@@ -621,7 +629,8 @@ fun DetailSongListScreen(
                         primaryColor = primaryColor,
                         surfaceColor = surfaceColor,
                         onPlayAll = onPlayAll,
-                        onShuffleAll = onShuffleAll
+                        onShuffleAll = onShuffleAll,
+                        reserveTopButtonSpace = hasFloatingControls
                     )
                 }
 
@@ -729,19 +738,16 @@ private fun DetailSongRow(
     onLongClick: () -> Unit,
     onMenuClick: () -> Unit
 ) {
-    val rowBackground = if (isSelected) {
-        primaryColor.copy(alpha = 0.14f)
-    } else {
-        Color.Transparent
-    }
+    val rowShape = RoundedCornerShape(14.dp)
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 8.dp, vertical = 3.dp)
-            .clip(RoundedCornerShape(14.dp))
-            .background(rowBackground)
+            .clip(rowShape)
+            .background(Color.Transparent)
+            .then(if (isSelected) Modifier.border(2.dp, primaryColor, rowShape) else Modifier)
             .combinedClickable(
                 onClick = onClick,
                 onLongClick = onLongClick
@@ -1019,11 +1025,13 @@ private fun DetailAlbumCard(
     onMenuClick: () -> Unit
 ) {
     val context = LocalContext.current
+    val cardShape = RoundedCornerShape(16.dp)
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(if (isSelected) primaryColor.copy(alpha = 0.14f) else Color.Transparent)
+            .clip(cardShape)
+            .background(Color.Transparent)
+            .then(if (isSelected) Modifier.border(2.dp, primaryColor, cardShape) else Modifier)
             .combinedClickable(
                 onClick = onClick,
                 onLongClick = onLongClick
@@ -1281,12 +1289,14 @@ private fun DetailArtistCard(
     onClick: () -> Unit,
     onLongClick: () -> Unit
 ) {
+    val cardShape = RoundedCornerShape(16.dp)
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(if (isSelected) primaryColor.copy(alpha = 0.14f) else Color.Transparent)
+            .clip(cardShape)
+            .background(Color.Transparent)
+            .then(if (isSelected) Modifier.border(2.dp, primaryColor, cardShape) else Modifier)
             .combinedClickable(
                 onClick = onClick,
                 onLongClick = onLongClick

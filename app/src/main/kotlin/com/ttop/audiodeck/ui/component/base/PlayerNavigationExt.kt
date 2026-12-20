@@ -32,6 +32,8 @@ import com.ttop.audiodeck.extensions.currentFragment
 import com.ttop.audiodeck.extensions.navigation.albumDetailArgs
 import com.ttop.audiodeck.extensions.navigation.genreDetailArgs
 import com.ttop.audiodeck.extensions.navigation.navigateToArtist
+import com.ttop.audiodeck.extensions.navigation.navigateToGenre
+import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.ui.screen.MainActivity
 
 fun goToArtist(activity: Activity, song: Song) {
@@ -57,12 +59,22 @@ fun goToAlbum(activity: Activity, song: Song) {
 }
 
 fun goToGenre(activity: Activity, genre: Genre) {
+    if (genre.id <= 0L || genre.name.isBlank()) {
+        activity.showToast(R.string.no_genre_for_song)
+        return
+    }
     goToDestination(
         activity,
         R.id.nav_genre_detail,
         genreDetailArgs(genre),
         singleTop = false
     )
+}
+
+fun goToGenres(activity: Activity, genres: List<Genre>) {
+    navigateToGenre(activity, genres) { selectedGenre ->
+        goToGenre(activity, selectedGenre)
+    }
 }
 
 fun goToDestination(

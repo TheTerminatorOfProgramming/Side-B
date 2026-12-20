@@ -768,8 +768,8 @@ private fun HomeHeroCard(
                             placeholderIcon = R.drawable.ic_music_note_24dp,
                             modifier = Modifier
                                 .size(74.dp)
-                                .clip(RoundedCornerShape(16.dp))
-                                .border(1.dp, primaryColor.copy(alpha = 0.18f), RoundedCornerShape(16.dp))
+                                .clip(CircleShape)
+                                .border(1.dp, primaryColor.copy(alpha = 0.18f), CircleShape)
                         )
 
                         Column(
@@ -1211,7 +1211,7 @@ private fun HomeSongRow(
     onClick: () -> Unit,
     onMenuClick: () -> Unit
 ) {
-    val artShape = RoundedCornerShape(12.dp)
+    val artShape = CircleShape
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
@@ -1289,7 +1289,7 @@ private fun HomeAlbumCard(
     primaryColor: Color,
     onClick: () -> Unit
 ) {
-    val coverShape = RoundedCornerShape(18.dp)
+    val coverShape = CircleShape
     Column(
         modifier = Modifier
             .width(138.dp)
@@ -1332,7 +1332,7 @@ private fun HomeArtistCard(
     primaryColor: Color,
     onClick: () -> Unit
 ) {
-    val coverShape = RoundedCornerShape(18.dp)
+    val coverShape = CircleShape
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier

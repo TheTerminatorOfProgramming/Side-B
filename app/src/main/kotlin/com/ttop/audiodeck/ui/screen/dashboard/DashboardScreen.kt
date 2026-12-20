@@ -78,6 +78,7 @@ import com.ttop.audiodeck.R
 import com.ttop.audiodeck.playback.SleepTimer
 import com.ttop.audiodeck.ui.screen.lyrics.LyricsViewModel
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
+import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.util.oem.SystemMediaControlResolver
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -128,6 +129,7 @@ fun DashboardScreen(
     val lyricsUiState by lyricsViewModel.lyricsUiState.collectAsStateWithLifecycle()
     val lyricsViewSettings by lyricsViewModel.playerLyricsViewSettings.collectAsStateWithLifecycle()
     val lyricsOverAlbumArt by lyricsViewModel.lyricsOverAlbumArt.collectAsStateWithLifecycle()
+    val lyricsPinchToZoom by lyricsViewModel.lyricsPinchToZoom.collectAsStateWithLifecycle()
     val isCasting = deviceInfo.playbackType == DeviceInfo.PLAYBACK_TYPE_REMOTE
 
     var showQueueSheet by rememberSaveable { mutableStateOf(false) }
@@ -232,6 +234,10 @@ fun DashboardScreen(
                             nightDim = deskNightDim,
                             showLyrics = deskShowLyrics,
                             lyricsOverAlbumArt = lyricsOverAlbumArt,
+                            lyricsPinchToZoom = lyricsPinchToZoom,
+                            onLyricsFontSizeChange = { isSynced, sizeSp ->
+                                lyricsViewModel.setLyricsFontSize(isSynced, sizeSp)
+                            },
                             onSelectMode = onSelectMode,
                             onToggleKeepScreenAwake = onToggleKeepScreenAwake,
                             onToggleNightDim = onToggleDeskNightDim,
@@ -269,7 +275,10 @@ fun DashboardScreen(
                         queue = queue,
                         currentSong = currentSong,
                         onSongClick = { index ->
-                            playerViewModel.playSongAt(index)
+                            playerViewModel.playSongAt(
+                                newPosition = index,
+                                autoPlayWhenPaused = Preferences.playOnQueueSelection
+                            )
                             showQueueSheet = false
                         },
                         onClose = { showQueueSheet = false }

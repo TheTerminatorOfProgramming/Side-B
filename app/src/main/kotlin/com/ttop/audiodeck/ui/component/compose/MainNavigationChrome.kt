@@ -250,6 +250,14 @@ internal fun resolveSwipeTargetTabIndex(
     }
 }
 
+internal const val NAVIGATION_CHROME_BORDER_ALPHA = 0.16f
+
+internal fun resolveNavigationChromeContainerColor(
+    surfaceColor: Color,
+    primaryColor: Color,
+    uiEffectEnabled: Boolean
+): Color = lerp(surfaceColor, primaryColor, if (uiEffectEnabled) 0.08f else 0.11f)
+
 /**
  * Floating capsule bottom navigation bar for compact (phone) layouts.
  * Floats above the system navigation bar, supports both tapping and horizontal swiping/scrubbing
@@ -306,11 +314,11 @@ fun FloatingBottomNavigationBar(
     val totalTranslationY = hiddenSlidePx + expandSlidePx
 
     val barInnerPadding = if (shouldShowNavigationLabel(hideLabels = hideLabels)) 6.dp else 8.dp
-    val containerBase = if (uiEffect.isEnabled) {
-        lerp(surfaceColor, primaryColor, 0.08f)
-    } else {
-        lerp(surfaceColor, primaryColor, 0.11f)
-    }
+    val containerBase = resolveNavigationChromeContainerColor(
+        surfaceColor = surfaceColor,
+        primaryColor = primaryColor,
+        uiEffectEnabled = uiEffect.isEnabled
+    )
     val showLabel = shouldShowNavigationLabel(hideLabels = hideLabels)
     val labelFontSizeSp = computeBottomNavLabelFontSizeSp(tabs.size)
     val tabIconSize = when {
@@ -428,7 +436,7 @@ fun FloatingBottomNavigationBar(
             shape = CircleShape,
             baseColor = containerBase,
             accentColor = primaryColor,
-            defaultBorder = BorderStroke(1.dp, primaryColor.copy(alpha = 0.16f)),
+            defaultBorder = BorderStroke(1.dp, primaryColor.copy(alpha = NAVIGATION_CHROME_BORDER_ALPHA)),
             cornerRadiusHintDp = barCornerRadius,
             modifier = Modifier
                 .fillMaxWidth()
@@ -823,11 +831,11 @@ fun AudioDeckNavigationRail(
     val railCornerRadius = (collapsedCircleDiameter / 2) + railInnerPadding
     val pillShape = RoundedCornerShape(railCornerRadius)
     val itemShape = CircleShape
-    val railBase = if (uiEffect.isEnabled) {
-        lerp(surfaceColor, primaryColor, 0.08f)
-    } else {
-        lerp(surfaceColor, primaryColor, 0.11f)
-    }
+    val railBase = resolveNavigationChromeContainerColor(
+        surfaceColor = surfaceColor,
+        primaryColor = primaryColor,
+        uiEffectEnabled = uiEffect.isEnabled
+    )
 
     val scrollState = rememberScrollState()
     val canScrollVertically by remember { derivedStateOf { scrollState.maxValue > 0 } }
@@ -922,7 +930,7 @@ fun AudioDeckNavigationRail(
             shape = pillShape,
             baseColor = railBase,
             accentColor = primaryColor,
-            defaultBorder = BorderStroke(1.dp, primaryColor.copy(alpha = 0.16f)),
+            defaultBorder = BorderStroke(1.dp, primaryColor.copy(alpha = NAVIGATION_CHROME_BORDER_ALPHA)),
             cornerRadiusHintDp = railCornerRadius,
             modifier = Modifier.width(targetWidth)
         ) {

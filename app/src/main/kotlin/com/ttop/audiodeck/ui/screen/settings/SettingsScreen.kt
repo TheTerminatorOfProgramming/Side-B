@@ -26,7 +26,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
@@ -633,13 +632,6 @@ private fun previewCategories(): List<SettingsCategorySpec> = listOf(
                         primaryButtonLabel = "Configure",
                         secondaryButtonLabel = "Scan"
                     ),
-                    SettingsItem.Switch(
-                        key = "ignore_articles_when_sorting",
-                        iconRes = R.drawable.ic_sort_by_az_24dp,
-                        title = "Ignore articles when sorting",
-                        summary = "Ignore leading 'A', 'An', and 'The' when sorting",
-                        checked = true
-                    ),
                     SettingsItem.Action(
                         key = "bottom_sheet_corner_radius",
                         iconRes = R.drawable.ic_rounded_corner_24dp,
@@ -653,7 +645,7 @@ private fun previewCategories(): List<SettingsCategorySpec> = listOf(
     SettingsCategorySpec(
         id = SettingsCategoryId.NOW_PLAYING,
         title = "Now Playing",
-        iconRes = R.drawable.ic_play_circle_24dp,
+        iconRes = R.drawable.ic_play_24dp,
         sections = listOf(
             SettingsSectionSpec(
                 id = "section_now_playing",
@@ -701,7 +693,7 @@ private fun previewCategories(): List<SettingsCategorySpec> = listOf(
                 items = listOf(
                     SettingsItem.Switch(
                         key = "always_show_lyrics",
-                        iconRes = R.drawable.ic_lyrics_outline_24dp,
+                        iconRes = R.drawable.ic_closed_caption_outline_24dp,
                         title = "Always show lyrics",
                         summary = "Keep lyrics visible over album art",
                         checked = false

@@ -56,6 +56,9 @@ import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.ui.component.base.AbsLibraryTabFragment
+import com.ttop.audiodeck.ui.component.base.clearMasterDetailHandoff
+import com.ttop.audiodeck.ui.component.base.matchArtistForDetailArgs
+import com.ttop.audiodeck.ui.component.base.peekMasterDetailHandoff
 import com.ttop.audiodeck.ui.component.compose.LibraryItemStyle
 import com.ttop.audiodeck.ui.component.compose.LibraryMediaItem
 import com.ttop.audiodeck.ui.component.compose.LibraryTabScaffold
@@ -71,6 +74,7 @@ class ArtistListFragment : AbsLibraryTabFragment() {
 
     override val supportsMasterDetail: Boolean = true
     override val masterDetailEmptyTextRes: Int = R.string.master_detail_select_artist
+    override val tabMenuTitleRes: Int = R.string.artists_label
     override val emptyMessageRes: Int = R.string.no_artists_label
 
     private var sortVersion by mutableIntStateOf(0)
@@ -104,6 +108,20 @@ class ArtistListFragment : AbsLibraryTabFragment() {
 
                     LaunchedEffect(artistsState, masterDetailActive, detailContainerVersion) {
                         if (masterDetailActive && artistsState != null) {
+                            val handoff = peekMasterDetailHandoff(R.id.nav_artist_detail)
+                            if (handoff != null) {
+                                val args = ArtistDetailFragmentArgs.fromBundle(handoff.arguments)
+                                val matched = matchArtistForDetailArgs(
+                                    artists = artists,
+                                    artistId = args.artistId,
+                                    artistName = args.artistName
+                                )
+                                clearMasterDetailHandoff()
+                                if (matched != null) {
+                                    showArtistDetail(matched)
+                                }
+                                return@LaunchedEffect
+                            }
                             val selectedKey = selectedDetailKeyState
                             if (selectedKey != null) {
                                 val currentSelected = artists.firstOrNull {
@@ -118,7 +136,7 @@ class ArtistListFragment : AbsLibraryTabFragment() {
                         }
                     }
 
-                    val sectionLabels = remember(artists, currentSortVersion) {
+                    val sectionLabels = remember(artists, currentSortVersion, sortPrefsVersion) {
                         artists.map { artist ->
                             artist.displayName().asSectionName(ArtistSortMode.AllArtists)
                         }

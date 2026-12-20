@@ -97,9 +97,11 @@ fun Song.onSongMenu(
 
         R.id.action_go_to_genre -> {
             val libraryViewModel = fragment.getActivityViewModel<LibraryViewModel>()
-            libraryViewModel.genreBySong(this).observe(fragment.viewLifecycleOwner) {
-                val navController = fragment.findActivityNavController(R.id.fragment_container)
-                navController.navigate(R.id.nav_genre_detail, genreDetailArgs(it))
+            libraryViewModel.genresBySong(this).observe(fragment.viewLifecycleOwner) { genres ->
+                navigateToGenre(fragment.requireContext(), genres) { selectedGenre ->
+                    val navController = fragment.findActivityNavController(R.id.fragment_container)
+                    navController.navigate(R.id.nav_genre_detail, genreDetailArgs(selectedGenre))
+                }
             }
             true
         }

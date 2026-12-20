@@ -1,5 +1,6 @@
 package com.ttop.audiodeck.data.local.library
 
+import com.ttop.audiodeck.extensions.utilities.collapseSpaces
 import java.util.Locale
 
 object LibraryIdGenerator {
@@ -37,7 +38,7 @@ object LibraryIdGenerator {
     }
 
     fun genreId(genreName: String?): Long {
-        val norm = genreName?.trim()?.lowercase(Locale.ROOT)
+        val norm = genreName?.trim()?.collapseSpaces()?.lowercase(Locale.ROOT)
         if (norm.isNullOrEmpty()) return -1L
         return stablePositiveId("genre:$norm")
     }

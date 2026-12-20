@@ -27,7 +27,8 @@ data class Album(
     val albumArtistName: String?,
     val year: Int,
     val firstSongIndex: Int,
-    override val songs: List<Song>
+    override val songs: List<Song>,
+    val librarySongCount: Int = songs.size
 ) : SongProvider {
 
     val name: String
@@ -46,7 +47,7 @@ data class Album(
         get() = with(SongSortMode.AlbumSongs) { songs.sorted() }
 
     val isSingle: Boolean
-        get() = songCount == 1
+        get() = maxOf(songCount, librarySongCount) == 1
 
     val albumCover: Uri
         get() = safeGetFirstSong().uri
@@ -59,15 +60,17 @@ data class Album(
         if (this === other) return true
         if (other == null || javaClass != other.javaClass) return false
         val album = other as Album
-        return id == album.id && songs == album.songs
+        return id == album.id &&
+            songs == album.songs &&
+            librarySongCount == album.librarySongCount
     }
 
     override fun hashCode(): Int {
-        return Objects.hash(id, songs)
+        return Objects.hash(id, songs, librarySongCount)
     }
 
     override fun toString(): String {
-        return "Album{id=$id, songs=$songs}"
+        return "Album{id=$id, songs=$songs, librarySongCount=$librarySongCount}"
     }
 
     companion object {

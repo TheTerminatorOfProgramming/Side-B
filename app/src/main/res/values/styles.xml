@@ -20,59 +20,12 @@
         <item name="bottomSheetStyle">@style/ModalBottomSheetStyle.EdgeToEdge</item>
     </style>
 
-    <style name="PlayerIconButton" parent="Widget.Material3.Button.IconButton">
-        <item name="iconGravity">textStart</item>
-        <item name="iconTint">?colorControlNormal</item>
-        <item name="rippleColor">?colorSurface</item>
-    </style>
-
-    <style name="PlayerIconButton.Medium">
-        <item name="iconSize">28dp</item>
-    </style>
-
-    <style name="PlayerIconButton.MediumLarge">
-        <item name="iconSize">40dp</item>
-    </style>
-
-    <style name="MenuButtonStyle" parent="Widget.Material3.Button.IconButton">
-        <item name="android:layout_width">wrap_content</item>
-        <item name="android:layout_height">wrap_content</item>
-        <item name="android:focusableInTouchMode">false</item>
-        <item name="android:focusable">false</item>
-        <item name="icon">@drawable/ic_more_vert_24dp</item>
-        <item name="iconTint">?colorControlNormal</item>
-    </style>
-
-    <style name="BottomSheetStyle">
-        <item name="paddingBottomSystemWindowInsets">false</item>
-        <item name="android:maxWidth">@null</item>
-        <item name="shapeAppearance">?attr/shapeAppearanceCornerSmall</item>
-        <item name="marginLeftSystemWindowInsets">true</item>
-        <item name="marginRightSystemWindowInsets">true</item>
-        <item name="paddingTopSystemWindowInsets">true</item>
-        <item name="paddingLeftSystemWindowInsets">false</item>
-        <item name="paddingRightSystemWindowInsets">false</item>
-        <item name="shapeAppearanceOverlay">@style/ShapeAppearanceOverlay.Material3.Corner.Top</item>
-        <item name="shouldRemoveExpandedCorners">false</item>
-    </style>
-
-    <style name="CircularShapeAppearance" parent="">
-        <item name="cornerSize">50%</item>
-        <item name="cornerFamily">rounded</item>
-    </style>
-
     <style name="Title.Panel.Size" parent="@style/MaterialAlertDialog.MaterialComponents.Title.Text">
         <item name="android:textSize">25sp</item>
     </style>
 
     <style name="Title.Panel.Center" parent="MaterialAlertDialog.MaterialComponents.Title.Panel">
         <item name="android:gravity">center_horizontal</item>
-    </style>
-
-    <style name="TextInputLayoutStyle" parent="Widget.MaterialComponents.TextInputLayout.OutlinedBox">
-        <item name="boxStrokeColor">@color/text_input_colors</item>
-        <item name="boxStrokeWidth">2dp</item>
-        <item name="android:textColorHint">?colorPrimary</item>
     </style>
 
     <style name="CustomFontThemeOverlay">

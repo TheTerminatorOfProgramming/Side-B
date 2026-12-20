@@ -1,10 +1,18 @@
 package com.ttop.audiodeck.data.local.room
 
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import kotlinx.coroutines.flow.Flow
+
+data class AlbumSongCount(
+    @ColumnInfo(name = "album_id")
+    val albumId: Long,
+    @ColumnInfo(name = "song_count")
+    val songCount: Int
+)
 
 @Dao
 interface LibraryDao {
@@ -92,6 +100,16 @@ interface LibraryDao {
 
     @Query(
         """
+        SELECT album_id, COUNT(*) AS song_count
+        FROM indexed_songs
+        WHERE duration >= :minDurationMs AND album_id IN (:albumIds)
+        GROUP BY album_id
+        """
+    )
+    fun getSongCountsByAlbumIds(albumIds: List<Long>, minDurationMs: Long): List<AlbumSongCount>
+
+    @Query(
+        """
         SELECT * FROM indexed_songs
         WHERE duration >= :minDurationMs AND artist_id = :artistId
         ORDER BY album_name COLLATE NOCASE ASC, track_number ASC, title COLLATE NOCASE ASC
@@ -107,6 +125,15 @@ interface LibraryDao {
         """
     )
     fun getSongsByGenreId(genreId: Long, minDurationMs: Long): List<IndexedSongEntity>
+
+    @Query(
+        """
+        SELECT * FROM indexed_songs
+        WHERE duration >= :minDurationMs AND genre_name IS NOT NULL AND genre_name != ''
+        ORDER BY title COLLATE NOCASE ASC
+        """
+    )
+    fun getSongsWithGenre(minDurationMs: Long): List<IndexedSongEntity>
 
     @Query(
         """

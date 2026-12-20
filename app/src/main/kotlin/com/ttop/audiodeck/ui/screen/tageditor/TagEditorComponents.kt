@@ -152,14 +152,26 @@ fun TagEditorGenreDialog(
     surfaceColor: Color,
     primaryColor: Color,
     onSelect: (String) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    libraryGenres: List<String> = emptyList()
 ) {
     var query by remember { mutableStateOf("") }
-    val filteredGenres = remember(genres, query) {
-        if (query.isBlank()) {
-            genres
+    val trimmedQuery = query.trim()
+
+    val filteredLibraryGenres = remember(libraryGenres, trimmedQuery) {
+        if (trimmedQuery.isEmpty()) {
+            libraryGenres
         } else {
-            genres.filter { it.contains(query.trim(), ignoreCase = true) }
+            libraryGenres.filter { it.contains(trimmedQuery, ignoreCase = true) }
+        }
+    }
+    val libraryGenreKeys = remember(libraryGenres) {
+        libraryGenres.mapTo(HashSet(libraryGenres.size)) { it.lowercase() }
+    }
+    val filteredStandardGenres = remember(genres, libraryGenreKeys, trimmedQuery) {
+        genres.filter { genre ->
+            genre.lowercase() !in libraryGenreKeys &&
+                (trimmedQuery.isEmpty() || genre.contains(trimmedQuery, ignoreCase = true))
         }
     }
 
@@ -203,16 +215,55 @@ fun TagEditorGenreDialog(
                         .fillMaxWidth()
                         .heightIn(max = 320.dp)
                 ) {
-                    items(filteredGenres, key = { it }) { genre ->
-                        Text(
-                            text = genre,
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = primaryColor,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { onSelect(genre) }
-                                .padding(horizontal = 8.dp, vertical = 12.dp)
-                        )
+                    if (filteredLibraryGenres.isNotEmpty()) {
+                        item(key = "header_library_genres") {
+                            Text(
+                                text = stringResource(R.string.library_genres_label),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = primaryColor.copy(alpha = 0.7f),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 8.dp, vertical = 6.dp)
+                            )
+                        }
+                        items(filteredLibraryGenres, key = { "lib_$it" }) { genre ->
+                            Text(
+                                text = genre,
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = primaryColor,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { onSelect(genre) }
+                                    .padding(horizontal = 8.dp, vertical = 12.dp)
+                            )
+                        }
+                    }
+                    if (filteredStandardGenres.isNotEmpty()) {
+                        if (filteredLibraryGenres.isNotEmpty()) {
+                            item(key = "header_standard_genres") {
+                                Text(
+                                    text = stringResource(R.string.standard_genres_label),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = primaryColor.copy(alpha = 0.7f),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(start = 8.dp, end = 8.dp, top = 12.dp, bottom = 6.dp)
+                                )
+                            }
+                        }
+                        items(filteredStandardGenres, key = { "std_$it" }) { genre ->
+                            Text(
+                                text = genre,
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = primaryColor,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { onSelect(genre) }
+                                    .padding(horizontal = 8.dp, vertical = 12.dp)
+                            )
+                        }
                     }
                 }
             }

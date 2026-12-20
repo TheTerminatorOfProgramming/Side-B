@@ -55,6 +55,7 @@ import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.ui.component.base.AbsLibraryTabFragment
+import com.ttop.audiodeck.ui.component.base.MasterDetailHandoff
 import com.ttop.audiodeck.ui.component.compose.LibraryItemStyle
 import com.ttop.audiodeck.ui.component.compose.LibraryMediaItem
 import com.ttop.audiodeck.ui.component.compose.LibraryTabScaffold
@@ -68,6 +69,7 @@ class AlbumListFragment : AbsLibraryTabFragment() {
 
     override val supportsMasterDetail: Boolean = true
     override val masterDetailEmptyTextRes: Int = R.string.master_detail_select_album
+    override val tabMenuTitleRes: Int = R.string.albums_label
     override val emptyMessageRes: Int = R.string.no_albums_label
 
     private var sortVersion by mutableIntStateOf(0)
@@ -116,7 +118,7 @@ class AlbumListFragment : AbsLibraryTabFragment() {
                     }
 
                     val sortKey = remember(currentSortVersion) { AlbumSortMode.AllAlbums.selectedKey }
-                    val sectionLabels = remember(albums, sortKey) {
+                    val sectionLabels = remember(albums, sortKey, sortPrefsVersion) {
                         albums.map { album ->
                             when (sortKey) {
                                 SortKey.Artist -> album.displayArtistName().asSectionName(AlbumSortMode.AllAlbums)
@@ -237,6 +239,12 @@ class AlbumListFragment : AbsLibraryTabFragment() {
                 }
             }
         }
+    }
+
+    override fun resolveDetailKeyFromHandoff(handoff: MasterDetailHandoff): String? {
+        if (handoff.detailDestinationId != R.id.nav_album_detail) return null
+        val albumId = AlbumDetailFragmentArgs.fromBundle(handoff.arguments).albumId
+        return "album_$albumId"
     }
 
     private fun albumDetailKey(album: Album) = "album_${album.id}"

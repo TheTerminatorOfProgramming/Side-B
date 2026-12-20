@@ -1,5 +1,8 @@
 package com.ttop.audiodeck.ui.component.compose
 
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import com.ttop.audiodeck.core.model.GridViewType
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -189,6 +192,11 @@ class LibraryTabHelpersTest {
     }
 
     @Test
+    fun `resolveAlphabetIndexCapsuleAlignment anchors capsule to top on both phones and large devices`() {
+        assertEquals(Alignment.TopCenter, resolveAlphabetIndexCapsuleAlignment())
+    }
+
+    @Test
     fun `computeAlphabetIndexFraction maps vertical touch positions smoothly across slots`() {
         assertEquals(0f, computeAlphabetIndexFraction(positionYPx = -10f, containerHeightPx = 400f, itemCount = 4), 0.001f)
         assertEquals(0f, computeAlphabetIndexFraction(positionYPx = 50f, containerHeightPx = 400f, itemCount = 4), 0.001f)
@@ -267,5 +275,241 @@ class LibraryTabHelpersTest {
             ),
             0.01f
         )
+    }
+
+    @Test
+    fun `resolveLibraryMenuOrbPlacement docks orb in active index lane or falls back cleanly`() {
+        assertEquals(
+            LibraryMenuOrbPlacement.InIndexLane,
+            resolveLibraryMenuOrbPlacement(
+                showIndexBar = true,
+                placeIndexBarAtScreenEnd = false,
+                selectedCount = 0
+            )
+        )
+        assertEquals(
+            LibraryMenuOrbPlacement.InScreenEndIndexLane,
+            resolveLibraryMenuOrbPlacement(
+                showIndexBar = true,
+                placeIndexBarAtScreenEnd = true,
+                selectedCount = 0
+            )
+        )
+        assertEquals(
+            LibraryMenuOrbPlacement.FloatingOverlay,
+            resolveLibraryMenuOrbPlacement(
+                showIndexBar = false,
+                placeIndexBarAtScreenEnd = false,
+                selectedCount = 0
+            )
+        )
+        assertEquals(
+            LibraryMenuOrbPlacement.FloatingOverlay,
+            resolveLibraryMenuOrbPlacement(
+                showIndexBar = false,
+                placeIndexBarAtScreenEnd = true,
+                selectedCount = 0
+            )
+        )
+        assertEquals(
+            LibraryMenuOrbPlacement.HiddenForSelection,
+            resolveLibraryMenuOrbPlacement(
+                showIndexBar = true,
+                placeIndexBarAtScreenEnd = false,
+                selectedCount = 2
+            )
+        )
+        assertEquals(
+            LibraryMenuOrbPlacement.HiddenForSelection,
+            resolveLibraryMenuOrbPlacement(
+                showIndexBar = false,
+                placeIndexBarAtScreenEnd = false,
+                selectedCount = 1
+            )
+        )
+    }
+
+    @Test
+    fun `resolveLibraryIndexLane metrics and grid bottom clearance match phone and tablet geometry`() {
+        assertEquals(40, resolveLibraryIndexLaneWidthDp(isTablet = false))
+        assertEquals(44, resolveLibraryIndexLaneWidthDp(isTablet = true))
+        assertEquals(8, resolveLibraryIndexLaneEndMarginDp(isTablet = false))
+        assertEquals(10, resolveLibraryIndexLaneEndMarginDp(isTablet = true))
+        assertEquals(10, resolveLibraryIndexLaneBottomMarginDp(isTablet = false))
+        assertEquals(75, resolveLibraryIndexLaneBottomMarginDp(isTablet = true))
+        assertEquals(80, resolveLibraryIndexLaneBottomMarginDp(isTablet = false, selectedCount = 2))
+        assertEquals(80, resolveLibraryIndexLaneBottomMarginDp(isTablet = true, selectedCount = 1))
+
+        assertEquals(
+            16,
+            resolveLibraryGridBottomExtraPaddingDp(
+                placement = LibraryMenuOrbPlacement.InIndexLane,
+                buttonsOnTop = false
+            )
+        )
+        assertEquals(
+            16,
+            resolveLibraryGridBottomExtraPaddingDp(
+                placement = LibraryMenuOrbPlacement.InScreenEndIndexLane,
+                buttonsOnTop = false
+            )
+        )
+        assertEquals(
+            64,
+            resolveLibraryGridBottomExtraPaddingDp(
+                placement = LibraryMenuOrbPlacement.FloatingOverlay,
+                buttonsOnTop = false
+            )
+        )
+        assertEquals(
+            16,
+            resolveLibraryGridBottomExtraPaddingDp(
+                placement = LibraryMenuOrbPlacement.FloatingOverlay,
+                buttonsOnTop = true
+            )
+        )
+        assertEquals(
+            88,
+            resolveLibraryGridBottomExtraPaddingDp(
+                placement = LibraryMenuOrbPlacement.HiddenForSelection,
+                buttonsOnTop = true
+            )
+        )
+    }
+
+    @Test
+    fun `computeDockedAlphabetIndexBarHeightDp tightly wraps items on tall screens and clamps on short screens`() {
+        // Tall tablet portrait: 27 items * 24dp + 12dp inner padding = 660dp (no extra blank space)
+        assertEquals(
+            660f,
+            computeDockedAlphabetIndexBarHeightDp(
+                availableLaneHeightDp = 1100f,
+                menuCapSizeDp = 44f,
+                itemCount = 27,
+                isTablet = true
+            ),
+            0.01f
+        )
+
+        // Tall tablet with few items: 6 items * 24dp + 12dp inner padding = 156dp
+        assertEquals(
+            156f,
+            computeDockedAlphabetIndexBarHeightDp(
+                availableLaneHeightDp = 1100f,
+                menuCapSizeDp = 44f,
+                itemCount = 6,
+                isTablet = true
+            ),
+            0.01f
+        )
+
+        // Constrained tablet landscape: clamps to available height minus menu cap (44) and divider (1)
+        assertEquals(
+            355f,
+            computeDockedAlphabetIndexBarHeightDp(
+                availableLaneHeightDp = 400f,
+                menuCapSizeDp = 44f,
+                itemCount = 27,
+                isTablet = true
+            ),
+            0.01f
+        )
+    }
+
+    @Test
+    fun `resolveNavigationChromeContainerColor matches navigation bar blend for both standard and ui-effect modes`() {
+        val surface = Color(0xFF101218)
+        val primary = Color(0xFFD0E4FF)
+
+        assertEquals(
+            lerp(surface, primary, 0.11f),
+            resolveNavigationChromeContainerColor(
+                surfaceColor = surface,
+                primaryColor = primary,
+                uiEffectEnabled = false
+            )
+        )
+        assertEquals(
+            lerp(surface, primary, 0.08f),
+            resolveNavigationChromeContainerColor(
+                surfaceColor = surface,
+                primaryColor = primary,
+                uiEffectEnabled = true
+            )
+        )
+    }
+
+    @Test
+    fun `computeAlphabetIndicatorGeometry rounds top bubble concentrically with capsule top cap`() {
+        // Tablet dimensions at 1px/dp: barWidth=44, horizontalPad=4, innerWidth=36, capRadius=18,
+        // verticalPad=6 -> capEdgeInsetDelta=2, slotHeight=24, basePillHeight=24, 27 items
+        val topItem = computeAlphabetIndicatorGeometry(
+            indicatorIndex = 0f,
+            itemCount = 27,
+            slotHeightPx = 24f,
+            basePillHeightPx = 24f,
+            containerHeightPx = 27 * 24f,
+            innerWidthPx = 36f,
+            concentricCapRadiusPx = 18f,
+            capEdgeInsetDeltaPx = 2f,
+            hasRoundedTopCap = true,
+            hasRoundedBottomCap = false
+        )
+        assertEquals(-2, topItem.topPx)
+        assertEquals(26f, topItem.heightPx, 0.01f)
+        assertEquals(18f, topItem.topCornerRadiusPx, 0.01f)
+        assertEquals(8f, topItem.bottomCornerRadiusPx, 0.01f)
+        assertTrue(topItem.topCornerRadiusPx + topItem.bottomCornerRadiusPx <= topItem.heightPx + 0.01f)
+
+        // Middle item keeps standard circular pill shape
+        val midItem = computeAlphabetIndicatorGeometry(
+            indicatorIndex = 5f,
+            itemCount = 27,
+            slotHeightPx = 24f,
+            basePillHeightPx = 24f,
+            containerHeightPx = 27 * 24f,
+            innerWidthPx = 36f,
+            concentricCapRadiusPx = 18f,
+            capEdgeInsetDeltaPx = 2f,
+            hasRoundedTopCap = true,
+            hasRoundedBottomCap = false
+        )
+        assertEquals(120, midItem.topPx)
+        assertEquals(24f, midItem.heightPx, 0.01f)
+        assertEquals(12f, midItem.topCornerRadiusPx, 0.01f)
+        assertEquals(12f, midItem.bottomCornerRadiusPx, 0.01f)
+
+        // Bottom item stays standard when bottom is above the menu divider
+        val bottomWithDivider = computeAlphabetIndicatorGeometry(
+            indicatorIndex = 26f,
+            itemCount = 27,
+            slotHeightPx = 24f,
+            basePillHeightPx = 24f,
+            containerHeightPx = 27 * 24f,
+            innerWidthPx = 36f,
+            concentricCapRadiusPx = 18f,
+            capEdgeInsetDeltaPx = 2f,
+            hasRoundedTopCap = true,
+            hasRoundedBottomCap = false
+        )
+        assertEquals(12f, bottomWithDivider.topCornerRadiusPx, 0.01f)
+        assertEquals(12f, bottomWithDivider.bottomCornerRadiusPx, 0.01f)
+
+        // Compact phone slot (14px height, 30px innerWidth, 15px capRadius) still preserves full 15px top cap
+        val compactPhoneTop = computeAlphabetIndicatorGeometry(
+            indicatorIndex = 0f,
+            itemCount = 27,
+            slotHeightPx = 14f,
+            basePillHeightPx = 14f,
+            containerHeightPx = 27 * 14f,
+            innerWidthPx = 30f,
+            concentricCapRadiusPx = 15f,
+            capEdgeInsetDeltaPx = 2f,
+            hasRoundedTopCap = true,
+            hasRoundedBottomCap = false
+        )
+        assertEquals(-2, compactPhoneTop.topPx)
+        assertEquals(15f, compactPhoneTop.topCornerRadiusPx, 0.01f)
+        assertTrue(compactPhoneTop.heightPx >= compactPhoneTop.topCornerRadiusPx + compactPhoneTop.bottomCornerRadiusPx - 0.01f)
     }
 }

@@ -51,6 +51,7 @@ import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.ui.component.base.AbsLibraryTabFragment
+import com.ttop.audiodeck.ui.component.base.MasterDetailHandoff
 import com.ttop.audiodeck.ui.component.compose.LibraryItemStyle
 import com.ttop.audiodeck.ui.component.compose.LibraryMediaItem
 import com.ttop.audiodeck.ui.component.compose.LibraryTabScaffold
@@ -69,6 +70,7 @@ class PlaylistListFragment : AbsLibraryTabFragment() {
 
     override val supportsMasterDetail: Boolean = true
     override val masterDetailEmptyTextRes: Int = R.string.master_detail_select_playlist
+    override val tabMenuTitleRes: Int = R.string.playlists_label
     override val emptyMessageRes: Int = R.string.no_device_playlists
 
     private var sortVersion by mutableIntStateOf(0)
@@ -116,8 +118,10 @@ class PlaylistListFragment : AbsLibraryTabFragment() {
                         }
                     }
 
-                    val sectionLabels = remember(playlists, currentSortVersion) {
-                        playlists.map { it.playlistEntity.playlistName.asSectionName() }
+                    val sectionLabels = remember(playlists, currentSortVersion, sortPrefsVersion) {
+                        playlists.map {
+                            it.playlistEntity.playlistName.asSectionName(PlaylistSortMode.AllPlaylists)
+                        }
                     }
 
                     var selectedIds by remember { mutableStateOf(emptySet<Long>()) }
@@ -237,6 +241,12 @@ class PlaylistListFragment : AbsLibraryTabFragment() {
                 }
             }
         }
+    }
+
+    override fun resolveDetailKeyFromHandoff(handoff: MasterDetailHandoff): String? {
+        if (handoff.detailDestinationId != R.id.nav_playlist_detail) return null
+        val playlistId = PlaylistDetailFragmentArgs.fromBundle(handoff.arguments).playlistId
+        return "playlist_$playlistId"
     }
 
     private fun playlistDetailKey(playlist: PlaylistWithSongs) =

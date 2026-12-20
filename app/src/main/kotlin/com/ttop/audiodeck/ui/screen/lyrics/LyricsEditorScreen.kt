@@ -62,7 +62,6 @@ import androidx.compose.foundation.text.input.selectAll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -107,8 +106,6 @@ import com.ttop.audiodeck.extensions.openUrl
 import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.extensions.webSearch
 import com.ttop.audiodeck.ui.component.compose.ObserveAsEvent
-import com.ttop.audiodeck.ui.component.compose.menu.MenuItem
-import com.ttop.audiodeck.ui.component.compose.menu.TopAppBarMenu
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch

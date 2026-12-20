@@ -100,8 +100,10 @@ interface Repository {
     suspend fun similarAlbumArtists(artist: Artist): List<Artist>
     suspend fun songById(songId: Long): Song
     suspend fun songsByGenre(genreId: Long): List<Song>
+    suspend fun songsByGenres(genres: List<Genre>): List<Song>
     fun songByGenre(genreId: Long): Song
     suspend fun genreBySong(song: Song): Genre
+    suspend fun genresBySong(song: Song): List<Genre>
     suspend fun yearById(year: Int): ReleaseYear
     suspend fun songsByYear(year: Int): List<Song>
     suspend fun folderByPath(path: String): Folder
@@ -376,9 +378,13 @@ class RealRepository(
 
     override suspend fun songsByGenre(genreId: Long): List<Song> = genreRepository.songs(genreId)
 
+    override suspend fun songsByGenres(genres: List<Genre>): List<Song> = genreRepository.songs(genres)
+
     override fun songByGenre(genreId: Long): Song = genreRepository.song(genreId)
 
     override suspend fun genreBySong(song: Song): Genre = genreRepository.genre(song)
+
+    override suspend fun genresBySong(song: Song): List<Genre> = genreRepository.genres(song)
 
     override suspend fun yearById(year: Int): ReleaseYear = specialRepository.releaseYear(year)
 

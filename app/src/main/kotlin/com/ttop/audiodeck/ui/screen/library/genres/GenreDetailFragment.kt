@@ -36,6 +36,7 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.fragment.findNavController
@@ -51,6 +52,7 @@ import com.ttop.audiodeck.extensions.media.songsDurationStr
 import com.ttop.audiodeck.extensions.navigation.searchArgs
 import com.ttop.audiodeck.extensions.utilities.buildInfoString
 import com.ttop.audiodeck.ui.component.base.AbsMainActivityFragment
+import com.ttop.audiodeck.ui.component.base.EmbeddedDetailMenuProvider
 import com.ttop.audiodeck.ui.component.base.MasterDetailHost
 import com.ttop.audiodeck.ui.component.compose.DetailSongListScreen
 import com.ttop.audiodeck.ui.component.compose.openDetailSong
@@ -62,7 +64,7 @@ import com.ttop.audiodeck.ui.theme.AudioDeckTheme
 import org.koin.androidx.viewmodel.ext.android.viewModel
 import org.koin.core.parameter.parametersOf
 
-class GenreDetailFragment : AbsMainActivityFragment() {
+class GenreDetailFragment : AbsMainActivityFragment(), EmbeddedDetailMenuProvider {
 
     private val arguments by navArgs<GenreDetailFragmentArgs>()
     private val detailViewModel: GenreDetailViewModel by viewModel {
@@ -72,6 +74,15 @@ class GenreDetailFragment : AbsMainActivityFragment() {
     private val isEmbeddedInMasterDetail: Boolean
         get() = parentFragment is MasterDetailHost ||
             getArguments()?.getBoolean(MasterDetailHost.EXTRA_EMBEDDED_DETAIL, false) == true
+
+    private val isDetailMenuHandledByHost: Boolean
+        get() = isEmbeddedInMasterDetail &&
+            (parentFragment as? MasterDetailHost)?.handlesEmbeddedDetailMenu == true
+
+    override val detailMenuTitle: String
+        get() = arguments.extraGenre.name.ifBlank { getString(R.string.unknown_genre) }
+
+    override val detailMenuRes: Int = R.menu.menu_genre_detail
 
     override val registerActivityMenuProvider: Boolean = false
 
@@ -127,8 +138,10 @@ class GenreDetailFragment : AbsMainActivityFragment() {
                         SongSortMode.GenreSongs.selectedKey == SortKey.FileName
                     }
 
+                    val title = genre.name.ifBlank { stringResource(R.string.unknown_genre) }
+
                     DetailSongListScreen(
-                        title = genre.name,
+                        title = title,
                         subtitle = subtitle,
                         songs = songs,
                         isLoading = songsState == null,
@@ -153,32 +166,45 @@ class GenreDetailFragment : AbsMainActivityFragment() {
                         onSelectionMenuClick = { selectedSongs, clearSelection ->
                             showDetailSongsSelectionMenu(selectedSongs, clearSelection)
                         },
-                        onOverflowClick = {
-                            showDetailOverflowMenu(
-                                menuRes = R.menu.menu_genre_detail,
-                                onPrepareMenu = { _, menu ->
-                                    SongSortMode.GenreSongs.createMenu(menu)
-                                },
-                                onSearchClick = { host ->
-                                    host.findNavController().navigate(
-                                        R.id.nav_search,
-                                        searchArgs(genre.searchFilter(host.requireContext()))
-                                    )
-                                },
-                                onMenuItemSelected = { host, item ->
-                                    if (SongSortMode.GenreSongs.sortItemSelected(item)) {
-                                        sortVersion.intValue++
-                                        host.detailViewModel.loadGenreSongs()
-                                        true
-                                    } else {
-                                        songs.onSongsMenu(host, item)
-                                    }
-                                }
-                            )
+                        onOverflowClick = if (isDetailMenuHandledByHost) {
+                            null
+                        } else {
+                            {
+                                showDetailOverflowMenu(
+                                    menuRes = detailMenuRes,
+                                    onPrepareMenu = { host, menu -> host.prepareDetailMenu(menu) },
+                                    onMenuItemSelected = { host, item -> host.selectDetailMenuItem(item) }
+                                )
+                            }
                         }
                     )
                 }
             }
+        }
+    }
+
+    override fun prepareDetailMenu(menu: Menu) {
+        menu.findItem(R.id.action_search)?.isVisible = true
+        SongSortMode.GenreSongs.createMenu(menu)
+    }
+
+    override fun selectDetailMenuItem(item: MenuItem): Boolean {
+        return when {
+            item.itemId == R.id.action_search -> {
+                findNavController().navigate(
+                    R.id.nav_search,
+                    searchArgs(arguments.extraGenre.searchFilter(requireContext()))
+                )
+                true
+            }
+
+            SongSortMode.GenreSongs.sortItemSelected(item) -> {
+                sortVersion.intValue++
+                detailViewModel.loadGenreSongs()
+                true
+            }
+
+            else -> detailViewModel.getSongs().value.orEmpty().onSongsMenu(this, item)
         }
     }
 

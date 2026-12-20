@@ -106,7 +106,7 @@ class SongListFragment : AbsLibraryTabFragment() {
                     val itemStyle = LibraryItemStyle.ListRow
 
                     val sortKey = remember(currentSortVersion) { SongSortMode.AllSongs.selectedKey }
-                    val sectionLabels = remember(songs, sortKey) {
+                    val sectionLabels = remember(songs, sortKey, sortPrefsVersion) {
                         songs.map { song ->
                             when (sortKey) {
                                 SortKey.Album -> song.albumName.asSectionName(SongSortMode.AllSongs)

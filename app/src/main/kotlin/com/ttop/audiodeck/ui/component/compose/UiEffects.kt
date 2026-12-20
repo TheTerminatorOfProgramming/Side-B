@@ -152,10 +152,14 @@ fun rememberUiEffectBackdropState(
 
 /**
  * Records the decorated composable subtree into [state]'s [GraphicsLayer] when a backdrop-blur
- * [UiEffect] is active. Zero runtime overhead when disabled or using non-blur effects.
+ * [UiEffect] is active (or when [forceRecord] is `true`, e.g. for local artwork blur overlays).
+ * Zero runtime overhead when disabled and [forceRecord] is `false`.
  */
-fun Modifier.uiEffectBackdropSource(state: UiEffectBackdropState?): Modifier {
-    if (state == null || !state.isActive) return this
+fun Modifier.uiEffectBackdropSource(
+    state: UiEffectBackdropState?,
+    forceRecord: Boolean = false
+): Modifier {
+    if (state == null || (!state.isActive && !forceRecord)) return this
     return this
         .onGloballyPositioned { coords ->
             state.sourcePositionInRoot = coords.positionInRoot()
@@ -578,27 +582,30 @@ fun UiEffectFloatingButton(
     primaryColor: Color,
     surfaceColor: Color,
     modifier: Modifier = Modifier,
+    size: Dp = 56.dp,
+    shadowElevation: Dp = 3.dp,
+    useBackdrop: Boolean = true,
     effect: UiEffect = LocalUiEffect.current,
     content: @Composable () -> Unit
 ) {
     val containerBase = if (effect.isEnabled) {
-        lerp(surfaceColor, primaryColor, 0.08f)
+        lerp(surfaceColor, primaryColor, 0.10f)
     } else {
-        lerp(surfaceColor, primaryColor, 0.11f)
+        lerp(surfaceColor, primaryColor, 0.14f)
     }
 
     UiEffectSurface(
         shape = CircleShape,
         baseColor = containerBase,
         accentColor = primaryColor,
-        defaultBorder = BorderStroke(1.dp, primaryColor.copy(alpha = 0.16f)),
-        shadowElevation = 0.dp,
-        cornerRadiusHintDp = 28.dp,
-        useBackdrop = true,
+        defaultBorder = BorderStroke(1.dp, primaryColor.copy(alpha = 0.20f)),
+        shadowElevation = shadowElevation,
+        cornerRadiusHintDp = size / 2,
+        useBackdrop = useBackdrop,
         effect = effect,
         onClick = onClick,
         modifier = modifier
-            .size(56.dp)
+            .size(size)
             .semantics { role = Role.Button }
     ) {
         Box(

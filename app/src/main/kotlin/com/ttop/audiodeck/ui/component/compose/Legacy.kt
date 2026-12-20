@@ -4,9 +4,11 @@ import android.content.Context
 import android.view.View
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -76,6 +78,7 @@ fun BottomSheetDialogSurface(
         )
     },
     title: @Composable (ColumnScope.() -> Unit)? = null,
+    footer: @Composable (ColumnScope.() -> Unit)? = null,
     titleStyle: TextStyle = MaterialTheme.typography.headlineMediumEmphasized.copy(
         fontWeight = FontWeight.SemiBold
     ),
@@ -131,7 +134,7 @@ fun BottomSheetDialogSurface(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(bottom = columnGap)
+                            .padding(bottom = if (title != null || footer == null) columnGap else 0.dp)
                             .bottomSheetScrollable(
                                 scope = rememberCoroutineScope(),
                                 nestedScrollConnection = nestedScrollInteropConnection
@@ -143,7 +146,26 @@ fun BottomSheetDialogSurface(
                             ProvideTextStyle(titleStyle) { title() }
                         }
                     }
-                    content()
+                    if (footer != null) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(1f, fill = false)
+                        ) {
+                            content()
+                        }
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .navigationBarsPadding()
+                                .padding(top = columnGap, bottom = 12.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            ProvideTextStyle(titleStyle) { footer() }
+                        }
+                    } else {
+                        content()
+                    }
                 }
             }
         }

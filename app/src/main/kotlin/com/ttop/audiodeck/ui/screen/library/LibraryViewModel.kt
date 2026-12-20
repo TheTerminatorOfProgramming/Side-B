@@ -119,6 +119,18 @@ class LibraryViewModel(
         emit(repository.genreBySong(song))
     }
 
+    fun genresBySong(song: Song): LiveData<List<Genre>> = liveData(IO) {
+        emit(repository.genresBySong(song))
+    }
+
+    fun songsByGenre(genreId: Long): LiveData<List<Song>> = liveData(IO) {
+        emit(repository.songsByGenre(genreId))
+    }
+
+    fun songsByGenres(genres: List<Genre>): LiveData<List<Song>> = liveData(IO) {
+        emit(repository.songsByGenres(genres))
+    }
+
     fun allSongs() = liveData(IO) {
         emit(repository.allSongs())
     }

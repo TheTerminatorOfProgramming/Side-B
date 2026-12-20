@@ -41,6 +41,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -91,18 +92,39 @@ data class MenuOptionItem(
     val icon: Drawable?,
     val isEnabled: Boolean,
     val hasSubMenu: Boolean,
-    val isChecked: Boolean
+    val isChecked: Boolean,
+    val sectionIndex: Int = 0
 )
 
-data class MenuLevelData(
+data class MenuSectionData(
     val title: String?,
     val items: List<MenuOptionItem>
 )
 
+data class MenuLevelData(
+    val title: String?,
+    val sections: List<MenuSectionData>
+)
+
+class MenuSectionSpec<T : Fragment>(
+    val titleProvider: (T) -> String?,
+    val menuResProvider: (T) -> Int,
+    val onPrepareMenu: ((T, Menu) -> Unit)? = null,
+    val onMenuItemSelected: ((T, MenuItem) -> Boolean)? = null
+)
+
 internal class MenuSessionViewModel : ViewModel() {
-    data class Session(
+    data class SectionCallback(
+        val titleProvider: (Fragment) -> String?,
+        val menuResProvider: (Fragment) -> Int,
         val onPrepareMenu: ((Fragment, Menu) -> Unit)?,
         val onMenuItemSelected: ((Fragment, MenuItem) -> Boolean)?
+    )
+
+    data class Session(
+        val onPrepareMenu: ((Fragment, Menu) -> Unit)? = null,
+        val onMenuItemSelected: ((Fragment, MenuItem) -> Boolean)? = null,
+        val sections: List<SectionCallback>? = null
     )
 
     private val sessions = mutableMapOf<String, Session>()
@@ -129,6 +151,7 @@ class MenuBottomSheetDialog : BottomSheetDialogFragment() {
     private var menuResId: Int = 0
     private val submenuPathIds = mutableListOf<Int>()
     private val submenuPathTitles = mutableListOf<String>()
+    private val submenuPathSectionIndices = mutableListOf<Int>()
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
         return BottomSheetDialog(requireContext(), theme).also { dialog ->
@@ -151,6 +174,7 @@ class MenuBottomSheetDialog : BottomSheetDialogFragment() {
         super.onSaveInstanceState(outState)
         outState.putIntArray(STATE_SUBMENU_PATH_IDS, submenuPathIds.toIntArray())
         outState.putStringArrayList(STATE_SUBMENU_PATH_TITLES, ArrayList(submenuPathTitles))
+        outState.putIntArray(STATE_SUBMENU_PATH_SECTIONS, submenuPathSectionIndices.toIntArray())
     }
 
     override fun onDestroy() {
@@ -177,20 +201,25 @@ class MenuBottomSheetDialog : BottomSheetDialogFragment() {
             null
         }
 
+        val sectionCallbacks = session?.sections
         val resolvedPrepare: ((Menu) -> Unit)? = when {
             session != null && hostFragment != null -> {
                 session.onPrepareMenu?.let { cb -> { menu -> cb(hostFragment, menu) } }
             }
             else -> onPrepareMenuListener
         }
-        val resolvedSelected: ((MenuItem) -> Boolean)? = when {
-            session != null && hostFragment != null -> {
-                session.onMenuItemSelected?.let { cb -> { item -> cb(hostFragment, item) } }
+        val resolvedSelected: ((MenuItem, Int) -> Boolean)? = when {
+            sectionCallbacks != null && hostFragment != null -> { item, sectionIndex ->
+                sectionCallbacks.getOrNull(sectionIndex)?.onMenuItemSelected
+                    ?.invoke(hostFragment, item) == true
             }
-            else -> onMenuItemSelectedListener
+            session != null && hostFragment != null -> {
+                session.onMenuItemSelected?.let { cb -> { item, _ -> cb(hostFragment, item) } }
+            }
+            else -> onMenuItemSelectedListener?.let { cb -> { item, _ -> cb(item) } }
         }
 
-        if (savedInstanceState != null && resolvedSelected == null && resolvedPrepare == null) {
+        if (savedInstanceState != null && resolvedSelected == null && resolvedPrepare == null && sectionCallbacks == null) {
             dismissAllowingStateLoss()
             return View(requireContext())
         }
@@ -199,47 +228,107 @@ class MenuBottomSheetDialog : BottomSheetDialogFragment() {
         val overridePrimaryColor = arguments?.getInt(ARG_PRIMARY_COLOR) ?: 0
         val overrideSurfaceColor = arguments?.getInt(ARG_SURFACE_COLOR) ?: 0
 
-        fun buildRootItems(): List<MenuOptionItem> {
-            val ctx = context ?: return emptyList()
-            if (hostFragment != null && !hostFragment.isAdded) return emptyList()
+        fun inflateSectionItems(
+            ctx: android.content.Context,
+            menuRes: Int,
+            sectionIndex: Int,
+            prepare: ((Menu) -> Unit)?
+        ): List<MenuOptionItem> {
             val popupMenu = PopupMenu(ctx, View(ctx))
-            if (resId != 0) {
-                popupMenu.inflate(resId)
+            if (menuRes != 0) {
+                popupMenu.inflate(menuRes)
             }
             val rootMenu = popupMenu.menu
-            resolvedPrepare?.invoke(rootMenu)
+            prepare?.invoke(rootMenu)
             if (Preferences.isLimitedExperience) {
                 rootMenu.removeItem(R.id.action_tag_editor)
                 rootMenu.removeItem(R.id.action_web_search)
             }
-            return extractItems(rootMenu)
+            return extractItems(rootMenu, sectionIndex)
         }
 
-        val rootItems = buildRootItems()
-        val initialLevels = mutableListOf(MenuLevelData(title = null, items = rootItems))
-        submenuPathIds.clear()
-        submenuPathTitles.clear()
-        if (savedInstanceState != null) {
-            val savedIds = savedInstanceState.getIntArray(STATE_SUBMENU_PATH_IDS) ?: intArrayOf()
-            val savedTitles = savedInstanceState.getStringArrayList(STATE_SUBMENU_PATH_TITLES).orEmpty()
-            var currentItems = rootItems
-            for (index in savedIds.indices) {
-                val targetId = savedIds[index]
-                val targetTitle = savedTitles.getOrNull(index)
+        fun buildRootSections(): List<MenuSectionData> {
+            val ctx = context ?: return emptyList()
+            if (hostFragment != null && !hostFragment.isAdded) return emptyList()
+            if (sectionCallbacks != null && hostFragment != null) {
+                val built = sectionCallbacks.mapIndexedNotNull { index, spec ->
+                    val sectionMenuRes = spec.menuResProvider(hostFragment)
+                    val items = inflateSectionItems(
+                        ctx = ctx,
+                        menuRes = sectionMenuRes,
+                        sectionIndex = index,
+                        prepare = spec.onPrepareMenu?.let { cb -> { menu -> cb(hostFragment, menu) } }
+                    )
+                    if (items.isEmpty()) {
+                        null
+                    } else {
+                        MenuSectionData(
+                            title = spec.titleProvider(hostFragment)?.takeIf { it.isNotBlank() },
+                            items = items
+                        )
+                    }
+                }
+                return if (built.size == 1) {
+                    listOf(built[0].copy(title = null))
+                } else {
+                    built
+                }
+            }
+            val items = inflateSectionItems(ctx, resId, sectionIndex = 0, prepare = resolvedPrepare)
+            return listOf(MenuSectionData(title = null, items = items))
+        }
+
+        fun buildLevelsForPath(
+            rootSections: List<MenuSectionData>,
+            pathIds: List<Int>,
+            pathTitles: List<String>,
+            pathSectionIndices: List<Int>
+        ): List<MenuLevelData> {
+            val levels = mutableListOf(MenuLevelData(title = null, sections = rootSections))
+            val matchedIds = mutableListOf<Int>()
+            val matchedTitles = mutableListOf<String>()
+            val matchedSections = mutableListOf<Int>()
+            var currentItems = rootSections.flatMap { it.items }
+            for (index in pathIds.indices) {
+                val targetId = pathIds[index]
+                val targetTitle = pathTitles.getOrNull(index)
+                val targetSection = pathSectionIndices.getOrNull(index)
                 val match = currentItems.firstOrNull { option ->
-                    option.hasSubMenu && option.menuItem.subMenu != null && (
+                    option.hasSubMenu && option.menuItem.subMenu != null &&
+                        (targetSection == null || option.sectionIndex == targetSection) && (
                         (targetId != 0 && option.menuItem.itemId == targetId) ||
                             (targetTitle != null && option.title == targetTitle)
                         )
                 } ?: break
                 val subMenu = match.menuItem.subMenu ?: break
-                val subItems = extractItems(subMenu)
-                submenuPathIds.add(match.menuItem.itemId)
-                submenuPathTitles.add(match.title)
-                initialLevels.add(MenuLevelData(title = match.title, items = subItems))
+                val subItems = extractItems(subMenu, match.sectionIndex)
+                matchedIds.add(match.menuItem.itemId)
+                matchedTitles.add(match.title)
+                matchedSections.add(match.sectionIndex)
+                levels.add(
+                    MenuLevelData(
+                        title = match.title,
+                        sections = listOf(MenuSectionData(title = null, items = subItems))
+                    )
+                )
                 currentItems = subItems
             }
+            submenuPathIds.clear()
+            submenuPathIds.addAll(matchedIds)
+            submenuPathTitles.clear()
+            submenuPathTitles.addAll(matchedTitles)
+            submenuPathSectionIndices.clear()
+            submenuPathSectionIndices.addAll(matchedSections)
+            return levels
         }
+
+        val rootSections = buildRootSections()
+        val initialLevels = buildLevelsForPath(
+            rootSections = rootSections,
+            pathIds = savedInstanceState?.getIntArray(STATE_SUBMENU_PATH_IDS)?.toList().orEmpty(),
+            pathTitles = savedInstanceState?.getStringArrayList(STATE_SUBMENU_PATH_TITLES).orEmpty(),
+            pathSectionIndices = savedInstanceState?.getIntArray(STATE_SUBMENU_PATH_SECTIONS)?.toList().orEmpty()
+        )
 
         return ComposeView(requireContext()).apply {
             setViewCompositionStrategy(
@@ -294,6 +383,9 @@ class MenuBottomSheetDialog : BottomSheetDialogFragment() {
                                             if (submenuPathTitles.isNotEmpty()) {
                                                 submenuPathTitles.removeAt(submenuPathTitles.lastIndex)
                                             }
+                                            if (submenuPathSectionIndices.isNotEmpty()) {
+                                                submenuPathSectionIndices.removeAt(submenuPathSectionIndices.lastIndex)
+                                            }
                                         }
                                     },
                                     modifier = Modifier.align(Alignment.CenterStart)
@@ -316,11 +408,24 @@ class MenuBottomSheetDialog : BottomSheetDialogFragment() {
                         }
                     }
 
-                    val refreshRootMenu: () -> Unit = {
-                        if (isAdded && menuStack.size == 1) {
-                            val refreshedItems = runCatching { buildRootItems() }.getOrDefault(emptyList())
-                            if (refreshedItems.isNotEmpty()) {
-                                menuStack[0] = MenuLevelData(title = null, items = refreshedItems)
+                    val refreshMenuStack: () -> Unit = {
+                        if (isAdded) {
+                            val refreshedSections = runCatching { buildRootSections() }.getOrDefault(emptyList())
+                            if (refreshedSections.isNotEmpty()) {
+                                val refreshedLevels = buildLevelsForPath(
+                                    rootSections = refreshedSections,
+                                    pathIds = submenuPathIds.toList(),
+                                    pathTitles = submenuPathTitles.toList(),
+                                    pathSectionIndices = submenuPathSectionIndices.toList()
+                                )
+                                if (refreshedLevels.size == menuStack.size) {
+                                    for (index in refreshedLevels.indices) {
+                                        menuStack[index] = refreshedLevels[index]
+                                    }
+                                } else {
+                                    menuStack.clear()
+                                    menuStack.addAll(refreshedLevels)
+                                }
                             }
                         }
                     }
@@ -338,7 +443,7 @@ class MenuBottomSheetDialog : BottomSheetDialogFragment() {
                                 primaryColor = primaryColor,
                                 surfaceColor = surfaceColor,
                                 onItemSelected = resolvedSelected,
-                                onRefreshRootMenu = refreshRootMenu
+                                onRefreshMenu = refreshMenuStack
                             )
                         }
                     } else {
@@ -351,7 +456,7 @@ class MenuBottomSheetDialog : BottomSheetDialogFragment() {
                                 primaryColor = primaryColor,
                                 surfaceColor = surfaceColor,
                                 onItemSelected = resolvedSelected,
-                                onRefreshRootMenu = refreshRootMenu
+                                onRefreshMenu = refreshMenuStack
                             )
                         }
                     }
@@ -366,8 +471,8 @@ class MenuBottomSheetDialog : BottomSheetDialogFragment() {
         menuStack: MutableList<MenuLevelData>,
         primaryColor: Color,
         surfaceColor: Color,
-        onItemSelected: ((MenuItem) -> Boolean)?,
-        onRefreshRootMenu: () -> Unit
+        onItemSelected: ((MenuItem, Int) -> Boolean)?,
+        onRefreshMenu: () -> Unit
     ) {
         val view = LocalView.current
         val scrollState = rememberScrollState()
@@ -384,44 +489,64 @@ class MenuBottomSheetDialog : BottomSheetDialogFragment() {
                 .padding(horizontal = 16.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            currentLevel.items.chunked(3).forEach { rowItems ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    rowItems.forEach { option ->
-                        Box(modifier = Modifier.weight(1f)) {
-                            MenuGridItem(
-                                option = option,
-                                primaryColor = primaryColor,
-                                surfaceColor = surfaceColor,
-                                iconBitmapCache = iconBitmapCache,
-                                onClick = {
-                                    view.performHapticFeedback()
-                                    if (option.hasSubMenu && option.menuItem.subMenu != null) {
-                                        val subMenu = option.menuItem.subMenu!!
-                                        val subItems = extractItems(subMenu)
-                                        submenuPathIds.add(option.menuItem.itemId)
-                                        submenuPathTitles.add(option.title)
-                                        menuStack.add(
-                                            MenuLevelData(
-                                                title = option.title,
-                                                items = subItems
+            currentLevel.sections.forEachIndexed { idx, section ->
+                if (idx > 0) {
+                    HorizontalDivider(
+                        color = primaryColor.copy(alpha = 0.14f),
+                        modifier = Modifier.padding(vertical = 2.dp)
+                    )
+                }
+                if (!section.title.isNullOrBlank()) {
+                    Text(
+                        text = section.title,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = primaryColor.copy(alpha = 0.78f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(horizontal = 4.dp)
+                    )
+                }
+                section.items.chunked(3).forEach { rowItems ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        rowItems.forEach { option ->
+                            Box(modifier = Modifier.weight(1f)) {
+                                MenuGridItem(
+                                    option = option,
+                                    primaryColor = primaryColor,
+                                    surfaceColor = surfaceColor,
+                                    iconBitmapCache = iconBitmapCache,
+                                    onClick = {
+                                        view.performHapticFeedback()
+                                        if (option.hasSubMenu && option.menuItem.subMenu != null) {
+                                            val subMenu = option.menuItem.subMenu!!
+                                            val subItems = extractItems(subMenu, option.sectionIndex)
+                                            submenuPathIds.add(option.menuItem.itemId)
+                                            submenuPathTitles.add(option.title)
+                                            submenuPathSectionIndices.add(option.sectionIndex)
+                                            menuStack.add(
+                                                MenuLevelData(
+                                                    title = option.title,
+                                                    sections = listOf(MenuSectionData(title = null, items = subItems))
+                                                )
                                             )
-                                        )
-                                    } else if (menuStack.size > 1 || shouldDismissOnTopLevelClick(option.menuItem.itemId)) {
-                                        dismiss()
-                                        onItemSelected?.invoke(option.menuItem)
-                                    } else {
-                                        onItemSelected?.invoke(option.menuItem)
-                                        onRefreshRootMenu()
+                                        } else if (shouldDismissOnClick(option.menuItem.itemId)) {
+                                            dismiss()
+                                            onItemSelected?.invoke(option.menuItem, option.sectionIndex)
+                                        } else {
+                                            onItemSelected?.invoke(option.menuItem, option.sectionIndex)
+                                            onRefreshMenu()
+                                        }
                                     }
-                                }
-                            )
+                                )
+                            }
                         }
-                    }
-                    repeat(3 - rowItems.size) {
-                        Spacer(modifier = Modifier.weight(1f))
+                        repeat(3 - rowItems.size) {
+                            Spacer(modifier = Modifier.weight(1f))
+                        }
                     }
                 }
             }
@@ -573,6 +698,9 @@ class MenuBottomSheetDialog : BottomSheetDialogFragment() {
             R.id.action_side_queue_on_right -> R.drawable.ic_dock_right_24dp
             R.id.action_side_queue_on_bottom -> R.drawable.ic_dock_bottom_24dp
             R.id.action_side_queue_on_left -> R.drawable.ic_dock_left_24dp
+            R.id.action_always_show_queue -> R.drawable.ic_queue_music_24dp
+            R.id.action_queue_header_at_bottom -> R.drawable.ic_dock_bottom_24dp
+            R.id.action_play_on_queue_selection -> R.drawable.ic_play_circle_24dp
             R.id.action_ab_loop -> R.drawable.ic_repeat_24dp
             R.id.action_add_to_playlist -> R.drawable.ic_playlist_add_24dp
             R.id.action_play_next -> R.drawable.ic_queue_play_next_24dp
@@ -589,7 +717,7 @@ class MenuBottomSheetDialog : BottomSheetDialogFragment() {
         }
     }
 
-    private fun extractItems(menu: Menu): List<MenuOptionItem> {
+    private fun extractItems(menu: Menu, sectionIndex: Int = 0): List<MenuOptionItem> {
         val items = mutableListOf<MenuOptionItem>()
         for (i in 0 until menu.size()) {
             val item = menu[i]
@@ -601,7 +729,8 @@ class MenuBottomSheetDialog : BottomSheetDialogFragment() {
                         icon = item.icon,
                         isEnabled = item.isEnabled,
                         hasSubMenu = item.hasSubMenu() && List(item.subMenu?.size() ?: 0) { item.subMenu!![it] }.any { it.isVisible },
-                        isChecked = item.isChecked
+                        isChecked = item.isChecked,
+                        sectionIndex = sectionIndex
                     )
                 )
             }
@@ -617,8 +746,9 @@ class MenuBottomSheetDialog : BottomSheetDialogFragment() {
         private const val ARG_SESSION_ID = "arg_session_id"
         private const val STATE_SUBMENU_PATH_IDS = "state_submenu_path_ids"
         private const val STATE_SUBMENU_PATH_TITLES = "state_submenu_path_titles"
+        private const val STATE_SUBMENU_PATH_SECTIONS = "state_submenu_path_sections"
 
-        private val DISMISSING_TOP_LEVEL_ACTION_IDS: Set<Int> = setOf(
+        private val DISMISSING_ACTION_IDS: Set<Int> = setOf(
             R.id.action_search,
             R.id.action_go_to_album,
             R.id.action_go_to_artist,
@@ -640,11 +770,52 @@ class MenuBottomSheetDialog : BottomSheetDialogFragment() {
             R.id.action_export_playlist,
             R.id.action_delete_playlist,
             R.id.action_clear_history,
-            R.id.action_sync_folder_playlist
+            R.id.action_sync_folder_playlist,
+            R.id.action_shuffle_advanced,
+            R.id.action_artist_separators,
+            R.id.action_artist_split_whitelist,
+            R.id.action_smart_playlists,
+            R.id.action_new_playlist,
+            R.id.action_import_playlist,
+            R.id.action_remove_from_playlist
         )
 
-        internal fun shouldDismissOnTopLevelClick(itemId: Int): Boolean {
-            return itemId in DISMISSING_TOP_LEVEL_ACTION_IDS
+        internal fun shouldDismissOnClick(itemId: Int): Boolean {
+            return itemId in DISMISSING_ACTION_IDS
+        }
+
+        fun <T : Fragment> showSectionsForHost(
+            host: T,
+            sections: List<MenuSectionSpec<T>>,
+            overridePrimaryColor: Int = 0,
+            overrideSurfaceColor: Int = 0,
+            primaryColor: Int = overridePrimaryColor,
+            surfaceColor: Int = overrideSurfaceColor
+        ): MenuBottomSheetDialog {
+            val sessionId = UUID.randomUUID().toString()
+            val viewModel = ViewModelProvider(host)[MenuSessionViewModel::class.java]
+            @Suppress("UNCHECKED_CAST")
+            val callbacks = sections.map { spec ->
+                MenuSessionViewModel.SectionCallback(
+                    titleProvider = { f -> spec.titleProvider(f as T) },
+                    menuResProvider = { f -> spec.menuResProvider(f as T) },
+                    onPrepareMenu = spec.onPrepareMenu?.let { cb -> { f, menu -> cb(f as T, menu) } },
+                    onMenuItemSelected = spec.onMenuItemSelected?.let { cb -> { f, item -> cb(f as T, item) } }
+                )
+            }
+            viewModel.put(sessionId, MenuSessionViewModel.Session(sections = callbacks))
+            val resolvedPrimary = if (primaryColor != 0) primaryColor else overridePrimaryColor
+            val resolvedSurface = if (surfaceColor != 0) surfaceColor else overrideSurfaceColor
+            val dialog = MenuBottomSheetDialog().apply {
+                arguments = Bundle().apply {
+                    putInt(ARG_MENU_RES, 0)
+                    putInt(ARG_PRIMARY_COLOR, resolvedPrimary)
+                    putInt(ARG_SURFACE_COLOR, resolvedSurface)
+                    putString(ARG_SESSION_ID, sessionId)
+                }
+            }
+            dialog.show(host.childFragmentManager, TAG)
+            return dialog
         }
 
         fun <T : Fragment> showForHost(

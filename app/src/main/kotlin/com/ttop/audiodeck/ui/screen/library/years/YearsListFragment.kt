@@ -49,6 +49,7 @@ import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.ui.component.base.AbsLibraryTabFragment
+import com.ttop.audiodeck.ui.component.base.MasterDetailHandoff
 import com.ttop.audiodeck.ui.component.compose.LibraryItemStyle
 import com.ttop.audiodeck.ui.component.compose.LibraryMediaItem
 import com.ttop.audiodeck.ui.component.compose.LibraryTabScaffold
@@ -60,7 +61,9 @@ class YearsListFragment : AbsLibraryTabFragment() {
 
     override val isYearIndexBar: Boolean = true
     override val supportsMasterDetail: Boolean = true
+    override val showIgnoreArticlesOption: Boolean = false
     override val masterDetailEmptyTextRes: Int = R.string.master_detail_select_year
+    override val tabMenuTitleRes: Int = R.string.release_years_label
 
     private var sortVersion by mutableIntStateOf(0)
 
@@ -229,6 +232,12 @@ class YearsListFragment : AbsLibraryTabFragment() {
                 }
             }
         }
+    }
+
+    override fun resolveDetailKeyFromHandoff(handoff: MasterDetailHandoff): String? {
+        if (handoff.detailDestinationId != R.id.nav_year_detail) return null
+        val year = YearDetailFragmentArgs.fromBundle(handoff.arguments).extraYear
+        return "year_$year"
     }
 
     private fun yearDetailKey(year: ReleaseYear) = "year_${year.year}"

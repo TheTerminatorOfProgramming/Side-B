@@ -52,6 +52,7 @@ import com.ttop.audiodeck.extensions.media.songsDurationStr
 import com.ttop.audiodeck.extensions.navigation.searchArgs
 import com.ttop.audiodeck.extensions.utilities.buildInfoString
 import com.ttop.audiodeck.ui.component.base.AbsMainActivityFragment
+import com.ttop.audiodeck.ui.component.base.EmbeddedDetailMenuProvider
 import com.ttop.audiodeck.ui.component.base.MasterDetailHost
 import com.ttop.audiodeck.ui.component.compose.DetailSongListScreen
 import com.ttop.audiodeck.ui.component.compose.openDetailSong
@@ -63,7 +64,7 @@ import com.ttop.audiodeck.ui.theme.AudioDeckTheme
 import org.koin.androidx.viewmodel.ext.android.viewModel
 import org.koin.core.parameter.parametersOf
 
-class YearDetailFragment : AbsMainActivityFragment() {
+class YearDetailFragment : AbsMainActivityFragment(), EmbeddedDetailMenuProvider {
 
     private val arguments by navArgs<YearDetailFragmentArgs>()
     private val detailViewModel: YearDetailViewModel by viewModel {
@@ -73,6 +74,17 @@ class YearDetailFragment : AbsMainActivityFragment() {
     private val isEmbeddedInMasterDetail: Boolean
         get() = parentFragment is MasterDetailHost ||
             getArguments()?.getBoolean(MasterDetailHost.EXTRA_EMBEDDED_DETAIL, false) == true
+
+    private val isDetailMenuHandledByHost: Boolean
+        get() = isEmbeddedInMasterDetail &&
+            (parentFragment as? MasterDetailHost)?.handlesEmbeddedDetailMenu == true
+
+    override val detailMenuTitle: String
+        get() = detailViewModel.getYear().value?.name?.ifBlank { null }
+            ?: arguments.extraYear.takeIf { it > 0 }?.toString()
+            ?: getString(R.string.release_years_label)
+
+    override val detailMenuRes: Int = R.menu.menu_genre_detail
 
     override val registerActivityMenuProvider: Boolean = false
 
@@ -153,33 +165,46 @@ class YearDetailFragment : AbsMainActivityFragment() {
                         onSelectionMenuClick = { selectedSongs, clearSelection ->
                             showDetailSongsSelectionMenu(selectedSongs, clearSelection)
                         },
-                        onOverflowClick = {
-                            val currentYear = yearState ?: ReleaseYear.Empty
-                            showDetailOverflowMenu(
-                                menuRes = R.menu.menu_genre_detail,
-                                onPrepareMenu = { _, menu ->
-                                    SongSortMode.YearSongs.createMenu(menu)
-                                },
-                                onSearchClick = { host ->
-                                    host.findNavController().navigate(
-                                        R.id.nav_search,
-                                        searchArgs(currentYear.searchFilter(host.requireContext()))
-                                    )
-                                },
-                                onMenuItemSelected = { host, item ->
-                                    if (SongSortMode.YearSongs.sortItemSelected(item)) {
-                                        sortVersion.intValue++
-                                        host.detailViewModel.loadDetail()
-                                        true
-                                    } else {
-                                        songs.onSongsMenu(host, item)
-                                    }
-                                }
-                            )
+                        onOverflowClick = if (isDetailMenuHandledByHost) {
+                            null
+                        } else {
+                            {
+                                showDetailOverflowMenu(
+                                    menuRes = detailMenuRes,
+                                    onPrepareMenu = { host, menu -> host.prepareDetailMenu(menu) },
+                                    onMenuItemSelected = { host, item -> host.selectDetailMenuItem(item) }
+                                )
+                            }
                         }
                     )
                 }
             }
+        }
+    }
+
+    override fun prepareDetailMenu(menu: Menu) {
+        menu.findItem(R.id.action_search)?.isVisible = true
+        SongSortMode.YearSongs.createMenu(menu)
+    }
+
+    override fun selectDetailMenuItem(item: MenuItem): Boolean {
+        val currentYear = detailViewModel.getYear().value ?: ReleaseYear.Empty
+        return when {
+            item.itemId == R.id.action_search -> {
+                findNavController().navigate(
+                    R.id.nav_search,
+                    searchArgs(currentYear.searchFilter(requireContext()))
+                )
+                true
+            }
+
+            SongSortMode.YearSongs.sortItemSelected(item) -> {
+                sortVersion.intValue++
+                detailViewModel.loadDetail()
+                true
+            }
+
+            else -> currentYear.songs.onSongsMenu(this, item)
         }
     }
 

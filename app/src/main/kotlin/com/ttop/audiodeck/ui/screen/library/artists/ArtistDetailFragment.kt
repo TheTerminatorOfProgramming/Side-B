@@ -54,14 +54,17 @@ import com.ttop.audiodeck.extensions.getCurrentScreenId
 import com.ttop.audiodeck.extensions.isLandscape
 import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.materialSharedAxis
+import com.ttop.audiodeck.extensions.media.displayName
 import com.ttop.audiodeck.extensions.navigation.albumDetailArgs
 import com.ttop.audiodeck.extensions.navigation.artistDetailArgs
 import com.ttop.audiodeck.extensions.navigation.playInfoArgs
 import com.ttop.audiodeck.extensions.navigation.searchArgs
 import com.ttop.audiodeck.ui.component.base.AbsMainActivityFragment
+import com.ttop.audiodeck.ui.component.base.EmbeddedDetailMenuProvider
 import com.ttop.audiodeck.ui.component.base.MasterDetailHost
 import com.ttop.audiodeck.ui.component.compose.openDetailSong
 import com.ttop.audiodeck.ui.component.compose.resolveArtistAlbumGridColumns
+import com.ttop.audiodeck.ui.component.compose.resolveArtistSingleGridColumns
 import com.ttop.audiodeck.ui.component.compose.showDetailAlbumMenu
 import com.ttop.audiodeck.ui.component.compose.showDetailOverflowMenu
 import com.ttop.audiodeck.ui.component.compose.showDetailSongsSelectionMenu
@@ -77,7 +80,7 @@ import java.util.Locale
 /**
  * @author Christians M. A. (mardous)
  */
-class ArtistDetailFragment : AbsMainActivityFragment() {
+class ArtistDetailFragment : AbsMainActivityFragment(), EmbeddedDetailMenuProvider {
 
     private val arguments by navArgs<ArtistDetailFragmentArgs>()
     private val detailViewModel by viewModel<ArtistDetailViewModel> {
@@ -98,6 +101,15 @@ class ArtistDetailFragment : AbsMainActivityFragment() {
     private val isEmbeddedInMasterDetail: Boolean
         get() = parentFragment is MasterDetailHost ||
             getArguments()?.getBoolean(MasterDetailHost.EXTRA_EMBEDDED_DETAIL, false) == true
+
+    private val isDetailMenuHandledByHost: Boolean
+        get() = isEmbeddedInMasterDetail &&
+            (parentFragment as? MasterDetailHost)?.handlesEmbeddedDetailMenu == true
+
+    override val detailMenuTitle: String
+        get() = getArtist().displayName().ifBlank { getString(R.string.artist) }
+
+    override val detailMenuRes: Int = R.menu.menu_artist_detail
 
     override val registerActivityMenuProvider: Boolean = false
 
@@ -136,6 +148,11 @@ class ArtistDetailFragment : AbsMainActivityFragment() {
                         isHorizontalAlbums = horizontalAlbumsState,
                         defaultColumns = defaultGridColumns()
                     )
+                    val singleGridColumns = resolveArtistSingleGridColumns(
+                        isEmbeddedInMasterDetail = isEmbeddedInMasterDetail,
+                        isLandscape = isLandscape,
+                        isHorizontalAlbums = horizontalAlbumsState
+                    )
 
                     ArtistDetailScreen(
                         artist = artist,
@@ -147,6 +164,7 @@ class ArtistDetailFragment : AbsMainActivityFragment() {
                         wikiTitle = wikiTitleState,
                         wikiContent = wikiContentState,
                         albumGridColumns = albumGridColumns,
+                        singleGridColumns = singleGridColumns,
                         currentSongId = currentSong.id,
                         isPlaying = isPlaying,
                         isTablet = isTablet,
@@ -163,7 +181,11 @@ class ArtistDetailFragment : AbsMainActivityFragment() {
                             playerViewModel.openAndShuffleQueue(artist.sortedSongs)
                         },
                         onSearchClick = { goToSearch() },
-                        onOverflowClick = { showArtistOverflowMenu() },
+                        onOverflowClick = if (isDetailMenuHandledByHost) {
+                            null
+                        } else {
+                            { showArtistOverflowMenu() }
+                        },
                         onAlbumSortClick = {
                             showSortOrderMenu(AlbumSortMode.ArtistAlbums)
                         },
@@ -319,18 +341,23 @@ class ArtistDetailFragment : AbsMainActivityFragment() {
         )
     }
 
+    override fun prepareDetailMenu(menu: Menu) {
+        menu.findItem(R.id.action_search)?.isVisible = false
+        menu.findItem(R.id.action_horizontal_albums)?.isChecked =
+            Preferences.horizontalArtistAlbums
+        menu.findItem(R.id.action_toggle_compact_song_view)?.isChecked =
+            Preferences.compactArtistSongView
+        menu.findItem(R.id.action_ignore_singles)?.isChecked =
+            Preferences.ignoreSingles
+    }
+
+    override fun selectDetailMenuItem(item: MenuItem): Boolean = onMenuItemSelected(item)
+
     private fun showArtistOverflowMenu() {
         showDetailOverflowMenu(
-            menuRes = R.menu.menu_artist_detail,
-            onPrepareMenu = { _, menu ->
-                menu.findItem(R.id.action_horizontal_albums)?.isChecked =
-                    Preferences.horizontalArtistAlbums
-                menu.findItem(R.id.action_toggle_compact_song_view)?.isChecked =
-                    Preferences.compactArtistSongView
-                menu.findItem(R.id.action_ignore_singles)?.isChecked =
-                    Preferences.ignoreSingles
-            },
-            onMenuItemSelected = { host, item -> host.onMenuItemSelected(item) }
+            menuRes = detailMenuRes,
+            onPrepareMenu = { host, menu -> host.prepareDetailMenu(menu) },
+            onMenuItemSelected = { host, item -> host.selectDetailMenuItem(item) }
         )
     }
 

@@ -21,6 +21,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -111,7 +112,7 @@ fun PlaylistDetailScreen(
     onPlayAll: (List<Song>) -> Unit,
     onShuffleAll: (List<Song>) -> Unit,
     onSearchClick: () -> Unit,
-    onOverflowClick: () -> Unit,
+    onOverflowClick: (() -> Unit)?,
     onSongClick: (songs: List<Song>, index: Int, song: Song) -> Unit,
     onSongMenuClick: (songs: List<Song>, index: Int, song: Song) -> Unit,
     onSongsSelectionMenuClick: (selectedSongs: List<Song>, clearSelection: () -> Unit) -> Unit,
@@ -161,8 +162,13 @@ fun PlaylistDetailScreen(
     }
 
     val buttonsOnTop = com.ttop.audiodeck.util.Preferences.bottomButtonsOnTop
+    val hasFloatingControls = !isEmbedded || onOverflowClick != null
     val bottomClearance = rememberDetailBottomClearance(isEmbedded, miniPlayerBottomPadding)
-    val effectiveBottomPadding = if (inSelectionMode || !buttonsOnTop) bottomClearance + 88.dp else bottomClearance + 16.dp
+    val effectiveBottomPadding = if (inSelectionMode || (!buttonsOnTop && hasFloatingControls)) {
+        bottomClearance + 88.dp
+    } else {
+        bottomClearance + 16.dp
+    }
 
     val title = playlist.playlistEntity.playlistName
     val description = playlist.playlistEntity.description
@@ -229,6 +235,7 @@ fun PlaylistDetailScreen(
                             isLoading = isLoading,
                             isLocked = isLocked,
                             includeInlineHeader = false,
+                            reserveTopButtonSpace = false,
                             currentSongId = currentSongId,
                             isPlaying = isPlaying,
                             selectedSongIds = selectedSongIds,
@@ -311,6 +318,7 @@ fun PlaylistDetailScreen(
                     isLoading = isLoading,
                     isLocked = isLocked,
                     includeInlineHeader = true,
+                    reserveTopButtonSpace = hasFloatingControls,
                     currentSongId = currentSongId,
                     isPlaying = isPlaying,
                     selectedSongIds = selectedSongIds,
@@ -413,6 +421,7 @@ private fun PlaylistSongsLazyColumn(
     isLoading: Boolean,
     isLocked: Boolean,
     includeInlineHeader: Boolean,
+    reserveTopButtonSpace: Boolean,
     currentSongId: Long,
     isPlaying: Boolean,
     selectedSongIds: Set<Long>,
@@ -450,7 +459,8 @@ private fun PlaylistSongsLazyColumn(
                     surfaceColor = surfaceColor,
                     onPlayClick = onPlayAll,
                     onShuffleClick = onShuffleAll,
-                    onSearchClick = onSearchClick
+                    onSearchClick = onSearchClick,
+                    reserveTopButtonSpace = reserveTopButtonSpace
                 )
             }
         }
@@ -515,16 +525,17 @@ private fun ReorderableCollectionItemScope.PlaylistSongRow(
         targetValue = if (isDragging) 6.dp else 0.dp,
         label = "playlistDragElevation"
     )
-    val rowBackground = when {
-        isDragging -> primaryColor.copy(alpha = 0.12f)
-        isSelected -> primaryColor.copy(alpha = 0.14f)
-        else -> Color.Transparent
+    val rowShape = RoundedCornerShape(14.dp)
+    val rowBackground = if (isDragging) {
+        primaryColor.copy(alpha = 0.12f)
+    } else {
+        Color.Transparent
     }
 
     Surface(
         color = if (isDragging) surfaceColor else Color.Transparent,
         shadowElevation = elevation,
-        shape = RoundedCornerShape(14.dp),
+        shape = rowShape,
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 8.dp, vertical = 3.dp)
@@ -533,8 +544,9 @@ private fun ReorderableCollectionItemScope.PlaylistSongRow(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
+                .clip(rowShape)
                 .background(rowBackground)
+                .then(if (isSelected) Modifier.border(2.dp, primaryColor, rowShape) else Modifier)
                 .combinedClickable(
                     onClick = onClick,
                     onLongClick = onLongClick

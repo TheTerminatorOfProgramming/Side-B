@@ -1,5 +1,6 @@
 package com.ttop.audiodeck.ui.screen.whatsnew
 
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -25,8 +26,8 @@ class WhatsNewChangelogTest {
             "Expected Song Trivia entry to be marked experimental",
             experimentalTitles.any { it.contains("Song Trivia", ignoreCase = true) }
         )
-        assertTrue(
-            "Expected Crossfade entry to be marked experimental",
+        assertFalse(
+            "Expected Crossfade entry to no longer be marked experimental",
             experimentalTitles.any { it.contains("Crossfade", ignoreCase = true) }
         )
     }

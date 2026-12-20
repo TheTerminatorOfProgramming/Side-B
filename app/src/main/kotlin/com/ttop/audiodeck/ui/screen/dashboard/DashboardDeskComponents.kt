@@ -63,7 +63,9 @@ import com.ttop.audiodeck.ui.component.compose.AnimatedEqBars
 import com.ttop.audiodeck.ui.component.compose.MediaImage
 import com.ttop.audiodeck.ui.component.compose.decoration.FadingEdges
 import com.ttop.audiodeck.ui.component.compose.decoration.fadingEdges
+import com.ttop.audiodeck.ui.component.compose.lyrics.LyricsPinchSizeIndicator
 import com.ttop.audiodeck.ui.component.compose.lyrics.LyricsView
+import com.ttop.audiodeck.ui.component.compose.lyrics.rememberLyricsPinchZoom
 import com.ttop.audiodeck.ui.component.compose.player.NowPlayingSlider
 import com.ttop.audiodeck.ui.component.compose.player.ThumbStyle
 import com.ttop.audiodeck.ui.component.compose.player.TrackStyle
@@ -252,10 +254,22 @@ internal fun DeskLyricsPanel(
     isPlaying: Boolean,
     palette: DeskPalette,
     onSeekTo: (Long) -> Unit,
+    pinchToZoomEnabled: Boolean = false,
+    onLyricsFontSizeChange: (isSynced: Boolean, sizeSp: Int) -> Unit = { _, _ -> },
     isOverlay: Boolean = false,
     nightDim: Boolean = false,
     modifier: Modifier = Modifier
 ) {
+    val isSyncedLyrics = uiState is LyricsUiState.Synced
+    val canPinchLyrics = isSyncedLyrics || uiState is LyricsUiState.Plain
+    val pinchZoom = rememberLyricsPinchZoom(
+        enabled = pinchToZoomEnabled,
+        isSynced = isSyncedLyrics,
+        canPinch = canPinchLyrics,
+        settings = settings,
+        onCommitFontSize = onLyricsFontSizeChange
+    )
+
     Surface(
         shape = RoundedCornerShape(if (isOverlay) 28.dp else 24.dp),
         color = when {
@@ -267,7 +281,9 @@ internal fun DeskLyricsPanel(
         modifier = modifier
     ) {
         Box(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .then(pinchZoom.modifier),
             contentAlignment = Alignment.Center
         ) {
             when (uiState) {
@@ -310,7 +326,7 @@ internal fun DeskLyricsPanel(
                         Text(
                             text = uiState.lyrics,
                             color = palette.primaryText,
-                            style = MaterialTheme.typography.titleMedium.copy(lineHeight = 28.sp),
+                            style = pinchZoom.effectiveSettings.unsyncedStyle,
                             textAlign = TextAlign.Start
                         )
                     }
@@ -341,7 +357,7 @@ internal fun DeskLyricsPanel(
 
                     LyricsView(
                         state = lyricsViewState,
-                        settings = settings,
+                        settings = pinchZoom.effectiveSettings,
                         contentPadding = PaddingValues(horizontal = 18.dp, vertical = 28.dp),
                         fadingEdges = FadingEdges(top = 36.dp, bottom = 36.dp),
                         contentColor = palette.primaryText,
@@ -350,6 +366,16 @@ internal fun DeskLyricsPanel(
                     )
                 }
             }
+
+            LyricsPinchSizeIndicator(
+                visible = pinchZoom.showIndicator,
+                sizeSp = pinchZoom.indicatorSizeSp,
+                containerColor = palette.accentBg,
+                contentColor = palette.accentContent,
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = 12.dp)
+            )
         }
     }
 }

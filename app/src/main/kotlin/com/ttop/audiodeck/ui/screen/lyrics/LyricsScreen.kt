@@ -73,7 +73,9 @@ import com.ttop.audiodeck.data.model.lyrics.SyncedLyrics
 import com.ttop.audiodeck.ui.component.compose.AnimatedEqBars
 import com.ttop.audiodeck.ui.component.compose.decoration.FadingEdges
 import com.ttop.audiodeck.ui.component.compose.decoration.fadingEdges
+import com.ttop.audiodeck.ui.component.compose.lyrics.LyricsPinchSizeIndicator
 import com.ttop.audiodeck.ui.component.compose.lyrics.LyricsView
+import com.ttop.audiodeck.ui.component.compose.lyrics.rememberLyricsPinchZoom
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.ui.theme.PlayerTheme
 import com.ttop.audiodeck.util.Preferences
@@ -178,6 +180,7 @@ fun CoverLyricsScreen(
     val isDoubleTapLyrics by lyricsViewModel.lyricsGestureDoubleTap.collectAsStateWithLifecycle()
     val alwaysShowLyrics by lyricsViewModel.alwaysShowLyrics.collectAsStateWithLifecycle()
     val lyricsOverAlbumArt by lyricsViewModel.lyricsOverAlbumArt.collectAsStateWithLifecycle()
+    val lyricsPinchToZoom by lyricsViewModel.lyricsPinchToZoom.collectAsStateWithLifecycle()
 
     val nps = nowPlayingScreen
     val overlayCardMode = lyricsOverAlbumArt && !nps.isFullBleedArtwork
@@ -261,11 +264,23 @@ fun CoverLyricsScreen(
                 val fadingTop = if (overlayCardMode) 36.dp else 56.dp
                 val fadingBottom = if (overlayCardMode) 48.dp else 64.dp
 
+                val isSyncedLyrics = uiState is LyricsUiState.Synced
+                val canPinchLyrics = isSyncedLyrics || uiState is LyricsUiState.Plain
+                val pinchZoom = rememberLyricsPinchZoom(
+                    enabled = lyricsPinchToZoom,
+                    isSynced = isSyncedLyrics,
+                    canPinch = canPinchLyrics,
+                    settings = lyricsViewSettings,
+                    onCommitFontSize = { isSynced, sizeSp ->
+                        lyricsViewModel.setLyricsFontSize(isSynced, sizeSp)
+                    }
+                )
+
                 LyricsSurface(
                     uiState = uiState,
                     playerViewModel = playerViewModel,
-                    settings = lyricsViewSettings,
-                    contentPadding = if (uiState is LyricsUiState.Synced) syncedContentPadding else plainContentPadding,
+                    settings = pinchZoom.effectiveSettings,
+                    contentPadding = if (isSyncedLyrics) syncedContentPadding else plainContentPadding,
                     contentColor = lyricsColor,
                     fadingEdges = FadingEdges(top = fadingTop, bottom = fadingBottom),
                     textAlign = TextAlign.Center,
@@ -279,7 +294,19 @@ fun CoverLyricsScreen(
                     onLongPress = if (!alwaysShowLyrics && !isDoubleTapLyrics) {
                         { onToggleLyrics?.invoke() }
                     } else null,
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .then(pinchZoom.modifier),
+                )
+
+                LyricsPinchSizeIndicator(
+                    visible = pinchZoom.showIndicator,
+                    sizeSp = pinchZoom.indicatorSizeSp,
+                    containerColor = buttonContainerColor,
+                    contentColor = buttonContentColor,
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .padding(top = 12.dp)
                 )
 
                 if (!isLimitedExperience) {

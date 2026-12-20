@@ -94,15 +94,26 @@ class RealAlbumRepository(private val songRepository: RealSongRepository) : Albu
     fun splitIntoAlbums(
         songs: List<Song>,
         sorted: Boolean = true,
-        sortMode: AlbumSortMode = AlbumSortMode.AllAlbums
+        sortMode: AlbumSortMode = AlbumSortMode.AllAlbums,
+        albumSongCounts: Map<Long, Int>? = null
     ): List<Album> {
         val grouped = songs.groupBy { it.albumId }
-            .map { getAlbumFromSongs(it.key, it.value) }
+            .map { (albumId, albumSongs) ->
+                getAlbumFromSongs(
+                    id = albumId,
+                    songs = albumSongs,
+                    librarySongCount = albumSongCounts?.get(albumId) ?: albumSongs.size
+                )
+            }
         if (!sorted) return grouped
         return with(sortMode) { grouped.sorted() }
     }
 
-    private fun getAlbumFromSongs(id: Long, songs: List<Song>): Album {
+    private fun getAlbumFromSongs(
+        id: Long,
+        songs: List<Song>,
+        librarySongCount: Int = songs.size
+    ): Album {
         var artistName: String? = null
         var albumArtistName: String? = null
         var minYear = Int.MAX_VALUE
@@ -134,7 +145,8 @@ class RealAlbumRepository(private val songRepository: RealSongRepository) : Albu
             albumArtistName = albumArtistName,
             year = if (minYear == Int.MAX_VALUE) 0 else minYear,
             firstSongIndex = firstSongIndex.coerceAtLeast(0),
-            songs = songs
+            songs = songs,
+            librarySongCount = maxOf(songs.size, librarySongCount)
         )
     }
 }

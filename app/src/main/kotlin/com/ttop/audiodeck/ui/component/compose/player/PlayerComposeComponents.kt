@@ -83,6 +83,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -108,6 +109,7 @@ import com.ttop.audiodeck.core.model.action.NowPlayingAction
 import com.ttop.audiodeck.core.model.player.PlayerColorScheme
 import com.ttop.audiodeck.core.model.player.PlayerColorSchemeMode
 import com.ttop.audiodeck.core.model.player.PlayerTransition
+import com.ttop.audiodeck.core.model.player.SideQueuePosition
 import com.ttop.audiodeck.core.model.theme.NowPlayingScreen
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.data.remote.youtube.model.MusicVideoCandidate
@@ -176,7 +178,9 @@ data class PlayerUiState(
     val showMusicVideo: Boolean = false,
     val autoPlayMusicVideo: Boolean = true,
     val musicVideoState: MusicVideoUiState = MusicVideoUiState(),
-    val isTopArtworkLight: Boolean = false
+    val isTopArtworkLight: Boolean = false,
+    val sideQueueOverlayProgress: Float = 0f,
+    val sideQueueOverlayPosition: SideQueuePosition = SideQueuePosition.Right
 )
 
 @Immutable
@@ -566,10 +570,12 @@ fun ComposeAlbumCoverPager(
     fullBleed: Boolean = false,
     artworkPadding: Dp = if (fullBleed) 0.dp else 16.dp,
     lyricsBottomPadding: Dp = 0.dp,
+    overlayContentPadding: PaddingValues = PaddingValues(0.dp),
     pageContent: (@Composable BoxScope.(song: Song, isCurrentPage: Boolean) -> Unit)? = null
 ) {
     val view = LocalView.current
     val density = LocalDensity.current
+    val layoutDirection = LocalLayoutDirection.current
     val queue = state.queue
     val pageCount = queue.size.coerceAtLeast(1)
     val targetPage = state.currentPosition.coerceIn(0, pageCount - 1)
@@ -688,7 +694,9 @@ fun ComposeAlbumCoverPager(
                     if (!state.isLyricsVisible && !isMusicVideoActive) {
                         Modifier.pointerInput(
                             state.lyricsGestureDoubleTap,
-                            state.alwaysShowLyrics
+                            state.alwaysShowLyrics,
+                            overlayContentPadding,
+                            layoutDirection
                         ) {
                             detectTapGestures(
                                 onTap = {
@@ -696,14 +704,22 @@ fun ComposeAlbumCoverPager(
                                     actions.onTogglePlayPause()
                                 },
                                 onDoubleTap = { offset ->
-                                    val width = size.width.toFloat().coerceAtLeast(1f)
-                                    val third = width / 3f
+                                    val leftInsetPx = with(density) {
+                                        overlayContentPadding.calculateLeftPadding(layoutDirection).toPx()
+                                    }
+                                    val rightInsetPx = with(density) {
+                                        overlayContentPadding.calculateRightPadding(layoutDirection).toPx()
+                                    }
+                                    val activeWidth =
+                                        (size.width.toFloat() - leftInsetPx - rightInsetPx).coerceAtLeast(1f)
+                                    val localX = (offset.x - leftInsetPx).coerceIn(0f, activeWidth)
+                                    val third = activeWidth / 3f
                                     when {
-                                        offset.x < third -> {
+                                        localX < third -> {
                                             view.performHapticFeedback()
                                             actions.onSeekBackward()
                                         }
-                                        offset.x > width - third -> {
+                                        localX > activeWidth - third -> {
                                             view.performHapticFeedback()
                                             actions.onSeekForward()
                                         }
@@ -800,7 +816,9 @@ fun ComposeAlbumCoverPager(
             visible = state.isLyricsVisible && state.screen.supportsCoverLyrics,
             enter = fadeIn(tween(300)),
             exit = fadeOut(tween(300)),
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(overlayContentPadding)
         ) {
             CoverLyricsScreen(
                 lyricsViewModel = lyricsViewModel,

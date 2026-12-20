@@ -37,7 +37,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.plus
@@ -51,14 +50,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ButtonGroupDefaults
-import androidx.compose.material3.FilledTonalToggleButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -81,14 +77,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.media3.common.Player
 import androidx.preference.PreferenceManager
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.player.PlayerColorScheme
 import com.ttop.audiodeck.core.model.player.SideQueuePosition
 import com.ttop.audiodeck.data.model.QueueSong
 import com.ttop.audiodeck.data.model.Song
-import com.ttop.audiodeck.extensions.media.displayArtistName
 import com.ttop.audiodeck.extensions.media.songCountStr
 import com.ttop.audiodeck.extensions.media.songInfo
 import com.ttop.audiodeck.extensions.media.songsDurationStr
@@ -102,12 +96,13 @@ import com.ttop.audiodeck.ui.component.compose.AnimatedEqBars
 import com.ttop.audiodeck.ui.component.compose.BottomSheetDialogSurface
 import com.ttop.audiodeck.ui.component.compose.MediaImage
 import com.ttop.audiodeck.ui.component.compose.ObserveAsEvent
-import com.ttop.audiodeck.ui.component.compose.SmallHeader
 import com.ttop.audiodeck.ui.component.compose.menu.MenuDefaults
 import com.ttop.audiodeck.ui.component.compose.menu.MenuItem
 import com.ttop.audiodeck.ui.component.compose.menu.OverflowMenu
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.util.LOCKED_QUEUE
+import com.ttop.audiodeck.util.Preferences
+import com.ttop.audiodeck.util.QUEUE_HEADER_AT_BOTTOM
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import my.nanihadesuka.compose.LazyColumnScrollbar
@@ -126,6 +121,7 @@ fun QueueScreen(
     isFromPlayer: Boolean,
     isSidePanel: Boolean = false,
     sidePanelPosition: SideQueuePosition = SideQueuePosition.Right,
+    useTransparentBackdrop: Boolean = false,
     playerViewModel: PlayerViewModel = koinActivityViewModel()
 ) {
     val context = LocalContext.current
@@ -146,6 +142,7 @@ fun QueueScreen(
     val shuffleMode by playerViewModel.shuffleModeFlow.collectAsStateWithLifecycle()
 
     val queueLocked by sharedPreferences.observeKeyAsState(LOCKED_QUEUE, true)
+    val queueHeaderAtBottom by sharedPreferences.observeKeyAsState(QUEUE_HEADER_AT_BOTTOM, false)
 
     var shouldLocateCurrentTrackOnUpdate by remember { mutableStateOf(false) }
     var showLocateCurrentTrack by remember { mutableStateOf(false) }
@@ -222,8 +219,10 @@ fun QueueScreen(
     QueueContainer(
         isSidePanel = isSidePanel,
         sidePanelPosition = sidePanelPosition,
+        useTransparentBackdrop = useTransparentBackdrop,
         isFromPlayer = isFromPlayer,
         playerColorScheme = playerColorScheme,
+        headerAtBottom = queueHeaderAtBottom,
         header = {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -345,6 +344,8 @@ fun QueueScreen(
                                     if (isFromPlayer) playerColorScheme.primary else Color(
                                         context.primaryColor()
                                     )
+                                } else if (isSidePanel && useTransparentBackdrop) {
+                                    Color.Transparent
                                 } else {
                                     if (isFromPlayer) playerColorScheme.surface else Color(
                                         context.surfaceColor()
@@ -374,11 +375,14 @@ fun QueueScreen(
                                     if (isCurrentSong) {
                                         playerViewModel.togglePlayPause()
                                     } else {
-                                        playerViewModel.playSongAt(index)
+                                        playerViewModel.playSongAt(
+                                            newPosition = index,
+                                            autoPlayWhenPaused = Preferences.playOnQueueSelection
+                                        )
                                     }
                                 },
                                 shape = RoundedCornerShape(cornerRadius),
-                                color = color.copy(alpha),
+                                color = color.copy(alpha = color.alpha * alpha),
                                 contentColor = contentColor.copy(alpha)
                             ) {
                                 Row(
@@ -542,15 +546,18 @@ fun QueueScreen(
 private fun QueueContainer(
     isSidePanel: Boolean,
     sidePanelPosition: SideQueuePosition,
+    useTransparentBackdrop: Boolean,
     isFromPlayer: Boolean,
     playerColorScheme: PlayerColorScheme,
+    headerAtBottom: Boolean,
     header: @Composable ColumnScope.() -> Unit,
     content: @Composable () -> Unit
 ) {
     if (isSidePanel) {
         val isCompactVertical = !sidePanelPosition.isHorizontalSplit
+        val headerEdgePadding = if (isCompactVertical) 6.dp else 12.dp
         Surface(
-            color = playerColorScheme.surface,
+            color = if (useTransparentBackdrop) Color.Transparent else playerColorScheme.surface,
             modifier = Modifier.fillMaxSize()
         ) {
             Column(
@@ -571,15 +578,23 @@ private fun QueueContainer(
                             Modifier
                         }
                     )
-                    .padding(top = if (isCompactVertical) 6.dp else 12.dp)
+                    .padding(
+                        top = if (headerAtBottom) 0.dp else headerEdgePadding,
+                        bottom = if (headerAtBottom) headerEdgePadding else 0.dp
+                    )
             ) {
-                header()
+                if (!headerAtBottom) {
+                    header()
+                }
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f)
                 ) {
                     content()
+                }
+                if (headerAtBottom) {
+                    header()
                 }
             }
         }
@@ -588,7 +603,8 @@ private fun QueueContainer(
             isFromPlayer = isFromPlayer,
             playerColorScheme = playerColorScheme,
             columnGap = 8.dp,
-            title = header
+            title = if (headerAtBottom) null else header,
+            footer = if (headerAtBottom) header else null
         ) {
             content()
         }

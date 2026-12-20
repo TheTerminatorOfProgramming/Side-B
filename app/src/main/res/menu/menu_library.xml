@@ -44,6 +44,12 @@
         </menu>
     </item>
     <item
+        android:id="@+id/action_ignore_articles"
+        android:title="@string/action_ignore_articles"
+        android:icon="@drawable/ic_sort_by_az_24dp"
+        android:checkable="true"
+        app:showAsAction="never"/>
+    <item
         android:id="@+id/action_shuffle_menu"
         android:title="@string/shuffle_menu_action"
         android:icon="@drawable/ic_shuffle_24dp"

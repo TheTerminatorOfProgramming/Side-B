@@ -25,22 +25,16 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -59,7 +53,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -101,7 +94,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -116,6 +108,9 @@ import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontStyle
@@ -144,9 +139,8 @@ import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.GridViewType
 import com.ttop.audiodeck.core.model.PaletteColor
 import com.ttop.audiodeck.core.palette.PaletteProcessor
-import com.ttop.audiodeck.extensions.resources.primaryColor
-import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.ui.theme.LocalUiEffect
+import com.ttop.audiodeck.util.Preferences
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -330,6 +324,49 @@ internal fun resolveEffectiveListColumns(
     }
 }
 
+internal enum class LibraryMenuOrbPlacement {
+    InIndexLane,
+    InScreenEndIndexLane,
+    FloatingOverlay,
+    HiddenForSelection
+}
+
+internal fun resolveLibraryMenuOrbPlacement(
+    showIndexBar: Boolean,
+    placeIndexBarAtScreenEnd: Boolean,
+    selectedCount: Int
+): LibraryMenuOrbPlacement = when {
+    selectedCount > 0 -> LibraryMenuOrbPlacement.HiddenForSelection
+    !showIndexBar -> LibraryMenuOrbPlacement.FloatingOverlay
+    placeIndexBarAtScreenEnd -> LibraryMenuOrbPlacement.InScreenEndIndexLane
+    else -> LibraryMenuOrbPlacement.InIndexLane
+}
+
+internal fun resolveLibraryIndexLaneWidthDp(isTablet: Boolean): Int =
+    if (isTablet) 44 else 40
+
+internal fun resolveLibraryIndexLaneEndMarginDp(isTablet: Boolean): Int =
+    if (isTablet) 10 else 8
+
+internal fun resolveLibraryIndexLaneBottomMarginDp(
+    isTablet: Boolean,
+    selectedCount: Int = 0
+): Int = when {
+    selectedCount > 0 -> 80
+    isTablet -> 75
+    else -> 10
+}
+
+internal fun resolveLibraryGridBottomExtraPaddingDp(
+    placement: LibraryMenuOrbPlacement,
+    buttonsOnTop: Boolean
+): Int = when (placement) {
+    LibraryMenuOrbPlacement.HiddenForSelection -> 88
+    LibraryMenuOrbPlacement.InIndexLane,
+    LibraryMenuOrbPlacement.InScreenEndIndexLane -> 16
+    LibraryMenuOrbPlacement.FloatingOverlay -> if (buttonsOnTop) 16 else 64
+}
+
 @Composable
 fun LibraryTabScaffold(
     hasObservedData: Boolean,
@@ -357,14 +394,13 @@ fun LibraryTabScaffold(
     gridState: LazyGridState = rememberLazyGridState(),
     content: LazyGridScope.() -> Unit
 ) {
-    val context = LocalContext.current
     val density = LocalDensity.current
     val layoutDirection = LocalLayoutDirection.current
-    val haptic = LocalHapticFeedback.current
     val coroutineScope = rememberCoroutineScope()
 
-    val primaryColor = Color(context.primaryColor())
-    val surfaceColor = Color(context.surfaceColor())
+    val primaryColor = MaterialTheme.colorScheme.primary
+    val surfaceColor = MaterialTheme.colorScheme.surface
+    val buttonsOnTop = Preferences.bottomButtonsOnTop
 
     val statusBarTopDp = with(density) { WindowInsets.statusBars.getTop(density).toDp() }
     val navBarBottomDp = with(density) { WindowInsets.navigationBars.getBottom(density).toDp() }
@@ -393,6 +429,14 @@ fun LibraryTabScaffold(
         isTablet = isTablet,
         isMasterDetailActive = isMasterDetailActive
     )
+    val menuOrbPlacement = resolveLibraryMenuOrbPlacement(
+        showIndexBar = showIndexBar,
+        placeIndexBarAtScreenEnd = placeIndexBarAtScreenEnd,
+        selectedCount = selectedCount
+    )
+    val laneWidth = resolveLibraryIndexLaneWidthDp(isTablet).dp
+    val laneEndMargin = resolveLibraryIndexLaneEndMarginDp(isTablet).dp
+
     val onIndexSelected: (String, Int) -> Unit = { section, _ ->
         val targetIndex = findFirstIndexForSection(
             rawLabels = sectionLabels,
@@ -431,9 +475,13 @@ fun LibraryTabScaffold(
 
     val outerPadding = if (isGridStyle) 4.dp else 0.dp
     val totalBottomClearance = navBarBottomDp + listBottomMargin
+    val gridBottomExtraPadding = resolveLibraryGridBottomExtraPaddingDp(
+        placement = menuOrbPlacement,
+        buttonsOnTop = buttonsOnTop
+    ).dp
     val backdropState = rememberUiEffectBackdropState()
 
-    Row(
+    Box(
         modifier = Modifier
             .fillMaxSize()
             .background(surfaceColor)
@@ -443,33 +491,28 @@ fun LibraryTabScaffold(
                 top = statusBarTopDp
             )
     ) {
+    Row(modifier = Modifier.fillMaxSize()) {
         CompositionLocalProvider(LocalUiEffectBackdrop provides backdropState) {
-        Box(
-            modifier = Modifier
-                .then(
-                    if (isMasterDetailActive) {
-                        Modifier.weight(0.45f)
-                    } else {
-                        Modifier.fillMaxWidth()
-                    }
-                )
-                .fillMaxHeight()
-        ) {
-            Column(
+            Box(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .uiEffectBackdropSource(backdropState)
+                    .then(
+                        if (isMasterDetailActive) {
+                            Modifier.weight(0.45f)
+                        } else {
+                            Modifier.fillMaxWidth()
+                        }
+                    )
+                    .fillMaxHeight()
             ) {
                 Row(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth(),
+                    modifier = Modifier.fillMaxSize(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Box(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight()
+                            .uiEffectBackdropSource(backdropState)
                     ) {
                         val gridStartPadding = if (isTablet) {
                             when (itemStyle) {
@@ -491,7 +534,7 @@ fun LibraryTabScaffold(
                                 start = gridStartPadding,
                                 end = outerPadding,
                                 top = outerPadding,
-                                bottom = outerPadding + totalBottomClearance + if (selectedCount > 0) 88.dp else 72.dp
+                                bottom = outerPadding + totalBottomClearance + gridBottomExtraPadding
                             ),
                             modifier = Modifier.fillMaxSize(),
                             content = content
@@ -512,42 +555,67 @@ fun LibraryTabScaffold(
                     }
 
                     if (showIndexBar && !placeIndexBarAtScreenEnd) {
-                        ComposeAlphabetIndexBar(
+                        LibraryIndexLane(
                             items = indexItems,
                             selectedLabel = selectedIndexLabel,
                             isTablet = isTablet,
                             surfaceColor = surfaceColor,
                             primaryColor = primaryColor,
                             onIndexSelected = onIndexSelected,
-                            modifier = Modifier
-                                .padding(
-                                    start = 4.dp,
-                                    top = 8.dp,
-                                    end = if (isTablet) 10.dp else 8.dp,
-                                    bottom = totalBottomClearance + 80.dp
-                                )
-                                .width(if (isTablet) 44.dp else 40.dp)
-                                .fillMaxHeight()
+                            showMenuOrb = menuOrbPlacement == LibraryMenuOrbPlacement.InIndexLane,
+                            buttonsOnTop = buttonsOnTop,
+                            onMenuClick = onMenuFabClick,
+                            laneWidth = laneWidth,
+                            laneEndMargin = laneEndMargin,
+                            bottomPadding = totalBottomClearance + resolveLibraryIndexLaneBottomMarginDp(
+                                isTablet = isTablet,
+                                selectedCount = selectedCount
+                            ).dp
                         )
                     }
                 }
-            }
 
-            DetailFloatingBottomControls(
-                isEmbedded = true,
-                selectedCount = selectedCount,
-                allSelected = allSelected,
-                surfaceColor = surfaceColor,
-                primaryColor = primaryColor,
-                bottomClearance = totalBottomClearance,
-                onNavigateUp = {},
-                onClearSelection = onClearSelection,
-                onToggleSelectAll = onToggleSelectAll,
-                onSelectionOverflowClick = onSelectionMenuClick,
-                onOverflowClick = onMenuFabClick,
-                onTop = false
-            )
-        }
+                if (menuOrbPlacement == LibraryMenuOrbPlacement.FloatingOverlay && !isMasterDetailActive) {
+                    LibraryMenuOrbButton(
+                        size = laneWidth,
+                        isTablet = isTablet,
+                        primaryColor = primaryColor,
+                        surfaceColor = surfaceColor,
+                        useBackdrop = true,
+                        onClick = onMenuFabClick,
+                        modifier = Modifier
+                            .align(if (buttonsOnTop) Alignment.TopEnd else Alignment.BottomEnd)
+                            .padding(
+                                end = laneEndMargin,
+                                top = if (buttonsOnTop) 8.dp else 0.dp,
+                                bottom = if (buttonsOnTop) {
+                                    0.dp
+                                } else {
+                                    totalBottomClearance + resolveLibraryIndexLaneBottomMarginDp(
+                                        isTablet = isTablet
+                                    ).dp
+                                }
+                            )
+                    )
+                }
+
+                if (selectedCount > 0) {
+                    DetailFloatingBottomControls(
+                        isEmbedded = true,
+                        selectedCount = selectedCount,
+                        allSelected = allSelected,
+                        surfaceColor = surfaceColor,
+                        primaryColor = primaryColor,
+                        bottomClearance = totalBottomClearance,
+                        onNavigateUp = {},
+                        onClearSelection = onClearSelection,
+                        onToggleSelectAll = onToggleSelectAll,
+                        onSelectionOverflowClick = onSelectionMenuClick,
+                        onOverflowClick = null,
+                        onTop = false
+                    )
+                }
+            }
         }
 
         if (isMasterDetailActive) {
@@ -613,24 +681,206 @@ fun LibraryTabScaffold(
         }
 
         if (showIndexBar && placeIndexBarAtScreenEnd) {
-            ComposeAlphabetIndexBar(
+            LibraryIndexLane(
                 items = indexItems,
                 selectedLabel = selectedIndexLabel,
                 isTablet = isTablet,
                 surfaceColor = surfaceColor,
                 primaryColor = primaryColor,
                 onIndexSelected = onIndexSelected,
-                modifier = Modifier
-                    .padding(
-                        start = 4.dp,
-                        top = 8.dp,
-                        end = 10.dp,
-                        bottom = totalBottomClearance + 8.dp
-                    )
-                    .width(44.dp)
-                    .fillMaxHeight()
+                showMenuOrb = menuOrbPlacement == LibraryMenuOrbPlacement.InScreenEndIndexLane,
+                buttonsOnTop = buttonsOnTop,
+                onMenuClick = onMenuFabClick,
+                laneWidth = laneWidth,
+                laneEndMargin = laneEndMargin,
+                bottomPadding = totalBottomClearance + resolveLibraryIndexLaneBottomMarginDp(
+                    isTablet = isTablet
+                ).dp
             )
         }
+    }
+
+    if (menuOrbPlacement == LibraryMenuOrbPlacement.FloatingOverlay && isMasterDetailActive) {
+        LibraryMenuOrbButton(
+            size = laneWidth,
+            isTablet = isTablet,
+            primaryColor = primaryColor,
+            surfaceColor = surfaceColor,
+            useBackdrop = false,
+            onClick = onMenuFabClick,
+            modifier = Modifier
+                .align(if (buttonsOnTop) Alignment.TopEnd else Alignment.BottomEnd)
+                .padding(
+                    end = laneEndMargin,
+                    top = if (buttonsOnTop) 8.dp else 0.dp,
+                    bottom = if (buttonsOnTop) {
+                        0.dp
+                    } else {
+                        totalBottomClearance + resolveLibraryIndexLaneBottomMarginDp(
+                            isTablet = isTablet
+                        ).dp
+                    }
+                )
+        )
+    }
+    }
+}
+
+@Composable
+private fun LibraryIndexLane(
+    items: List<String>,
+    selectedLabel: String,
+    isTablet: Boolean,
+    surfaceColor: Color,
+    primaryColor: Color,
+    onIndexSelected: (String, Int) -> Unit,
+    showMenuOrb: Boolean,
+    buttonsOnTop: Boolean,
+    onMenuClick: () -> Unit,
+    laneWidth: Dp,
+    laneEndMargin: Dp,
+    bottomPadding: Dp
+) {
+    val laneModifier = Modifier
+        .padding(
+            start = 4.dp,
+            top = 8.dp,
+            end = laneEndMargin,
+            bottom = bottomPadding
+        )
+        .width(laneWidth)
+        .fillMaxHeight()
+
+    val capsuleAlignment = resolveAlphabetIndexCapsuleAlignment()
+
+    if (!showMenuOrb) {
+        ComposeAlphabetIndexBar(
+            items = items,
+            selectedLabel = selectedLabel,
+            isTablet = isTablet,
+            surfaceColor = surfaceColor,
+            primaryColor = primaryColor,
+            onIndexSelected = onIndexSelected,
+            capsuleAlignment = capsuleAlignment,
+            modifier = laneModifier
+        )
+        return
+    }
+
+    val uiEffect = LocalUiEffect.current
+    val capsuleBase = resolveNavigationChromeContainerColor(
+        surfaceColor = surfaceColor,
+        primaryColor = primaryColor,
+        uiEffectEnabled = uiEffect.isEnabled
+    )
+    val dividerHeight = ALPHABET_INDEX_DIVIDER_HEIGHT_DP.dp
+
+    BoxWithConstraints(
+        contentAlignment = capsuleAlignment,
+        modifier = laneModifier
+    ) {
+        val indexBarHeight = computeDockedAlphabetIndexBarHeightDp(
+            availableLaneHeightDp = maxHeight.value,
+            menuCapSizeDp = laneWidth.value,
+            itemCount = items.size,
+            isTablet = isTablet
+        ).dp
+        val capsuleHeight = (indexBarHeight + dividerHeight + laneWidth).coerceAtMost(maxHeight)
+
+        UiEffectSurface(
+            shape = CircleShape,
+            baseColor = capsuleBase,
+            accentColor = primaryColor,
+            defaultBorder = BorderStroke(1.dp, primaryColor.copy(alpha = NAVIGATION_CHROME_BORDER_ALPHA)),
+            cornerRadiusHintDp = laneWidth / 2,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(capsuleHeight)
+        ) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.fillMaxSize()
+            ) {
+                if (buttonsOnTop) {
+                    AlphabetIndexMenuCap(
+                        size = laneWidth,
+                        isTablet = isTablet,
+                        primaryColor = primaryColor,
+                        onClick = onMenuClick
+                    )
+                    Box(
+                        modifier = Modifier
+                            .padding(horizontal = 8.dp)
+                            .fillMaxWidth()
+                            .height(dividerHeight)
+                            .background(primaryColor.copy(alpha = NAVIGATION_CHROME_BORDER_ALPHA))
+                    )
+                }
+
+                ComposeAlphabetIndexBar(
+                    items = items,
+                    selectedLabel = selectedLabel,
+                    isTablet = isTablet,
+                    surfaceColor = surfaceColor,
+                    primaryColor = primaryColor,
+                    onIndexSelected = onIndexSelected,
+                    capsuleAlignment = capsuleAlignment,
+                    drawContainerSurface = false,
+                    hasRoundedTopCap = !buttonsOnTop,
+                    hasRoundedBottomCap = buttonsOnTop,
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                )
+
+                if (!buttonsOnTop) {
+                    Box(
+                        modifier = Modifier
+                            .padding(horizontal = 8.dp)
+                            .fillMaxWidth()
+                            .height(dividerHeight)
+                            .background(primaryColor.copy(alpha = NAVIGATION_CHROME_BORDER_ALPHA))
+                    )
+                    AlphabetIndexMenuCap(
+                        size = laneWidth,
+                        isTablet = isTablet,
+                        primaryColor = primaryColor,
+                        onClick = onMenuClick
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LibraryMenuOrbButton(
+    size: Dp,
+    isTablet: Boolean,
+    primaryColor: Color,
+    surfaceColor: Color,
+    useBackdrop: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val haptic = LocalHapticFeedback.current
+    UiEffectFloatingButton(
+        onClick = {
+            haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
+            onClick()
+        },
+        primaryColor = primaryColor,
+        surfaceColor = surfaceColor,
+        size = size,
+        shadowElevation = 4.dp,
+        useBackdrop = useBackdrop,
+        modifier = modifier
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_tune_24dp),
+            contentDescription = stringResource(R.string.menu_label),
+            modifier = Modifier.size(if (isTablet) 22.dp else 20.dp)
+        )
     }
 }
 
@@ -701,6 +951,32 @@ internal data class AlphabetIndexBarMetrics(
     val selectedFontDp: Float,
 )
 
+internal const val ALPHABET_INDEX_VERTICAL_INNER_PADDING_DP = 6f
+internal const val ALPHABET_INDEX_DIVIDER_HEIGHT_DP = 1f
+
+internal fun resolveAlphabetIndexCapsuleAlignment(): Alignment = Alignment.TopCenter
+
+internal fun computeDockedAlphabetIndexBarHeightDp(
+    availableLaneHeightDp: Float,
+    menuCapSizeDp: Float,
+    itemCount: Int,
+    isTablet: Boolean,
+): Float {
+    val availableBarHeightDp = (
+        availableLaneHeightDp - menuCapSizeDp - ALPHABET_INDEX_DIVIDER_HEIGHT_DP
+    ).coerceAtLeast(1f)
+    val availableInnerHeightDp = (
+        availableBarHeightDp - ALPHABET_INDEX_VERTICAL_INNER_PADDING_DP * 2f
+    ).coerceAtLeast(1f)
+    val metrics = computeAlphabetIndexBarMetrics(
+        availableHeightDp = availableInnerHeightDp,
+        itemCount = itemCount,
+        isTablet = isTablet
+    )
+    return (metrics.barHeightDp + ALPHABET_INDEX_VERTICAL_INNER_PADDING_DP * 2f)
+        .coerceAtMost(availableBarHeightDp)
+}
+
 internal fun computeAlphabetIndexBarMetrics(
     availableHeightDp: Float,
     itemCount: Int,
@@ -735,6 +1011,13 @@ internal fun computeAlphabetIndexFraction(
     return ((positionYPx / slotHeightPx) - 0.5f).coerceIn(0f, (itemCount - 1).toFloat())
 }
 
+internal data class AlphabetIndicatorGeometry(
+    val topPx: Int,
+    val heightPx: Float,
+    val topCornerRadiusPx: Float,
+    val bottomCornerRadiusPx: Float,
+)
+
 internal fun computeAlphabetIndicatorTopPx(
     indicatorIndex: Float,
     slotHeightPx: Float,
@@ -744,6 +1027,96 @@ internal fun computeAlphabetIndicatorTopPx(
     val maxTop = (containerHeightPx - pillHeightPx).coerceAtLeast(0f)
     val rawTop = slotHeightPx * (indicatorIndex + 0.5f) - pillHeightPx / 2f
     return rawTop.coerceIn(0f, maxTop).roundToInt()
+}
+
+internal fun computeAlphabetIndicatorGeometry(
+    indicatorIndex: Float,
+    itemCount: Int,
+    slotHeightPx: Float,
+    basePillHeightPx: Float,
+    containerHeightPx: Float,
+    innerWidthPx: Float,
+    concentricCapRadiusPx: Float,
+    capEdgeInsetDeltaPx: Float,
+    hasRoundedTopCap: Boolean,
+    hasRoundedBottomCap: Boolean,
+): AlphabetIndicatorGeometry {
+    val baseTopPx = computeAlphabetIndicatorTopPx(
+        indicatorIndex = indicatorIndex,
+        slotHeightPx = slotHeightPx,
+        pillHeightPx = basePillHeightPx,
+        containerHeightPx = containerHeightPx
+    ).toFloat()
+    val baseCornerRadiusPx = minOf(basePillHeightPx, innerWidthPx) / 2f
+    val capRadiusPx = concentricCapRadiusPx.coerceIn(baseCornerRadiusPx, innerWidthPx / 2f)
+
+    if (itemCount <= 1 || capRadiusPx <= baseCornerRadiusPx + 0.01f) {
+        return AlphabetIndicatorGeometry(
+            topPx = baseTopPx.roundToInt(),
+            heightPx = basePillHeightPx,
+            topCornerRadiusPx = baseCornerRadiusPx,
+            bottomCornerRadiusPx = baseCornerRadiusPx,
+        )
+    }
+
+    val topWeight = if (hasRoundedTopCap) {
+        if (itemCount == 2) {
+            (1f - indicatorIndex * 2f).coerceIn(0f, 1f)
+        } else {
+            (1f - indicatorIndex).coerceIn(0f, 1f)
+        }
+    } else {
+        0f
+    }
+    val bottomWeight = if (hasRoundedBottomCap) {
+        if (itemCount == 2) {
+            (indicatorIndex * 2f - 1f).coerceIn(0f, 1f)
+        } else {
+            (indicatorIndex - (itemCount - 2).toFloat()).coerceIn(0f, 1f)
+        }
+    } else {
+        0f
+    }
+
+    val minOtherCornerPx = minOf(baseCornerRadiusPx, capRadiusPx * 0.35f)
+    val targetCapHeightPx = maxOf(
+        basePillHeightPx + capEdgeInsetDeltaPx,
+        capRadiusPx + minOtherCornerPx
+    )
+    val extraHeightPx = (targetCapHeightPx - basePillHeightPx).coerceAtLeast(0f)
+
+    return when {
+        topWeight > 0f -> {
+            val heightPx = basePillHeightPx + extraHeightPx * topWeight
+            val topPx = baseTopPx - capEdgeInsetDeltaPx * topWeight
+            val topRadiusPx = baseCornerRadiusPx + (capRadiusPx - baseCornerRadiusPx) * topWeight
+            val bottomRadiusPx = minOf(baseCornerRadiusPx, (heightPx - topRadiusPx).coerceAtLeast(0f))
+            AlphabetIndicatorGeometry(
+                topPx = topPx.roundToInt(),
+                heightPx = heightPx,
+                topCornerRadiusPx = topRadiusPx,
+                bottomCornerRadiusPx = bottomRadiusPx,
+            )
+        }
+        bottomWeight > 0f -> {
+            val heightPx = basePillHeightPx + extraHeightPx * bottomWeight
+            val topPx = baseTopPx - (extraHeightPx - capEdgeInsetDeltaPx) * bottomWeight
+            val bottomRadiusPx = baseCornerRadiusPx + (capRadiusPx - baseCornerRadiusPx) * bottomWeight
+            val topRadiusPx = minOf(baseCornerRadiusPx, (heightPx - bottomRadiusPx).coerceAtLeast(0f))
+            AlphabetIndicatorGeometry(
+                topPx = topPx.roundToInt(),
+                heightPx = heightPx,
+                topCornerRadiusPx = topRadiusPx,
+                bottomCornerRadiusPx = bottomRadiusPx,
+            )
+        }
+        else -> AlphabetIndicatorGeometry(
+            topPx = baseTopPx.roundToInt(),
+            heightPx = basePillHeightPx,
+            topCornerRadiusPx = baseCornerRadiusPx,
+            bottomCornerRadiusPx = baseCornerRadiusPx,
+        )
+    }
 }
 
 internal fun computeOpticalGlyphCenterOffset(
@@ -838,7 +1211,11 @@ fun ComposeAlphabetIndexBar(
     onIndexSelected: (String, Int) -> Unit,
     surfaceColor: Color = MaterialTheme.colorScheme.surface,
     onTouchInteractingChange: (Boolean) -> Unit = {},
-    modifier: Modifier = Modifier
+    capsuleAlignment: Alignment = Alignment.TopCenter,
+    modifier: Modifier = Modifier,
+    drawContainerSurface: Boolean = true,
+    hasRoundedTopCap: Boolean = true,
+    hasRoundedBottomCap: Boolean = drawContainerSurface
 ) {
     if (items.isEmpty()) return
 
@@ -854,11 +1231,11 @@ fun ComposeAlphabetIndexBar(
         )
     )
 
-    val containerBase = if (uiEffect.isEnabled) {
-        lerp(surfaceColor, primaryColor, 0.08f)
-    } else {
-        lerp(surfaceColor, primaryColor, 0.11f)
-    }
+    val containerBase = resolveNavigationChromeContainerColor(
+        surfaceColor = surfaceColor,
+        primaryColor = primaryColor,
+        uiEffectEnabled = uiEffect.isEnabled
+    )
 
     var isDragging by remember { mutableStateOf(false) }
     var draggedIndex by remember { mutableIntStateOf(-1) }
@@ -909,11 +1286,11 @@ fun ComposeAlphabetIndexBar(
     )
 
     val horizontalInnerPadding = 4.dp
-    val verticalInnerPadding = 6.dp
+    val verticalInnerPadding = ALPHABET_INDEX_VERTICAL_INNER_PADDING_DP.dp
 
     BoxWithConstraints(
         modifier = modifier,
-        contentAlignment = Alignment.Center
+        contentAlignment = capsuleAlignment
     ) {
         val availableInnerHeightDp = (maxHeight.value - verticalInnerPadding.value * 2).coerceAtLeast(1f)
         val metrics = computeAlphabetIndexBarMetrics(
@@ -937,16 +1314,7 @@ fun ComposeAlphabetIndexBar(
         }
         val effectiveSlotHeightPx = effectiveInnerHeightPx / items.size
 
-        UiEffectSurface(
-            shape = RoundedCornerShape(barCornerRadius),
-            baseColor = containerBase,
-            accentColor = primaryColor,
-            defaultBorder = BorderStroke(1.dp, primaryColor.copy(alpha = 0.16f)),
-            cornerRadiusHintDp = barCornerRadius,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(capsuleHeightDp)
-        ) {
+        val capsuleContent: @Composable () -> Unit = {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -995,28 +1363,48 @@ fun ComposeAlphabetIndexBar(
                     }
             ) {
                 if (showIndicator) {
-                    val indicatorTopPx = computeAlphabetIndicatorTopPx(
+                    val innerWidthPx = with(density) { innerWidth.toPx() }
+                    val concentricCapRadiusPx = with(density) {
+                        (barCornerRadius - horizontalInnerPadding).coerceAtLeast(0.dp).toPx()
+                    }
+                    val capEdgeInsetDeltaPx = with(density) {
+                        (verticalInnerPadding - horizontalInnerPadding).coerceAtLeast(0.dp).toPx()
+                    }
+                    val indicatorGeometry = computeAlphabetIndicatorGeometry(
                         indicatorIndex = animatedIndicatorIndex,
+                        itemCount = items.size,
                         slotHeightPx = effectiveSlotHeightPx,
-                        pillHeightPx = pillHeightPx,
-                        containerHeightPx = effectiveInnerHeightPx
+                        basePillHeightPx = pillHeightPx,
+                        containerHeightPx = effectiveInnerHeightPx,
+                        innerWidthPx = innerWidthPx,
+                        concentricCapRadiusPx = concentricCapRadiusPx,
+                        capEdgeInsetDeltaPx = capEdgeInsetDeltaPx,
+                        hasRoundedTopCap = hasRoundedTopCap,
+                        hasRoundedBottomCap = hasRoundedBottomCap
                     )
+                    val indicatorShape = RoundedCornerShape(
+                        topStart = with(density) { indicatorGeometry.topCornerRadiusPx.toDp() },
+                        topEnd = with(density) { indicatorGeometry.topCornerRadiusPx.toDp() },
+                        bottomStart = with(density) { indicatorGeometry.bottomCornerRadiusPx.toDp() },
+                        bottomEnd = with(density) { indicatorGeometry.bottomCornerRadiusPx.toDp() }
+                    )
+                    val indicatorHeightDp = with(density) { indicatorGeometry.heightPx.toDp() }
                     Box(
                         modifier = Modifier
                             .align(Alignment.TopCenter)
-                            .offset { IntOffset(0, indicatorTopPx) }
+                            .offset { IntOffset(0, indicatorGeometry.topPx) }
                             .fillMaxWidth()
-                            .height(pillHeight)
+                            .height(indicatorHeightDp)
                             .graphicsLayer {
                                 scaleX = indicatorScale
                                 scaleY = indicatorScale
                             }
-                            .clip(CircleShape)
+                            .clip(indicatorShape)
                             .background(indicatorColor)
                     )
                 }
 
-                if (!isTablet && isDragging && draggedIndex in items.indices) {
+                if (isDragging && draggedIndex in items.indices) {
                     val activeDragText = items[draggedIndex]
                     val bubbleSizeDp = 52.dp
                     val bubbleSizePx = with(density) { bubbleSizeDp.toPx() }
@@ -1120,6 +1508,62 @@ fun ComposeAlphabetIndexBar(
                 }
             }
         }
+
+        if (drawContainerSurface) {
+            UiEffectSurface(
+                shape = RoundedCornerShape(barCornerRadius),
+                baseColor = containerBase,
+                accentColor = primaryColor,
+                defaultBorder = BorderStroke(1.dp, primaryColor.copy(alpha = NAVIGATION_CHROME_BORDER_ALPHA)),
+                cornerRadiusHintDp = barCornerRadius,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(capsuleHeightDp)
+            ) {
+                capsuleContent()
+            }
+        } else {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(capsuleHeightDp)
+            ) {
+                capsuleContent()
+            }
+        }
+    }
+}
+
+@Composable
+private fun AlphabetIndexMenuCap(
+    size: Dp,
+    isTablet: Boolean,
+    primaryColor: Color,
+    onClick: () -> Unit
+) {
+    val haptic = LocalHapticFeedback.current
+    val interactionSource = remember { MutableInteractionSource() }
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .size(size)
+            .clip(CircleShape)
+            .semantics { role = Role.Button }
+            .clickable(
+                interactionSource = interactionSource,
+                indication = ripple(color = primaryColor),
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
+                    onClick()
+                }
+            )
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_tune_24dp),
+            contentDescription = stringResource(R.string.menu_label),
+            tint = primaryColor,
+            modifier = Modifier.size(if (isTablet) 22.dp else 20.dp)
+        )
     }
 }
 
@@ -1201,15 +1645,10 @@ fun LibraryMediaItem(
     )
 
     val masterActive = !isChecked && isMasterSelected
-    val highlightFill = when {
-        isChecked -> primaryColor.copy(alpha = 0.20f)
-        masterActive -> primaryColor.copy(alpha = 0.14f)
-        else -> Color.Transparent
-    }
-    val highlightBorder: BorderStroke? = when {
-        isChecked -> BorderStroke(2.dp, primaryColor)
-        masterActive -> BorderStroke(2.dp, primaryColor.copy(alpha = 0.78f))
-        else -> null
+    val highlightBorder: BorderStroke? = if (isChecked || masterActive) {
+        BorderStroke(2.dp, primaryColor)
+    } else {
+        null
     }
 
     when (style) {
@@ -1223,7 +1662,7 @@ fun LibraryMediaItem(
                         vertical = 5.dp
                     )
                     .clip(rowShape)
-                    .background(highlightFill, rowShape)
+                    .background(Color.Transparent, rowShape)
                     .then(
                         if (highlightBorder != null) {
                             Modifier.border(highlightBorder, rowShape)
@@ -1306,7 +1745,7 @@ fun LibraryMediaItem(
                     .fillMaxWidth()
                     .padding(4.dp)
                     .clip(shape)
-                    .background(highlightFill, shape)
+                    .background(Color.Transparent, shape)
                     .then(
                         if (highlightBorder != null) {
                             Modifier.border(highlightBorder, shape)
@@ -1511,16 +1950,6 @@ fun LibraryMediaItem(
                             }
                         }
                     }
-
-                    if (isChecked || masterActive) {
-                        Box(
-                            modifier = Modifier
-                                .matchParentSize()
-                                .background(
-                                    primaryColor.copy(alpha = if (isChecked) 0.16f else 0.11f)
-                                )
-                        )
-                    }
                 }
             }
         }
@@ -1532,7 +1961,7 @@ fun LibraryMediaItem(
                     .fillMaxWidth()
                     .padding(4.dp)
                     .clip(shape)
-                    .background(highlightFill, shape)
+                    .background(Color.Transparent, shape)
                     .then(
                         if (highlightBorder != null) {
                             Modifier.border(highlightBorder, shape)
@@ -1649,15 +2078,10 @@ fun LibraryFolderRowItem(
     val rowShape = RoundedCornerShape(12.dp)
 
     val masterActive = !isChecked && isMasterSelected
-    val highlightFill = when {
-        isChecked -> primaryColor.copy(alpha = 0.20f)
-        masterActive -> primaryColor.copy(alpha = 0.14f)
-        else -> Color.Transparent
-    }
-    val highlightBorder = when {
-        isChecked -> BorderStroke(2.dp, primaryColor)
-        masterActive -> BorderStroke(2.dp, primaryColor.copy(alpha = 0.78f))
-        else -> null
+    val highlightBorder = if (isChecked || masterActive) {
+        BorderStroke(2.dp, primaryColor)
+    } else {
+        null
     }
 
     val imageSize: Dp = if (isMasterDetailRow) 44.dp else 73.dp
@@ -1669,7 +2093,7 @@ fun LibraryFolderRowItem(
             .fillMaxWidth()
             .padding(horizontal = horizontalMargin, vertical = verticalMargin)
             .clip(rowShape)
-            .background(highlightFill, rowShape)
+            .background(Color.Transparent, rowShape)
             .then(
                 if (highlightBorder != null) {
                     Modifier.border(highlightBorder, rowShape)

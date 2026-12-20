@@ -57,6 +57,7 @@ import com.ttop.audiodeck.extensions.navigation.navigateToArtist
 import com.ttop.audiodeck.extensions.navigation.playInfoArgs
 import com.ttop.audiodeck.extensions.navigation.searchArgs
 import com.ttop.audiodeck.ui.component.base.AbsMainActivityFragment
+import com.ttop.audiodeck.ui.component.base.EmbeddedDetailMenuProvider
 import com.ttop.audiodeck.ui.component.base.MasterDetailHost
 import com.ttop.audiodeck.ui.component.compose.openDetailSong
 import com.ttop.audiodeck.ui.component.compose.showDetailAlbumMenu
@@ -74,7 +75,7 @@ import java.util.Locale
 /**
  * @author Christians M. A. (mardous)
  */
-class AlbumDetailFragment : AbsMainActivityFragment() {
+class AlbumDetailFragment : AbsMainActivityFragment(), EmbeddedDetailMenuProvider {
 
     private val arguments by navArgs<AlbumDetailFragmentArgs>()
     private val detailViewModel by viewModel<AlbumDetailViewModel> {
@@ -95,6 +96,15 @@ class AlbumDetailFragment : AbsMainActivityFragment() {
     private val isEmbeddedInMasterDetail: Boolean
         get() = parentFragment is MasterDetailHost ||
             getArguments()?.getBoolean(MasterDetailHost.EXTRA_EMBEDDED_DETAIL, false) == true
+
+    private val isDetailMenuHandledByHost: Boolean
+        get() = isEmbeddedInMasterDetail &&
+            (parentFragment as? MasterDetailHost)?.handlesEmbeddedDetailMenu == true
+
+    override val detailMenuTitle: String
+        get() = getAlbum().name.ifBlank { getString(R.string.album) }
+
+    override val detailMenuRes: Int = R.menu.menu_album_detail
 
     override val registerActivityMenuProvider: Boolean = false
 
@@ -157,7 +167,11 @@ class AlbumDetailFragment : AbsMainActivityFragment() {
                             playerViewModel.openAndShuffleQueue(album.songs)
                         },
                         onSearchClick = { goToSearch() },
-                        onOverflowClick = { showAlbumOverflowMenu() },
+                        onOverflowClick = if (isDetailMenuHandledByHost) {
+                            null
+                        } else {
+                            { showAlbumOverflowMenu() }
+                        },
                         onSongSortClick = {
                             showSortOrderMenu(SongSortMode.AlbumSongs) { host ->
                                 host.songSortVersion++
@@ -280,16 +294,21 @@ class AlbumDetailFragment : AbsMainActivityFragment() {
         )
     }
 
+    override fun prepareDetailMenu(menu: Menu) {
+        menu.findItem(R.id.action_search)?.isVisible = false
+        menu.findItem(R.id.action_toggle_compact_song_view)?.isChecked =
+            Preferences.compactAlbumSongView
+        menu.findItem(R.id.action_show_album_duration)?.isChecked =
+            Preferences.showAlbumDuration
+    }
+
+    override fun selectDetailMenuItem(item: MenuItem): Boolean = onMenuItemSelected(item)
+
     private fun showAlbumOverflowMenu() {
         showDetailOverflowMenu(
-            menuRes = R.menu.menu_album_detail,
-            onPrepareMenu = { _, menu ->
-                menu.findItem(R.id.action_toggle_compact_song_view)?.isChecked =
-                    Preferences.compactAlbumSongView
-                menu.findItem(R.id.action_show_album_duration)?.isChecked =
-                    Preferences.showAlbumDuration
-            },
-            onMenuItemSelected = { host, item -> host.onMenuItemSelected(item) }
+            menuRes = detailMenuRes,
+            onPrepareMenu = { host, menu -> host.prepareDetailMenu(menu) },
+            onMenuItemSelected = { host, item -> host.selectDetailMenuItem(item) }
         )
     }
 

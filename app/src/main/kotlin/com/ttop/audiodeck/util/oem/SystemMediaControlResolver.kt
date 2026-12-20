@@ -3,11 +3,7 @@ package com.ttop.audiodeck.util.oem
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
-import android.content.pm.ApplicationInfo
-import android.content.pm.ResolveInfo
 import android.media.MediaRouter2
-import android.os.Build
-import androidx.annotation.RequiresApi
 
 /**
  * Taken from [here](https://github.com/Moriafly/media-kit/blob/main/media-kit-core/src/main/java/com/moriafly/mediakit/core/oem/MiPlayAudioSupport.kt)
