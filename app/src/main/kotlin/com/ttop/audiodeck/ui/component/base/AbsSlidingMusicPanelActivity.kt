@@ -1162,4 +1162,4 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
 internal fun shouldUseCardFullBleedSideQueueOverlay(
     screen: NowPlayingScreen,
     hasSideQueue: Boolean
-): Boolean = hasSideQueue && screen == NowPlayingScreen.Card
+): Boolean = hasSideQueue && screen.isFullBleedArtwork

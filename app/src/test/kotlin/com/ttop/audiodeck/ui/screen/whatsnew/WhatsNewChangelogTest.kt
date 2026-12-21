@@ -1,5 +1,6 @@
 package com.ttop.audiodeck.ui.screen.whatsnew
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -7,11 +8,18 @@ import org.junit.Test
 class WhatsNewChangelogTest {
 
     @Test
-    fun `latest release marks all experimental settings features as experimental`() {
+    fun `latest release is 3_3_0 with changelog entries`() {
         val latest = WhatsNewChangelog.releases.first()
+        assertEquals("3.3.0", latest.versionName)
         assertTrue(latest.items.isNotEmpty())
+    }
 
-        val experimentalItems = latest.items.filter { it.isExperimental }
+    @Test
+    fun `3_2_0 release marks all experimental settings features as experimental`() {
+        val release320 = WhatsNewChangelog.releases.first { it.versionName == "3.2.0" }
+        assertTrue(release320.items.isNotEmpty())
+
+        val experimentalItems = release320.items.filter { it.isExperimental }
         val experimentalTitles = experimentalItems.map { it.title }
 
         assertTrue(

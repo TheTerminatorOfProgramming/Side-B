@@ -202,8 +202,12 @@ private fun NowPlayingScreenPreferenceContent(
     var transitionPreviewTick by remember { mutableIntStateOf(0) }
     var roundAlbumCover by remember { mutableStateOf(Preferences.roundAlbumCover) }
 
+    var lastHapticPage by remember { mutableIntStateOf(initialPage) }
     LaunchedEffect(pagerState.currentPage) {
-        view.performHapticFeedback()
+        if (pagerState.currentPage != lastHapticPage) {
+            lastHapticPage = pagerState.currentPage
+            view.performHapticFeedback()
+        }
     }
 
     val currentScreen = screens[pagerState.currentPage]
