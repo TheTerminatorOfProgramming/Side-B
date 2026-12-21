@@ -22,16 +22,19 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -42,11 +45,19 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
@@ -62,6 +73,7 @@ import com.ttop.audiodeck.core.model.player.PlayerColorSchemeMode
 import com.ttop.audiodeck.extensions.isLandscape
 import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
+import com.ttop.audiodeck.ui.component.compose.LocalUiEffectBackdrop
 import com.ttop.audiodeck.ui.component.compose.UiEffectSurface
 import com.ttop.audiodeck.ui.component.compose.player.ComposeAlbumCoverPager
 import com.ttop.audiodeck.ui.component.compose.player.HoldableSkipIconButton
@@ -73,6 +85,8 @@ import com.ttop.audiodeck.ui.component.compose.player.PlayerUiState
 import com.ttop.audiodeck.ui.component.compose.player.PlayerWaveformSection
 import com.ttop.audiodeck.ui.component.compose.player.rememberSkipButtonAvailability
 import com.ttop.audiodeck.ui.component.compose.player.rememberAnimatedSchemeColor
+import com.ttop.audiodeck.ui.component.compose.rememberUiEffectBackdropState
+import com.ttop.audiodeck.ui.component.compose.uiEffectBackdropSource
 import com.ttop.audiodeck.ui.screen.lyrics.LyricsViewModel
 import com.ttop.audiodeck.ui.theme.LocalUiEffect
 
@@ -88,6 +102,7 @@ fun FadePlayerScreen(
     modifier: Modifier = Modifier
 ) {
     val resources = LocalResources.current
+    val isLargeScreen = resources.isTablet || state.hasSideQueue
     val isCompact = resources.isLandscape && !resources.isTablet
     val isGradient = state.colorScheme.mode == PlayerColorSchemeMode.VibrantGradient
 
@@ -110,6 +125,242 @@ fun FadePlayerScreen(
 
     val isMusicVideoActive = state.showMusicVideo && !state.isLyricsVisible
     val view = LocalView.current
+
+    if (isLargeScreen) {
+        BoxWithConstraints(
+            modifier = modifier
+                .fillMaxSize()
+                .background(surfaceColor)
+        ) {
+            val density = LocalDensity.current
+            val queueOverlayInsets = computeCardSideQueueOverlayInsets(
+                containerWidthDp = maxWidth.value,
+                containerHeightDp = maxHeight.value,
+                position = state.sideQueueOverlayPosition,
+                progress = state.sideQueueOverlayProgress
+            )
+            val queueContentPadding = queueOverlayInsets.toPaddingValues()
+
+            if (isMusicVideoActive) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(queueContentPadding)
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        PlayerTopActionBar(
+                            showMediaModeSelector = state.isMusicVideoEnabled,
+                            showMusicVideo = state.showMusicVideo,
+                            onSelectMusicVideo = actions.onSetShowMusicVideo,
+                            onOpenTrivia = actions.onOpenTrivia,
+                            containerColor = surfaceColor.copy(alpha = 0.90f),
+                            activeContainerColor = primaryColor,
+                            activeContentColor = surfaceColor,
+                            inactiveContentColor = primaryColor.copy(alpha = 0.80f),
+                            showTriviaButton = state.showTriviaButton,
+                            modifier = Modifier
+                                .windowInsetsPadding(WindowInsets.statusBars)
+                                .windowInsetsPadding(WindowInsets.displayCutout)
+                                .padding(top = 10.dp, bottom = 4.dp)
+                        )
+
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxWidth()
+                        ) {
+                            ComposeAlbumCoverPager(
+                                state = state,
+                                actions = actions,
+                                lyricsViewModel = lyricsViewModel,
+                                fullBleed = true,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
+                    }
+
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .then(lowerBgModifier)
+                            .windowInsetsPadding(WindowInsets.navigationBars)
+                            .windowInsetsPadding(
+                                WindowInsets.displayCutout.only(
+                                    WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom
+                                )
+                            )
+                            .padding(start = 22.dp, end = 22.dp, top = 4.dp, bottom = 12.dp)
+                    ) {
+                        val uiEffect = LocalUiEffect.current
+                        val bottomBarHeight = 46.dp
+                        val capsuleFill = contentColor.copy(alpha = 0.12f)
+                        val capsuleBase = if (uiEffect.isEnabled) lerp(onContentColor, contentColor, 0.12f) else capsuleFill
+                        val capsuleBorder = BorderStroke(0.8.dp, contentColor.copy(alpha = 0.22f))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.End,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            UiEffectSurface(
+                                shape = CircleShape,
+                                baseColor = capsuleBase,
+                                accentColor = contentColor,
+                                defaultBorder = capsuleBorder,
+                                cornerRadiusHintDp = bottomBarHeight / 2f,
+                                onClick = {
+                                    view.performHapticFeedback()
+                                    actions.onOpenOverflowMenu()
+                                },
+                                modifier = Modifier.size(bottomBarHeight)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        painter = painterResource(R.drawable.ic_more_vert_24dp),
+                                        contentDescription = stringResource(R.string.menu_label),
+                                        tint = contentColor,
+                                        modifier = Modifier.size(21.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            } else {
+                var bottomDeckHeightPx by remember { mutableIntStateOf(0) }
+                val bottomDeckInsetDp = with(density) { bottomDeckHeightPx.toDp() }
+                val backdropState = rememberUiEffectBackdropState()
+                val hasQueueBlurOverlay = state.sideQueueOverlayProgress > 0.001f
+
+                CompositionLocalProvider(LocalUiEffectBackdrop provides backdropState) {
+                    ComposeAlbumCoverPager(
+                        state = state,
+                        actions = actions,
+                        lyricsViewModel = lyricsViewModel,
+                        fullBleed = true,
+                        lyricsBottomPadding = bottomDeckInsetDp,
+                        overlayContentPadding = queueContentPadding,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .uiEffectBackdropSource(
+                                state = backdropState,
+                                forceRecord = hasQueueBlurOverlay
+                            )
+                    )
+
+                    if (hasQueueBlurOverlay) {
+                        CardSideQueueBlurBackdrop(
+                            sourceLayer = backdropState.sourceLayer,
+                            containerWidthPx = constraints.maxWidth.toFloat(),
+                            containerHeightPx = constraints.maxHeight.toFloat(),
+                            position = state.sideQueueOverlayPosition,
+                            progress = state.sideQueueOverlayProgress,
+                            surfaceColor = surfaceColor,
+                            modifier = Modifier.align(AbsoluteAlignment.TopLeft)
+                        )
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(queueContentPadding)
+                    ) {
+                        if (queueOverlayInsets.topDp <= 0f) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(76.dp)
+                                    .align(Alignment.TopCenter)
+                                    .background(
+                                        Brush.verticalGradient(
+                                            0f to if (state.isTopArtworkLight) {
+                                                Color.White.copy(alpha = 0.28f)
+                                            } else {
+                                                Color.Black.copy(alpha = 0.32f)
+                                            },
+                                            1f to Color.Transparent
+                                        )
+                                    )
+                            )
+                        }
+
+                        if (!state.isLyricsVisible) {
+                            PlayerTopActionBar(
+                                showMediaModeSelector = state.isMusicVideoEnabled,
+                                showMusicVideo = state.showMusicVideo,
+                                onSelectMusicVideo = actions.onSetShowMusicVideo,
+                                onOpenTrivia = actions.onOpenTrivia,
+                                containerColor = surfaceColor.copy(alpha = 0.86f),
+                                activeContainerColor = primaryColor,
+                                activeContentColor = surfaceColor,
+                                inactiveContentColor = primaryColor.copy(alpha = 0.80f),
+                                border = BorderStroke(1.2.dp, primaryColor.copy(alpha = 0.35f)),
+                                showTriviaButton = state.showTriviaButton,
+                                modifier = Modifier
+                                    .align(Alignment.TopCenter)
+                                    .windowInsetsPadding(WindowInsets.statusBars)
+                                    .windowInsetsPadding(
+                                        WindowInsets.displayCutout.only(
+                                            WindowInsetsSides.Horizontal + WindowInsetsSides.Top
+                                        )
+                                    )
+                                    .padding(top = 10.dp)
+                            )
+                        }
+
+                        Column(
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .fillMaxWidth()
+                        ) {
+                            if (!state.isLyricsVisible) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(120.dp)
+                                        .background(
+                                            Brush.verticalGradient(
+                                                0.0f to Color.Transparent,
+                                                0.45f to surfaceColor.copy(alpha = 0.45f),
+                                                0.80f to surfaceColor.copy(alpha = 0.88f),
+                                                1.0f to surfaceColor
+                                            )
+                                        )
+                                )
+                            }
+
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .onSizeChanged { bottomDeckHeightPx = it.height }
+                                    .then(lowerBgModifier)
+                                    .windowInsetsPadding(WindowInsets.navigationBars)
+                                    .windowInsetsPadding(
+                                        WindowInsets.displayCutout.only(
+                                            WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom
+                                        )
+                                    )
+                                    .padding(start = 22.dp, end = 22.dp, top = 4.dp, bottom = 12.dp)
+                            ) {
+                                FadeBottomDeck(
+                                    state = state,
+                                    actions = actions,
+                                    contentColor = contentColor,
+                                    onContentColor = onContentColor,
+                                    compact = false
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        return
+    }
 
     Box(
         modifier = modifier

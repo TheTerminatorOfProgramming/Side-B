@@ -78,6 +78,11 @@ import com.ttop.audiodeck.ui.component.compose.uiEffectBackdropSource
 import com.ttop.audiodeck.ui.screen.lyrics.LyricsViewModel
 import com.ttop.audiodeck.ui.theme.LocalUiEffect
 
+internal const val CLASSIC_LARGE_SCREEN_ARTWORK_SIZE_FRACTION = 0.86f
+
+internal fun resolveClassicArtworkSizeFraction(isLargeDevice: Boolean): Float =
+    if (isLargeDevice) CLASSIC_LARGE_SCREEN_ARTWORK_SIZE_FRACTION else 1f
+
 /**
  * Balanced classic AudioDeck player with framed artwork, centered playback controls, and a full
  * bottom action bar pairing Favorite and Menu buttons with the Up Next / Queue capsule (or quick
@@ -206,6 +211,7 @@ fun ClassicPlayerScreen(
                         lyricsViewModel = lyricsViewModel,
                         artworkShape = artworkShape,
                         artworkPadding = 8.dp,
+                        artworkSizeFraction = resolveClassicArtworkSizeFraction(isTablet),
                         modifier = Modifier.fillMaxSize()
                     )
                 }

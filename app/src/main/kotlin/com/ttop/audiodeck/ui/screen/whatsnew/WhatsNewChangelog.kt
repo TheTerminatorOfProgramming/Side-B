@@ -30,6 +30,27 @@ object WhatsNewChangelog {
 
     val releases: List<ChangelogRelease> = listOf(
         ChangelogRelease(
+            versionName = "3.3.0",
+            subtitle = "Large-screen Fade & Classic player polish and haptic fix",
+            items = listOf(
+                ChangelogItem(
+                    title = "Fade Player Full-Bleed Blurred Side Queue",
+                    description = "Extended Fade player album artwork edge-to-edge behind the docked side queue on tablets and foldables with the same surface-tinted blur backdrop as Card, plus properly inset cover lyrics.",
+                    category = ChangeCategory.IMPROVED,
+                ),
+                ChangelogItem(
+                    title = "Classic Player Large-Screen Artwork",
+                    description = "Slightly reduced the Classic player's framed album art size on large devices for a more balanced layout without affecting phones, lyrics, or music videos.",
+                    category = ChangeCategory.IMPROVED,
+                ),
+                ChangelogItem(
+                    title = "Style Menu Haptic Feedback",
+                    description = "Fixed the Style option in the Now Playing menu triggering multiple haptic feedbacks when opening the style picker.",
+                    category = ChangeCategory.FIXED,
+                ),
+            ),
+        ),
+        ChangelogRelease(
             versionName = "3.2.0",
             subtitle = "Full Jetpack Compose redesign, Bit-Perfect USB DAC audio, custom library scanner, Album Art theming, dockable queue, and experimental features",
             items = listOf(

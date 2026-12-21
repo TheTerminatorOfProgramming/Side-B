@@ -25,8 +25,10 @@ import com.ttop.audiodeck.core.model.player.SideQueuePosition
 import com.ttop.audiodeck.core.model.theme.NowPlayingScreen
 import com.ttop.audiodeck.ui.component.base.shouldUseCardFullBleedSideQueueOverlay
 import com.ttop.audiodeck.ui.screen.player.shouldAutoPlayOnQueueSelection
+import com.ttop.audiodeck.ui.screen.player.styles.CLASSIC_LARGE_SCREEN_ARTWORK_SIZE_FRACTION
 import com.ttop.audiodeck.ui.screen.player.styles.computeCardSideQueueBlurBounds
 import com.ttop.audiodeck.ui.screen.player.styles.computeCardSideQueueOverlayInsets
+import com.ttop.audiodeck.ui.screen.player.styles.resolveClassicArtworkSizeFraction
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -285,17 +287,30 @@ class NowPlayingPlayerHelpersTest {
     }
 
     @Test
-    fun `card full bleed side queue overlay is enabled only for card player on large devices`() {
+    fun `full bleed side queue blur overlay is enabled only for card and fade players on large devices`() {
         assertTrue(shouldUseCardFullBleedSideQueueOverlay(NowPlayingScreen.Card, hasSideQueue = true))
         assertFalse(shouldUseCardFullBleedSideQueueOverlay(NowPlayingScreen.Card, hasSideQueue = false))
+        assertTrue(shouldUseCardFullBleedSideQueueOverlay(NowPlayingScreen.Fade, hasSideQueue = true))
+        assertFalse(shouldUseCardFullBleedSideQueueOverlay(NowPlayingScreen.Fade, hasSideQueue = false))
         for (screen in NowPlayingScreen.entries) {
-            if (screen != NowPlayingScreen.Card) {
+            if (screen != NowPlayingScreen.Card && screen != NowPlayingScreen.Fade) {
                 assertFalse(
                     "Expected false for $screen with side queue",
                     shouldUseCardFullBleedSideQueueOverlay(screen, hasSideQueue = true)
                 )
             }
         }
+    }
+
+    @Test
+    fun `classic artwork size fraction shrinks slightly only on large devices`() {
+        assertEquals(
+            CLASSIC_LARGE_SCREEN_ARTWORK_SIZE_FRACTION,
+            resolveClassicArtworkSizeFraction(isLargeDevice = true),
+            0.001f
+        )
+        assertTrue(resolveClassicArtworkSizeFraction(isLargeDevice = true) < 1f)
+        assertEquals(1f, resolveClassicArtworkSizeFraction(isLargeDevice = false), 0.001f)
     }
 
     @Test

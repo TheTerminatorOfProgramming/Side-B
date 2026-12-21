@@ -569,6 +569,7 @@ fun ComposeAlbumCoverPager(
     artworkShape: Shape = RoundedCornerShape(18.dp),
     fullBleed: Boolean = false,
     artworkPadding: Dp = if (fullBleed) 0.dp else 16.dp,
+    artworkSizeFraction: Float = 1f,
     lyricsBottomPadding: Dp = 0.dp,
     overlayContentPadding: PaddingValues = PaddingValues(0.dp),
     pageContent: (@Composable BoxScope.(song: Song, isCurrentPage: Boolean) -> Unit)? = null
@@ -773,6 +774,7 @@ fun ComposeAlbumCoverPager(
                         fullBleed = fullBleed,
                         horizontalPadding = if (horizontalContentPadding > 0.dp) 0.dp else artworkPadding,
                         verticalPadding = artworkPadding,
+                        artworkSizeFraction = artworkSizeFraction,
                         placeholderBackgroundColor = state.colorScheme.surface,
                         placeholderIconColor = state.colorScheme.primary.copy(alpha = 0.55f)
                     )
@@ -844,6 +846,7 @@ private fun DefaultPagerArtwork(
     fullBleed: Boolean,
     horizontalPadding: Dp,
     verticalPadding: Dp,
+    artworkSizeFraction: Float,
     placeholderBackgroundColor: Color,
     placeholderIconColor: Color
 ) {
@@ -863,43 +866,49 @@ private fun DefaultPagerArtwork(
         )
     } else {
         val uiEffect = LocalUiEffect.current
+        val clampedFraction = artworkSizeFraction.coerceIn(0.5f, 1f)
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(horizontal = horizontalPadding, vertical = verticalPadding),
             contentAlignment = Alignment.Center
         ) {
-            val frameBorder = when (uiEffect) {
-                UiEffect.FrostedGlass -> BorderStroke(1.25.dp, Color.White.copy(alpha = 0.42f))
-                UiEffect.LiquidGlass -> BorderStroke(1.5.dp, Color.White.copy(alpha = 0.65f))
-                UiEffect.AmbientGlow -> BorderStroke(1.25.dp, placeholderIconColor.copy(alpha = 0.55f))
-                UiEffect.SoftDepth -> BorderStroke(1.5.dp, Color.White.copy(alpha = 0.25f))
-                UiEffect.BrushedMetal -> BorderStroke(1.5.dp, Color.White.copy(alpha = 0.45f))
-                UiEffect.None -> null
-            }
-            Surface(
-                shape = shape,
-                shadowElevation = if (uiEffect == UiEffect.SoftDepth) 4.dp else 8.dp,
-                color = Color.Transparent,
-                border = frameBorder,
-                modifier = Modifier
-                    .aspectRatio(1f)
-                    .uiEffectOuterAura(
-                        effect = uiEffect,
-                        baseColor = placeholderBackgroundColor,
-                        accentColor = placeholderIconColor,
-                        cornerRadius = 24.dp,
-                        spread = 14.dp
-                    )
+            Box(
+                modifier = Modifier.fillMaxSize(clampedFraction),
+                contentAlignment = Alignment.Center
             ) {
-                AsyncImage(
-                    model = song.takeIf { it != Song.emptySong },
-                    contentDescription = song.title,
-                    contentScale = ContentScale.Crop,
-                    placeholder = placeholder,
-                    error = placeholder,
-                    modifier = Modifier.fillMaxSize()
-                )
+                val frameBorder = when (uiEffect) {
+                    UiEffect.FrostedGlass -> BorderStroke(1.25.dp, Color.White.copy(alpha = 0.42f))
+                    UiEffect.LiquidGlass -> BorderStroke(1.5.dp, Color.White.copy(alpha = 0.65f))
+                    UiEffect.AmbientGlow -> BorderStroke(1.25.dp, placeholderIconColor.copy(alpha = 0.55f))
+                    UiEffect.SoftDepth -> BorderStroke(1.5.dp, Color.White.copy(alpha = 0.25f))
+                    UiEffect.BrushedMetal -> BorderStroke(1.5.dp, Color.White.copy(alpha = 0.45f))
+                    UiEffect.None -> null
+                }
+                Surface(
+                    shape = shape,
+                    shadowElevation = if (uiEffect == UiEffect.SoftDepth) 4.dp else 8.dp,
+                    color = Color.Transparent,
+                    border = frameBorder,
+                    modifier = Modifier
+                        .aspectRatio(1f)
+                        .uiEffectOuterAura(
+                            effect = uiEffect,
+                            baseColor = placeholderBackgroundColor,
+                            accentColor = placeholderIconColor,
+                            cornerRadius = 24.dp,
+                            spread = 14.dp
+                        )
+                ) {
+                    AsyncImage(
+                        model = song.takeIf { it != Song.emptySong },
+                        contentDescription = song.title,
+                        contentScale = ContentScale.Crop,
+                        placeholder = placeholder,
+                        error = placeholder,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
             }
         }
     }

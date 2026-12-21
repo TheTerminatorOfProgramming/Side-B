@@ -1,4 +1,5 @@
 import com.android.build.api.variant.BuildConfigField
+import com.android.build.api.variant.GeneratesApkBuilder
 import com.android.build.api.variant.ResValue
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -40,7 +41,7 @@ android {
 
         applicationId = namespace
         versionCode = resolvedVersionCode
-        versionName = "3.2.0"
+        versionName = "3.3.0"
         buildConfigField("Boolean", "DEFAULT_DISPLAY_EXTRA_INFO", "false")
         buildConfigField("Boolean", "ENABLE_PAUSE_FADE", "true")
         buildConfigField("Boolean", "ENABLE_INNERTUBE", "true")
@@ -195,6 +196,11 @@ androidComponents {
                 output.outputFileName = "AudioDeck-$resolvedName-$abi.apk"
             }
         }
+
+    beforeVariants(selector().withBuildType("playRelease")) { variantBuilder ->
+        variantBuilder.minSdk = 36
+        (variantBuilder as GeneratesApkBuilder).targetSdk = 37
+    }
 
     beforeVariants(selector().withBuildType("debug")) { variantBuilder ->
         variantBuilder.enable = false

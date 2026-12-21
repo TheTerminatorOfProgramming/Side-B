@@ -234,7 +234,7 @@ fun CoverLyricsScreen(
 
             val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
             val areaTopPadding = if (nps.isFullBleedArtwork) statusBarTop else 0.dp
-            val areaBottomPadding = if (nps == NowPlayingScreen.Card) bottomOverlayPadding else 0.dp
+            val areaBottomPadding = if (nps.isFullBleedArtwork) bottomOverlayPadding else 0.dp
 
             Box(modifier = contentModifier) {
                 BoxWithConstraints(

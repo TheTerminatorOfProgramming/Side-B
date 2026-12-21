@@ -1440,7 +1440,6 @@ class NowPlayingPlayerFragment : Fragment(),
 
             NowPlayingAction.StyleSettings -> {
                 if (Preferences.isLimitedExperience) return
-                view?.performHapticFeedback()
                 NowPlayingScreenPreferenceDialog()
                     .show(requireActivity().supportFragmentManager, "NowPlayingScreenDialog")
             }
