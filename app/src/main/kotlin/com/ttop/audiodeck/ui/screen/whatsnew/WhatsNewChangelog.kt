@@ -30,6 +30,42 @@ object WhatsNewChangelog {
 
     val releases: List<ChangelogRelease> = listOf(
         ChangelogRelease(
+            versionName = "3.4.0",
+            subtitle = "In-app update installer, queue stop badge, UI polish, and stability fixes",
+            items = listOf(
+                ChangelogItem(
+                    title = "In-App Update Installer",
+                    description = "Download, verify, and install GitHub updates directly inside AudioDeck with live progress, notifications, and retry controls.",
+                    category = ChangeCategory.NEW,
+                ),
+                ChangelogItem(
+                    title = "Queue Stop-After Indicator",
+                    description = "See a tappable stop badge on the targeted row in the playing queue—working across shuffled queues—to spot or cancel \"Stop after this track\" at a glance.",
+                    category = ChangeCategory.NEW,
+                ),
+                ChangelogItem(
+                    title = "Sound, Sleep Timer & Lyrics Controls",
+                    description = "Highlighted active Speed & Pitch and Sleep Timer presets, fixed locked pitch visibility, widened the lyrics delay pill with a one-tap Reset chip, and added live scrubbing timestamps in Audio Preview.",
+                    category = ChangeCategory.IMPROVED,
+                ),
+                ChangelogItem(
+                    title = "Backup & Restore Polish",
+                    description = "Added a tappable active folder indicator, clearer Create vs. Open button hierarchy, a Change Folder empty-state action, and themed progress spinners.",
+                    category = ChangeCategory.IMPROVED,
+                ),
+                ChangelogItem(
+                    title = "Playback, Crossfade & Stop-After Fixes",
+                    description = "Cleanly aborted active crossfades on skips and queue edits, preserved stop-after targets across queue reorders, and synced player progress, speed, and Material 3 sliders.",
+                    category = ChangeCategory.FIXED,
+                ),
+                ChangelogItem(
+                    title = "Scanner, Lyrics & Backup Stability",
+                    description = "Hardened incremental SAF folder scanning, fixed Lyrics editor and delay offset thread safety, preserved device-local folder grants on restore, and prevented duplicate playlist entries.",
+                    category = ChangeCategory.FIXED,
+                ),
+            ),
+        ),
+        ChangelogRelease(
             versionName = "3.3.0",
             subtitle = "Large-screen Fade & Classic player polish and haptic fix",
             items = listOf(

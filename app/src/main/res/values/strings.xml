@@ -715,6 +715,8 @@
     <string name="grid_size_6" translatable="false">6</string>
     <string name="grid_size_7" translatable="false">7</string>
     <string name="grid_size_8" translatable="false">8</string>
+    <string name="guide_item_backup_desc">Back up and restore your settings, playlists, equalizer profiles, lyrics, and artist images to a chosen folder.</string>
+    <string name="guide_item_backup_title">Backup &amp; Restore</string>
     <string name="guide_item_bit_perfect_desc">Send bit-exact audio straight to compatible USB DACs with automatic sample-rate and bit-depth matching.</string>
     <string name="guide_item_bit_perfect_title">Bit-Perfect USB DAC</string>
     <string name="guide_item_cast_desc">Stream local tracks directly from the player to Chromecast and Cast-enabled speakers.</string>
@@ -729,7 +731,7 @@
     <string name="guide_item_floating_nav_alphabet_title">Floating Navigation</string>
     <string name="guide_item_floating_nav_limited_desc">Swipe across the floating navigation bar to switch tabs and scrub the Alphabet Bar to jump quickly.</string>
     <string name="guide_item_floating_nav_limited_title">Floating Navigation</string>
-    <string name="guide_item_lyrics_gesture_desc">Centered synced lyrics with customizable gestures, album art overlay, inline editor, and pinch-to-resize.</string>
+    <string name="guide_item_lyrics_gesture_desc">Centered synced lyrics with customizable gestures, inline editor, delay offset controls, and pinch-to-resize.</string>
     <string name="guide_item_lyrics_gesture_title">Synced Lyrics</string>
     <string name="guide_item_lyrics_limited_desc">View centered synced lyrics with tap or long-press gestures and pinch-to-resize.</string>
     <string name="guide_item_lyrics_limited_title">Synced Lyrics</string>
@@ -743,13 +745,13 @@
     <string name="guide_item_music_video_title">In-App Music Videos</string>
     <string name="guide_item_player_styles_desc">Choose from Bento, Card, Classic, Dock, and Fade with live previews and customizable cover shapes.</string>
     <string name="guide_item_player_styles_title">Player Styles</string>
-    <string name="guide_item_queue_desc">Reorder or jump to any track, and customize queue behavior from Queue Settings in the player menu.</string>
-    <string name="guide_item_queue_limited_desc">Inspect, reorder, or jump to any track in your active queue.</string>
+    <string name="guide_item_queue_desc">Reorder or jump to any track, mark a track to stop playback after with a tappable badge, and customize Queue Settings.</string>
+    <string name="guide_item_queue_limited_desc">Inspect, reorder, or jump to any track in your active queue, or mark a track to stop playback after.</string>
     <string name="guide_item_queue_limited_title">Playing Queue</string>
     <string name="guide_item_queue_title">Playing Queue</string>
     <string name="guide_item_search_desc">Search your entire library one-handed from the bottom bar with category filters.</string>
     <string name="guide_item_search_title">Search</string>
-    <string name="guide_item_side_queue_desc">Dock a live queue to the Top, Right, Bottom, or Left, or keep it always visible on large screens.</string>
+    <string name="guide_item_side_queue_desc">Dock a live queue to the Top, Right, Bottom, or Left—with full-bleed blurred backdrops on Card and Fade—or keep it always visible.</string>
     <string name="guide_item_side_queue_title">Dockable Side Queue</string>
     <string name="guide_item_smart_playlists_desc">Auto-curated playlists including Never Played, Most Skipped, Forgotten Favorites, and Lossless tracks.</string>
     <string name="guide_item_smart_playlists_title">Smart Playlists</string>
@@ -761,6 +763,8 @@
     <string name="guide_item_two_pane_title">Two-Pane Layout</string>
     <string name="guide_item_ui_effects_desc">Try Frosted Glass, Liquid Glass, Ambient Glow, Soft Depth, and Brushed Metal across the interface.</string>
     <string name="guide_item_ui_effects_title">UI Effects</string>
+    <string name="guide_item_updates_desc">Check for GitHub releases and download, verify, and install updates right inside AudioDeck.</string>
+    <string name="guide_item_updates_title">In-App Updates</string>
     <string name="guide_item_waveform_seekbar_desc">Interactive cached audio waveform with scrubbing playhead highlights and haptic feedback.</string>
     <string name="guide_item_waveform_seekbar_title">Waveform Seekbar</string>
     <string name="guide_section_experimental">Experimental Features</string>

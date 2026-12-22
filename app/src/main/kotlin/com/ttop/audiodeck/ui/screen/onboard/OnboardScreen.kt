@@ -1153,18 +1153,38 @@ private fun ControlsStepContent(
             add(
                 GuideSection(
                     headerRes = R.string.guide_section_system,
-                    items = listOf(
-                        GuideItem(
-                            R.string.guide_item_dashboard_title,
-                            R.string.guide_item_dashboard_desc,
-                            R.drawable.ic_dashboard_24dp
-                        ),
-                        GuideItem(
-                            R.string.guide_item_cast_title,
-                            R.string.guide_item_cast_desc,
-                            R.drawable.ic_media_output_24dp
-                        ),
-                    )
+                    items = buildList {
+                        add(
+                            GuideItem(
+                                R.string.guide_item_dashboard_title,
+                                R.string.guide_item_dashboard_desc,
+                                R.drawable.ic_dashboard_24dp
+                            )
+                        )
+                        add(
+                            GuideItem(
+                                R.string.guide_item_cast_title,
+                                R.string.guide_item_cast_desc,
+                                R.drawable.ic_media_output_24dp
+                            )
+                        )
+                        add(
+                            GuideItem(
+                                R.string.guide_item_backup_title,
+                                R.string.guide_item_backup_desc,
+                                R.drawable.ic_settings_backup_restore_24dp
+                            )
+                        )
+                        if (!BuildConfig.BUILD_TYPE.equals("playRelease", ignoreCase = true)) {
+                            add(
+                                GuideItem(
+                                    R.string.guide_item_updates_title,
+                                    R.string.guide_item_updates_desc,
+                                    R.drawable.ic_update_24dp
+                                )
+                            )
+                        }
+                    }
                 )
             )
             if (isLargeScreen) {
