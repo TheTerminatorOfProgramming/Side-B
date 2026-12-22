@@ -11,6 +11,7 @@
     <uses-permission android:name="android.permission.WAKE_LOCK"/>
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"/>
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
 
     <application
         android:name=".App"
@@ -210,6 +211,10 @@
 
         <receiver
             android:name=".core.appwidgets.WidgetActionReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".ui.screen.update.UpdateInstallStatusReceiver"
             android:exported="false" />
 
         <receiver

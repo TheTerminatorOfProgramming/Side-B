@@ -15,4 +15,9 @@
     <external-cache-path
         name="backups"
         path="backups/" />
+
+    <!-- For installing downloaded app updates -->
+    <cache-path
+        name="updates"
+        path="updates/" />
 </paths>

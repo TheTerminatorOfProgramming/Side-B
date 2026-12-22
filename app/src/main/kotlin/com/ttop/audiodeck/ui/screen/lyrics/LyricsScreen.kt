@@ -1,6 +1,7 @@
 package com.ttop.audiodeck.ui.screen.lyrics
 
 import android.os.SystemClock
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -21,7 +22,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -59,6 +60,8 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -393,25 +396,64 @@ fun CoverLyricsScreen(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .background(buttonContainerColor, RoundedCornerShape(16.dp))
-                                .clickable {
-                                    isGlobalDelay = !isGlobalDelay
-                                    lyricsViewModel.setUseGlobalOffset(currentSong, isGlobalDelay)
-                                    hapticFeedback.performHapticFeedback(
-                                        if (isGlobalDelay) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .background(buttonContainerColor, RoundedCornerShape(16.dp))
+                                    .clickable {
+                                        isGlobalDelay = !isGlobalDelay
+                                        lyricsViewModel.setUseGlobalOffset(currentSong, isGlobalDelay)
+                                        hapticFeedback.performHapticFeedback(
+                                            if (isGlobalDelay) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff
+                                        )
+                                    }
+                                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = if (isGlobalDelay) stringResource(R.string.lyrics_delay_global) else stringResource(R.string.lyrics_delay_individual),
+                                    color = buttonContentColor,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+
+                            AnimatedVisibility(visible = delayMs != 0L) {
+                                Row(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(16.dp))
+                                        .background(buttonContainerColor, RoundedCornerShape(16.dp))
+                                        .clickable {
+                                            hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
+                                            delayMs = 0L
+                                            if (isGlobalDelay) {
+                                                lyricsViewModel.setGlobalOffset(currentSong, 0L)
+                                            } else {
+                                                lyricsViewModel.setUserOffset(currentSong, 0L)
+                                            }
+                                        }
+                                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(
+                                        painter = painterResource(R.drawable.ic_restart_alt_24dp),
+                                        contentDescription = null,
+                                        tint = buttonContentColor,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.reset_action),
+                                        color = buttonContentColor,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.Bold
                                     )
                                 }
-                                .padding(horizontal = 12.dp, vertical = 6.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = if (isGlobalDelay) stringResource(R.string.lyrics_delay_global) else stringResource(R.string.lyrics_delay_individual),
-                                color = buttonContentColor,
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.Bold
-                            )
+                            }
                         }
 
                         Row(
@@ -422,6 +464,7 @@ fun CoverLyricsScreen(
                                 enabled = delayMs > -1000L,
                                 containerColor = buttonContainerColor,
                                 contentColor = buttonContentColor,
+                                contentDescription = stringResource(R.string.lyrics_delay_decrease),
                                 onClick = {
                                     delayMs = (delayMs - 50L).coerceIn(-1000L, 1000L)
                                     if (isGlobalDelay) {
@@ -439,7 +482,7 @@ fun CoverLyricsScreen(
                                     }
                                 }
                             ) {
-                                Text("-", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                Text("\u2212", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                             }
 
                             Box(
@@ -447,20 +490,23 @@ fun CoverLyricsScreen(
                             ) {
                                 Box(
                                     modifier = Modifier
+                                        .clip(RoundedCornerShape(20.dp))
                                         .background(buttonContainerColor, RoundedCornerShape(20.dp))
                                         .clickable {
                                             hapticFeedback.performHapticFeedback(HapticFeedbackType.ContextClick)
                                             dropdownExpanded = true
                                         }
                                         .padding(horizontal = 14.dp, vertical = 10.dp)
-                                        .width(75.dp),
+                                        .widthIn(min = 84.dp),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Text(
                                         text = if (delayMs > 0) "+$delayMs ms" else "$delayMs ms",
                                         color = buttonContentColor,
                                         style = MaterialTheme.typography.bodyMedium,
-                                        fontWeight = FontWeight.Bold
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1,
+                                        softWrap = false
                                     )
                                 }
 
@@ -498,6 +544,7 @@ fun CoverLyricsScreen(
                                 enabled = delayMs < 1000L,
                                 containerColor = buttonContainerColor,
                                 contentColor = buttonContentColor,
+                                contentDescription = stringResource(R.string.lyrics_delay_increase),
                                 onClick = {
                                     delayMs = (delayMs + 50L).coerceIn(-1000L, 1000L)
                                     if (isGlobalDelay) {
@@ -533,6 +580,7 @@ private fun HoldableIconButton(
     enabled: Boolean = true,
     containerColor: Color,
     contentColor: Color,
+    contentDescription: String? = null,
     content: @Composable () -> Unit
 ) {
     val hapticFeedback = LocalHapticFeedback.current
@@ -559,6 +607,11 @@ private fun HoldableIconButton(
             disabledContainerColor = containerColor.copy(alpha = 0.5f),
             disabledContentColor = contentColor.copy(alpha = 0.5f)
         ),
+        modifier = if (contentDescription != null) {
+            Modifier.semantics { this.contentDescription = contentDescription }
+        } else {
+            Modifier
+        },
         onClick = {
             hapticFeedback.performHapticFeedback(HapticFeedbackType.ContextClick)
             onClick()

@@ -72,6 +72,7 @@ import com.ttop.audiodeck.core.model.shuffle.OpenShuffleMode
 import com.ttop.audiodeck.data.model.QueueSong
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
+import com.ttop.audiodeck.extensions.media.asReadableDuration
 import com.ttop.audiodeck.extensions.media.displayArtistName
 import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.ui.component.compose.MediaImage
@@ -176,11 +177,9 @@ class AudioPreviewActivity : ComponentActivity(), MediaController.Listener {
             derivedStateOf { ProgressState(progress, duration) }
         }
 
-        val sliderState = rememberSliderState(
-            value = progressState.fraction
-        )
+        val sliderState = rememberSliderState(progressState.fraction)
 
-        LaunchedEffect(progressState) {
+        LaunchedEffect(progressState, sliderState.isDragging) {
             if (progressState.mayUpdateUI && !sliderState.isDragging) {
                 sliderState.value = progressState.fraction
             }
@@ -275,6 +274,14 @@ class AudioPreviewActivity : ComponentActivity(), MediaController.Listener {
                                         playerViewModel.seekTo((duration * sliderState.value).toLong())
                                     }
                                 )
+                                val displayedProgressText = if (sliderState.isDragging) {
+                                    (duration * sliderState.value)
+                                        .toLong()
+                                        .coerceIn(0L, duration)
+                                        .asReadableDuration()
+                                } else {
+                                    progressState.progressAsString
+                                }
                                 Row(
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     modifier = Modifier
@@ -282,7 +289,7 @@ class AudioPreviewActivity : ComponentActivity(), MediaController.Listener {
                                         .padding(horizontal = 16.dp)
                                 ) {
                                     Text(
-                                        text = progressState.progressAsString,
+                                        text = displayedProgressText,
                                         style = MaterialTheme.typography.bodySmall
                                     )
                                     Text(

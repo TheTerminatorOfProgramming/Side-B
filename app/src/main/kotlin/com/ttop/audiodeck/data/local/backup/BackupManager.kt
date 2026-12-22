@@ -80,6 +80,14 @@ class BackupManager(
     companion object {
         private const val TAG = "BackupManager"
         private const val APPEND_EXTENSION = ".$BACKUP_EXTENSION"
+
+        // Storage access grants and SAF tree URIs are device-local; preserve them on restore.
+        private const val STORAGE_GRANT_PREFIX = "saf_trees_"
+        private const val BACKUP_DIRECTORY_KEY = "backup_directory"
+
+        internal fun isDeviceLocalStorageKey(key: String): Boolean {
+            return key == BACKUP_DIRECTORY_KEY || key.startsWith(STORAGE_GRANT_PREFIX)
+        }
     }
 
     private val backupFiles = object : LruCache<Uri, File>(10) {
@@ -294,12 +302,13 @@ class BackupManager(
 
             val destFile = File(shareDir, fileName)
             if (destFile.belongsTo(shareDir)) {
-                context.contentResolver.openInputStream(backupUri)?.use { input ->
+                val copied = context.contentResolver.openInputStream(backupUri)?.use { input ->
                     destFile.outputStream().use { output ->
                         input.copyTo(output)
                     }
-                }
-                destFile.getFileProviderUri(context)
+                    true
+                } ?: false
+                if (copied) destFile.getFileProviderUri(context) else null
             } else null
         } catch (e: Exception) {
             Log.e(TAG, "Error creating share Uri for backup", e)
@@ -609,7 +618,7 @@ class BackupManager(
                     val currentKeys = sharedPrefs.all.keys
                     sharedPrefs.edit(commit = true) {
                         for ((prefKey, prefValue, prefType) in contents) {
-                            if (prefKey.isEmpty()) continue
+                            if (prefKey.isEmpty() || isDeviceLocalStorageKey(prefKey)) continue
                             when (prefType) {
                                 PreferenceContent.Type.String -> putString(prefKey, prefValue)
                                 PreferenceContent.Type.Integer -> putInt(prefKey, prefValue.toInt())
@@ -629,7 +638,9 @@ class BackupManager(
                         }
                         if (currentKeys.isNotEmpty() && modifiedKeys.isNotEmpty()) {
                             for (currentKey in currentKeys) {
-                                if (!modifiedKeys.contains(currentKey)) {
+                                if (!modifiedKeys.contains(currentKey) &&
+                                    !isDeviceLocalStorageKey(currentKey)
+                                ) {
                                     remove(currentKey)
                                 }
                             }
@@ -752,16 +763,23 @@ class BackupManager(
 
             val playlistEntity = repository.checkPlaylistExists(playlistName).singleOrNull()
             if (playlistEntity != null) {
-                val songEntities = songs.map {
-                    it.toSongEntity(playlistEntity.playListId)
+                val existingSongIds = repository.playlistSongs(playlistEntity.playListId)
+                    .mapTo(HashSet()) { it.id }
+                val songEntities = songs
+                    .filter { existingSongIds.add(it.id) }
+                    .map { it.toSongEntity(playlistEntity.playListId) }
+                if (songEntities.isNotEmpty()) {
+                    repository.insertSongsInPlaylist(songEntities)
                 }
-                repository.insertSongsInPlaylist(songEntities)
             } else {
                 val playListId = repository.createPlaylist(PlaylistEntity(playlistName = playlistName))
-                val songEntities = songs.map {
-                    it.toSongEntity(playListId)
+                val seenSongIds = HashSet<Long>(songs.size)
+                val songEntities = songs
+                    .filter { seenSongIds.add(it.id) }
+                    .map { it.toSongEntity(playListId) }
+                if (songEntities.isNotEmpty()) {
+                    repository.insertSongsInPlaylist(songEntities)
                 }
-                repository.insertSongsInPlaylist(songEntities)
             }
             true
         } catch (e: Exception) {
@@ -820,7 +838,13 @@ class BackupManager(
                 val isJpegImage = with(FileTypeVerifier) { input.isJpegImage() }
                 if (isJpegImage) {
                     input.reset()
-                    val file = File(customArtistImagesDir, zipEntry.getFileName())
+                    val fileName = zipEntry.getFileName().substringAfterLast('/').substringAfterLast('\\')
+                    if (fileName.isEmpty() || fileName == "." || fileName == "..") return false
+                    val file = File(customArtistImagesDir, fileName)
+                    if (!file.belongsTo(customArtistImagesDir)) {
+                        Log.w(TAG, "Skipping custom artist image outside target directory: ${zipEntry.name}")
+                        return false
+                    }
                     val bytesCopied = file.outputStream().buffered().use { bos ->
                         input.copyTo(bos)
                     }

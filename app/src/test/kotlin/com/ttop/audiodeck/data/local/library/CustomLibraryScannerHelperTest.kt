@@ -180,4 +180,51 @@ class CustomLibraryScannerHelperTest {
             )
         )
     }
+
+    @Test
+    fun resolveSongIdsToPrune_preservesSkippedFoldersAndPrunesDeletedOrRemovedFolders() {
+        val existing = listOf(
+            indexedSong(id = 1L, uri = "content://tree1/kept.flac", treeUri = "content://tree1"),
+            indexedSong(id = 2L, uri = "content://tree1/deleted.flac", treeUri = "content://tree1"),
+            indexedSong(id = 3L, uri = "content://tree2/inaccessible.flac", treeUri = "content://tree2"),
+            indexedSong(id = 4L, uri = "content://tree3/removed_folder.flac", treeUri = "content://tree3")
+        )
+
+        val toPrune = CustomLibraryScanner.resolveSongIdsToPrune(
+            existingSongs = existing,
+            seenUris = setOf("content://tree1/kept.flac"),
+            activeTreeUris = setOf("content://tree1", "content://tree2"),
+            scannedTreeUris = setOf("content://tree1")
+        )
+
+        assertEquals(listOf(2L, 4L), toPrune)
+    }
+
+    private fun indexedSong(id: Long, uri: String, treeUri: String): com.ttop.audiodeck.data.local.room.IndexedSongEntity {
+        return com.ttop.audiodeck.data.local.room.IndexedSongEntity(
+            id = id,
+            contentUri = uri,
+            treeUri = treeUri,
+            folderPath = "/Music",
+            data = "/Music/$id.flac",
+            fileName = "$id.flac",
+            title = "Track $id",
+            trackNumber = 1,
+            year = 2026,
+            size = 1024L,
+            duration = 180_000L,
+            dateAdded = 100L,
+            dateModified = 100L,
+            albumId = 1L,
+            albumName = "Album",
+            artistId = 1L,
+            artistName = "Artist",
+            albumArtistName = "Artist",
+            genreId = 0L,
+            genreName = null,
+            folderArtUri = null,
+            lyricsFileUri = null,
+            mimeType = "audio/flac"
+        )
+    }
 }

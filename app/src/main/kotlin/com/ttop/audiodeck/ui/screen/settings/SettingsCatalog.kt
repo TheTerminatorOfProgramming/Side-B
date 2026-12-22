@@ -29,6 +29,8 @@ import com.ttop.audiodeck.core.model.lyrics.LyricsViewSettings
 import com.ttop.audiodeck.data.model.network.NetworkFeature
 import com.ttop.audiodeck.extensions.utilities.dateStr
 import com.ttop.audiodeck.ui.component.preferences.ColorPalette
+import com.ttop.audiodeck.ui.screen.update.UpdateInstallState
+import com.ttop.audiodeck.ui.screen.update.toMessageRes
 import com.ttop.audiodeck.util.ALBUM_SHUFFLE_MODE
 import com.ttop.audiodeck.util.ALWAYS_SHOW_LYRICS
 import com.ttop.audiodeck.util.ALWAYS_SKIP_TO_FIRST_VOCAL
@@ -304,6 +306,7 @@ data class SettingsSnapshot(
     val updateSearchMode: String,
     val isSearchingForUpdate: Boolean,
     val lastUpdateSearchMillis: Long,
+    val updateInstallState: UpdateInstallState = UpdateInstallState.Idle,
     val isCheckingAppNotices: Boolean = false,
     val rerunOnboardAfterUpdate: Boolean,
     val versionDisplayName: String,
@@ -337,6 +340,7 @@ fun readSettingsSnapshot(
     bluetoothDevices: List<SettingsChoiceOption>,
     isSearchingForUpdate: Boolean,
     lastUpdateSearchMillis: Long,
+    updateInstallState: UpdateInstallState = UpdateInstallState.Idle,
     isCheckingAppNotices: Boolean = false,
     albumArtThemeColors: CustomThemeColorOverlay.ThemeColors? = null
 ): SettingsSnapshot {
@@ -427,6 +431,7 @@ fun readSettingsSnapshot(
         updateSearchMode = preferences.getString(NetworkFeature.UPDATE_SEARCH_MODE_KEY, "never") ?: "never",
         isSearchingForUpdate = isSearchingForUpdate,
         lastUpdateSearchMillis = lastUpdateSearchMillis,
+        updateInstallState = updateInstallState,
         isCheckingAppNotices = isCheckingAppNotices,
         rerunOnboardAfterUpdate = preferences.getBoolean(RERUN_ONBOARD_AFTER_UPDATE, true),
         versionDisplayName = BuildConfig.VERSION_NAME.replace("DEBUG", "ALPHA")
@@ -1430,11 +1435,31 @@ fun buildSettingsCategories(
         }
 
         // 9. Help & Updates
-        val updateSummary = if (snapshot.isSearchingForUpdate) {
-            context.getString(R.string.checking_please_wait)
-        } else {
-            context.getString(R.string.last_update_search_x, context.dateStr(snapshot.lastUpdateSearchMillis))
+        val updateInstallState = snapshot.updateInstallState
+        val isUpdateInProgress = updateInstallState is UpdateInstallState.Downloading ||
+            updateInstallState is UpdateInstallState.Installing
+        val updateSummary = when (updateInstallState) {
+            is UpdateInstallState.Downloading -> {
+                val percent = updateInstallState.progressPercent
+                if (percent != null) {
+                    context.getString(R.string.update_downloading_progress, percent)
+                } else {
+                    context.getString(R.string.downloading_update)
+                }
+            }
+            is UpdateInstallState.Installing -> context.getString(R.string.update_settings_installing)
+            is UpdateInstallState.ReadyToInstall -> context.getString(R.string.update_settings_ready_to_install)
+            is UpdateInstallState.PermissionRequired -> context.getString(R.string.update_settings_permission_required)
+            is UpdateInstallState.Failed -> context.getString(updateInstallState.reason.toMessageRes())
+            is UpdateInstallState.Idle,
+            is UpdateInstallState.Installed -> if (snapshot.isSearchingForUpdate) {
+                context.getString(R.string.checking_please_wait)
+            } else {
+                context.getString(R.string.last_update_search_x, context.dateStr(snapshot.lastUpdateSearchMillis))
+            }
         }
+        val updateActionEnabled = !snapshot.isSearchingForUpdate || hasActiveUpdateDialogState(updateInstallState)
+        val updateActionLoading = snapshot.isSearchingForUpdate || isUpdateInProgress
         add(
             SettingsCategorySpec(
                 id = SettingsCategoryId.ABOUT,
@@ -1485,8 +1510,8 @@ fun buildSettingsCategories(
                                         iconRes = R.drawable.ic_download_24dp,
                                         title = context.getString(R.string.search_for_update_title),
                                         summary = updateSummary,
-                                        enabled = !snapshot.isSearchingForUpdate,
-                                        isLoading = snapshot.isSearchingForUpdate
+                                        enabled = updateActionEnabled,
+                                        isLoading = updateActionLoading
                                     )
                                 )
                             }
@@ -1697,3 +1722,14 @@ internal fun computeTwoPaneGeometry(
         dividerWidthPx = defaultDividerWidthPx
     )
 }
+
+internal fun hasActiveUpdateDialogState(state: UpdateInstallState): Boolean = when (state) {
+    is UpdateInstallState.Downloading,
+    is UpdateInstallState.Installing,
+    is UpdateInstallState.ReadyToInstall,
+    is UpdateInstallState.PermissionRequired,
+    is UpdateInstallState.Failed -> true
+    is UpdateInstallState.Idle,
+    is UpdateInstallState.Installed -> false
+}
+

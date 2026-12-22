@@ -341,152 +341,175 @@ class CustomLibraryScanner(
             }
 
             _scanState.value = LibraryScanState(isScanning = true)
+            var scanCompletedNormally = false
 
-            val persistedUris = contentResolver.persistedUriPermissions
-                .filter { it.isReadPermission }
-                .map { it.uri.toString() }
-                .toSet()
-            val hasReadAudioPermission = hasReadMediaAudioPermission()
+            try {
+                val persistedUris = contentResolver.persistedUriPermissions
+                    .filter { it.isReadPermission }
+                    .map { it.uri.toString() }
+                    .toSet()
+                val hasReadAudioPermission = hasReadMediaAudioPermission()
 
-            val existingSongs = libraryDao.getAllSongsUnfiltered()
-            val existingByUri = existingSongs.associateBy { it.contentUri }
-            val discoveredFiles = mutableListOf<DiscoveredAudioFile>()
+                val existingSongs = libraryDao.getAllSongsUnfiltered()
+                val existingByUri = existingSongs.associateBy { it.contentUri }
+                val discoveredFiles = mutableListOf<DiscoveredAudioFile>()
+                val activeTreeUris = folders.mapTo(HashSet(folders.size)) { it.treeUri }
+                val scannedTreeUris = HashSet<String>(folders.size)
 
-            // Scan user-picked SAF folders first so they take precedence if overlapping with the default Music folder.
-            val (directFolders, safFolders) = folders.partition { isDirectFileFolderUri(it.treeUri) }
+                // Scan user-picked SAF folders first so they take precedence if overlapping with the default Music folder.
+                val (directFolders, safFolders) = folders.partition { isDirectFileFolderUri(it.treeUri) }
 
-            for (folder in safFolders) {
-                if (folder.treeUri !in persistedUris) {
-                    Log.w(TAG, "Skipping folder without persisted read permission: ${folder.displayPath}")
-                    continue
-                }
-                _scanState.value = _scanState.value.copy(currentFolder = folder.displayName)
-                val treeUri = folder.treeUri.toUri()
-                val rootDocId = runCatching { DocumentsContract.getTreeDocumentId(treeUri) }.getOrNull()
-                    ?: continue
-                traverseDirectory(
-                    treeUri = treeUri,
-                    treeUriString = folder.treeUri,
-                    dirDocId = rootDocId,
-                    currentVirtualPath = folder.displayPath,
-                    out = discoveredFiles
-                )
-            }
-
-            for (folder in directFolders) {
-                if (!hasReadAudioPermission) {
-                    Log.w(TAG, "Skipping default Music folder without READ_MEDIA_AUDIO permission: ${folder.displayPath}")
-                    continue
-                }
-                _scanState.value = _scanState.value.copy(currentFolder = folder.displayName)
-                scanDirectFileFolder(folder = folder, out = discoveredFiles)
-            }
-
-            // Deduplicate if overlapping SAF trees or the default Music folder cover the same tracks.
-            val uniqueDiscovered = deduplicateDiscoveredFiles(discoveredFiles)
-            val totalDiscovered = uniqueDiscovered.size
-            _scanState.value = _scanState.value.copy(
-                totalDiscovered = totalDiscovered,
-                scannedCount = 0
-            )
-
-            val seenUris = HashSet<String>(uniqueDiscovered.size)
-            val toParse = mutableListOf<DiscoveredAudioFile>()
-            val unchanged = mutableListOf<IndexedSongEntity>()
-            val nowSeconds = System.currentTimeMillis() / 1000L
-
-            for (file in uniqueDiscovered) {
-                seenUris.add(file.contentUri)
-                val existing = existingByUri[file.contentUri]
-                val siblingLyricsUri = if (existing != null) {
-                    LibraryIdGenerator.findMatchingLyricsUri(
-                        audioFileName = file.displayName,
-                        artistName = existing.artistName,
-                        title = existing.title,
-                        siblingLyricsFiles = file.siblingLyricsFiles
+                for (folder in safFolders) {
+                    if (folder.treeUri !in persistedUris) {
+                        Log.w(TAG, "Skipping folder without persisted read permission: ${folder.displayPath}")
+                        continue
+                    }
+                    _scanState.value = _scanState.value.copy(currentFolder = folder.displayName)
+                    val treeUri = folder.treeUri.toUri()
+                    val rootDocId = runCatching { DocumentsContract.getTreeDocumentId(treeUri) }.getOrNull()
+                        ?: continue
+                    traverseDirectory(
+                        treeUri = treeUri,
+                        treeUriString = folder.treeUri,
+                        dirDocId = rootDocId,
+                        currentVirtualPath = folder.displayPath,
+                        out = discoveredFiles
                     )
-                } else null
-
-                if (!forceFullRescan &&
-                    existing != null &&
-                    existing.size == file.size &&
-                    existing.dateModified == file.lastModifiedSeconds &&
-                    existing.folderArtUri == file.folderArtUri &&
-                    existing.lyricsFileUri == siblingLyricsUri
-                ) {
-                    unchanged.add(existing)
-                } else {
-                    toParse.add(file)
+                    scannedTreeUris.add(folder.treeUri)
                 }
-            }
 
-            val parsedEntities = if (toParse.isNotEmpty()) {
-                val semaphore = Semaphore(SCAN_PARALLELISM)
-                var progress = unchanged.size
-                _scanState.value = _scanState.value.copy(scannedCount = progress)
+                for (folder in directFolders) {
+                    if (!hasReadAudioPermission) {
+                        Log.w(TAG, "Skipping default Music folder without READ_MEDIA_AUDIO permission: ${folder.displayPath}")
+                        continue
+                    }
+                    _scanState.value = _scanState.value.copy(currentFolder = folder.displayName)
+                    scanDirectFileFolder(folder = folder, out = discoveredFiles)
+                    scannedTreeUris.add(folder.treeUri)
+                }
 
-                coroutineScope {
-                    toParse.map { file ->
-                        async(Dispatchers.IO) {
-                            semaphore.withPermit {
-                                val existing = existingByUri[file.contentUri]
-                                val entity = extractSongEntity(
-                                    file = file,
-                                    dateAddedSeconds = existing?.dateAdded ?: nowSeconds
-                                )
-                                synchronized(this@CustomLibraryScanner) {
-                                    progress++
-                                    if (progress % 10 == 0 || progress == totalDiscovered) {
-                                        _scanState.value = _scanState.value.copy(scannedCount = progress)
+                // Deduplicate if overlapping SAF trees or the default Music folder cover the same tracks.
+                val uniqueDiscovered = deduplicateDiscoveredFiles(discoveredFiles)
+                val totalDiscovered = uniqueDiscovered.size
+                _scanState.value = _scanState.value.copy(
+                    totalDiscovered = totalDiscovered,
+                    scannedCount = 0
+                )
+
+                val seenUris = HashSet<String>(uniqueDiscovered.size)
+                val toParse = mutableListOf<DiscoveredAudioFile>()
+                val unchanged = mutableListOf<IndexedSongEntity>()
+                val nowSeconds = System.currentTimeMillis() / 1000L
+
+                for (file in uniqueDiscovered) {
+                    seenUris.add(file.contentUri)
+                    val existing = existingByUri[file.contentUri]
+                    val siblingLyricsUri = if (existing != null) {
+                        LibraryIdGenerator.findMatchingLyricsUri(
+                            audioFileName = file.displayName,
+                            artistName = existing.artistName,
+                            title = existing.title,
+                            siblingLyricsFiles = file.siblingLyricsFiles
+                        )
+                    } else null
+
+                    if (!forceFullRescan &&
+                        existing != null &&
+                        existing.size == file.size &&
+                        existing.dateModified == file.lastModifiedSeconds &&
+                        existing.folderArtUri == file.folderArtUri &&
+                        existing.lyricsFileUri == siblingLyricsUri
+                    ) {
+                        unchanged.add(existing)
+                    } else {
+                        toParse.add(file)
+                    }
+                }
+
+                val parsedEntities = if (toParse.isNotEmpty()) {
+                    val semaphore = Semaphore(SCAN_PARALLELISM)
+                    var progress = unchanged.size
+                    _scanState.value = _scanState.value.copy(scannedCount = progress)
+
+                    coroutineScope {
+                        toParse.map { file ->
+                            async(Dispatchers.IO) {
+                                semaphore.withPermit {
+                                    val existing = existingByUri[file.contentUri]
+                                    val entity = extractSongEntity(
+                                        file = file,
+                                        dateAddedSeconds = existing?.dateAdded ?: nowSeconds
+                                    )
+                                    synchronized(this@CustomLibraryScanner) {
+                                        progress++
+                                        if (progress % 10 == 0 || progress == totalDiscovered) {
+                                            _scanState.value = _scanState.value.copy(scannedCount = progress)
+                                        }
                                     }
+                                    entity
                                 }
-                                entity
                             }
-                        }
-                    }.awaitAll().filterNotNull()
+                        }.awaitAll().filterNotNull()
+                    }
+                } else {
+                    emptyList()
                 }
-            } else {
-                emptyList()
-            }
 
-            if (parsedEntities.isNotEmpty()) {
-                parsedEntities.chunked(UPSERT_CHUNK_SIZE).forEach { chunk ->
-                    libraryDao.upsertSongs(chunk)
+                if (parsedEntities.isNotEmpty()) {
+                    parsedEntities.chunked(UPSERT_CHUNK_SIZE).forEach { chunk ->
+                        libraryDao.upsertSongs(chunk)
+                    }
+                }
+
+                val removedIds = resolveSongIdsToPrune(
+                    existingSongs = existingSongs,
+                    seenUris = seenUris,
+                    activeTreeUris = activeTreeUris,
+                    scannedTreeUris = scannedTreeUris
+                )
+                val removedIdSet = removedIds.toHashSet()
+                val preservedFromSkippedFolders = existingSongs.filter { song ->
+                    song.contentUri !in seenUris && song.id !in removedIdSet
+                }
+
+                if (removedIds.isNotEmpty()) {
+                    removedIds.chunked(UPSERT_CHUNK_SIZE).forEach { chunk ->
+                        libraryDao.deleteSongsByIds(chunk)
+                    }
+                    LibraryContentUriCache.removeIds(removedIds)
+                }
+
+                LibraryContentUriCache.putAll(unchanged)
+                LibraryContentUriCache.putAll(parsedEntities)
+                LibraryContentUriCache.putAll(preservedFromSkippedFolders)
+
+                val totalTracks = unchanged.size + parsedEntities.size + preservedFromSkippedFolders.size
+                _scanState.value = LibraryScanState(
+                    isScanning = false,
+                    scannedCount = totalTracks,
+                    totalDiscovered = totalTracks,
+                    currentFolder = null,
+                    lastScanCompletedAt = System.currentTimeMillis()
+                )
+                scanCompletedNormally = true
+
+                if (parsedEntities.isNotEmpty() || removedIds.isNotEmpty() || forceFullRescan) {
+                    notifyLibraryChanged()
+                }
+
+                LibraryScanResult(
+                    totalTracks = totalTracks,
+                    addedOrUpdated = parsedEntities.size,
+                    removed = removedIds.size
+                )
+            } finally {
+                if (!scanCompletedNormally) {
+                    _scanState.value = _scanState.value.copy(
+                        isScanning = false,
+                        currentFolder = null
+                    )
                 }
             }
-
-            val removedIds = existingSongs
-                .filter { it.contentUri !in seenUris }
-                .map { it.id }
-
-            if (removedIds.isNotEmpty()) {
-                removedIds.chunked(UPSERT_CHUNK_SIZE).forEach { chunk ->
-                    libraryDao.deleteSongsByIds(chunk)
-                }
-                LibraryContentUriCache.removeIds(removedIds)
-            }
-
-            LibraryContentUriCache.putAll(unchanged)
-            LibraryContentUriCache.putAll(parsedEntities)
-
-            val totalTracks = unchanged.size + parsedEntities.size
-            _scanState.value = LibraryScanState(
-                isScanning = false,
-                scannedCount = totalTracks,
-                totalDiscovered = totalTracks,
-                currentFolder = null,
-                lastScanCompletedAt = System.currentTimeMillis()
-            )
-
-            if (parsedEntities.isNotEmpty() || removedIds.isNotEmpty() || forceFullRescan) {
-                notifyLibraryChanged()
-            }
-
-            LibraryScanResult(
-                totalTracks = totalTracks,
-                addedOrUpdated = parsedEntities.size,
-                removed = removedIds.size
-            )
         }
     }
 
@@ -1227,6 +1250,20 @@ class CustomLibraryScanner(
                 filePath
             }
             return relative.split('/').any { segment -> segment.startsWith(".") }
+        }
+
+        internal fun resolveSongIdsToPrune(
+            existingSongs: List<IndexedSongEntity>,
+            seenUris: Set<String>,
+            activeTreeUris: Set<String>,
+            scannedTreeUris: Set<String>
+        ): List<Long> {
+            return existingSongs
+                .filter { song ->
+                    song.contentUri !in seenUris &&
+                        (song.treeUri !in activeTreeUris || song.treeUri in scannedTreeUris)
+                }
+                .map { it.id }
         }
 
         internal fun deduplicateDiscoveredFiles(

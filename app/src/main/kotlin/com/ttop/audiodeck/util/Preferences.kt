@@ -697,10 +697,6 @@ object Preferences : KoinComponent {
         get() = preferences.getLong(LAST_UPDATE_SEARCH, -1)
         set(value) = preferences.edit { putLong(LAST_UPDATE_SEARCH, value) }
 
-    var lastUpdateId: Long
-        get() = preferences.getLong(LAST_UPDATE_ID, -1)
-        set(value) = preferences.edit { putLong(LAST_UPDATE_ID, value) }
-
     var lastAppNoticeCheck: Long
         get() = preferences.getLong(LAST_APP_NOTICE_CHECK, -1L)
         set(value) = preferences.edit { putLong(LAST_APP_NOTICE_CHECK, value) }
@@ -919,7 +915,6 @@ const val IS_FROM_PLAYER = "is_from_player"
 const val BOTTOM_SHEET_CORNER_RADIUS = "bottom_sheet_corner_radius"
 const val BOTTOM_SHEET_CORNER_RADIUS_FOLDABLE = "bottom_sheet_corner_radius_foldable"
 const val LAST_UPDATE_SEARCH = "last_update_search"
-const val LAST_UPDATE_ID = "last_update_id"
 const val LAST_APP_NOTICE_CHECK = "last_app_notice_check"
 const val DISMISSED_APP_NOTICES = "dismissed_app_notices"
 const val NAV_RAIL_EXPANDED = "nav_rail_expanded"

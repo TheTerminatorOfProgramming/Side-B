@@ -1,10 +1,14 @@
 package com.ttop.audiodeck.ui.screen.settings
 
+import com.ttop.audiodeck.data.remote.github.model.GitHubRelease
+import com.ttop.audiodeck.ui.screen.update.UpdateFailureReason
+import com.ttop.audiodeck.ui.screen.update.UpdateInstallState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 class SettingsCatalogTest {
 
@@ -372,5 +376,35 @@ class SettingsCatalogTest {
         assertTrue(action.matchesQuery("album art"))
         assertTrue(action.matchesQuery("custom theme"))
         assertFalse(action.matchesQuery("bluetooth"))
+    }
+
+    @Test
+    fun `hasActiveUpdateDialogState identifies active download and install states`() {
+        val release = GitHubRelease(
+            name = "AudioDeck 3.4.0",
+            tag = "3.4.0",
+            url = "https://github.com/TheTerminatorOfProgramming/AudioDeckReleases/releases/tag/3.4.0",
+            date = "2026-12-22T00:00:00Z",
+            body = "Notes",
+            downloads = emptyList()
+        )
+        val apk = File("AudioDeck-3.4.0.apk")
+
+        assertFalse(hasActiveUpdateDialogState(UpdateInstallState.Idle))
+        assertFalse(hasActiveUpdateDialogState(UpdateInstallState.Installed(release)))
+
+        assertTrue(
+            hasActiveUpdateDialogState(
+                UpdateInstallState.Downloading(release, apk.name, 512L, 1024L)
+            )
+        )
+        assertTrue(hasActiveUpdateDialogState(UpdateInstallState.ReadyToInstall(release, apk)))
+        assertTrue(hasActiveUpdateDialogState(UpdateInstallState.Installing(release, apk)))
+        assertTrue(hasActiveUpdateDialogState(UpdateInstallState.PermissionRequired(release, apk)))
+        assertTrue(
+            hasActiveUpdateDialogState(
+                UpdateInstallState.Failed(release, UpdateFailureReason.NETWORK_ERROR)
+            )
+        )
     }
 }

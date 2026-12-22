@@ -31,7 +31,11 @@ val resolvedVersionCode: Int = providers.gradleProperty("versionCode")
     .getOrElse(dateCode * 100 + ciBuildNumber)
 
 android {
-    compileSdk = 37
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
     namespace = "com.ttop.audiodeck"
     testBuildType = "alpha"
 
@@ -41,7 +45,7 @@ android {
 
         applicationId = namespace
         versionCode = resolvedVersionCode
-        versionName = "3.3.0"
+        versionName = "3.4.0"
         buildConfigField("Boolean", "DEFAULT_DISPLAY_EXTRA_INFO", "false")
         buildConfigField("Boolean", "ENABLE_PAUSE_FADE", "true")
         buildConfigField("Boolean", "ENABLE_INNERTUBE", "true")
@@ -214,7 +218,6 @@ androidComponents {
 kotlin {
     compilerOptions {
         optIn.add("kotlin.RequiresOptIn")
-        freeCompilerArgs.add("-Xannotation-default-target=param-property")
     }
     jvmToolchain(21)
 }
@@ -271,6 +274,7 @@ dependencies {
     implementation(libs.material.components)
     implementation(libs.androidx.core)
     implementation(libs.androidx.concurrent.futures)
+    implementation(libs.androidx.documentfile)
     implementation(libs.androidx.mediarouter)
     implementation(libs.androidx.appcompat)
     implementation(libs.androidx.fragment)

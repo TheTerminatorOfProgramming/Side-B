@@ -68,8 +68,13 @@ import com.ttop.audiodeck.ui.screen.notice.AppNoticeViewModel
 import com.ttop.audiodeck.ui.screen.onboard.OnboardViewModel
 import com.ttop.audiodeck.ui.screen.tageditor.TagEditorViewModel
 import com.ttop.audiodeck.ui.screen.trivia.SongTriviaViewModel
+import com.ttop.audiodeck.ui.screen.update.AndroidApkVerifier
+import com.ttop.audiodeck.ui.screen.update.AndroidUpdateNotifier
+import com.ttop.audiodeck.ui.screen.update.OkHttpUpdateDownloader
+import com.ttop.audiodeck.ui.screen.update.UpdateManager
 import com.ttop.audiodeck.ui.screen.update.UpdateViewModel
 import com.ttop.audiodeck.ui.screen.video.MusicVideoViewModel
+import java.io.File
 import org.koin.android.ext.koin.androidApplication
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.dsl.viewModel
@@ -79,7 +84,7 @@ import org.koin.dsl.module
 val networkModule = module {
     factory { jsonHttpClient(okHttpClient = get()) }
     factory { provideOkHttp(context = get()) }
-    single { GitHubService(context = androidContext(), client = get()) }
+    single { GitHubService(client = get()) }
     single { DeezerService(client = get()) }
     single { LastFmService(client = get()) }
     single { ListenBrainzService(client = get()) }
@@ -90,6 +95,14 @@ val networkModule = module {
     single { InnerTubeService(client = get()) }
     single { YouTubeCaptionsService(client = get()) }
     single { AppNoticeService(client = get()) }
+    single {
+        UpdateManager(
+            updatesDir = File(androidContext().cacheDir, "updates"),
+            downloader = OkHttpUpdateDownloader(baseClient = get()),
+            apkVerifier = AndroidApkVerifier(context = androidContext()),
+            notifier = AndroidUpdateNotifier(context = androidContext())
+        )
+    }
     single { QueueStateHolder() }
 }
 
@@ -408,7 +421,7 @@ private val viewModule = module {
     }
 
     viewModel {
-        UpdateViewModel(updateService = get())
+        UpdateViewModel(updateService = get(), updateManager = get())
     }
 
     viewModel {

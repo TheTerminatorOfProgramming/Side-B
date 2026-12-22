@@ -16,7 +16,6 @@
  */
 package com.ttop.audiodeck.data.remote.github
 
-import android.content.Context
 import com.ttop.audiodeck.data.remote.github.model.GitHubRelease
 import com.ttop.audiodeck.data.remote.github.model.GitHubTreeResponse
 import io.ktor.client.HttpClient
@@ -26,7 +25,7 @@ import io.ktor.client.request.headers
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 
-class GitHubService(private val context: Context, private val client: HttpClient, private val authToken: String? = null) {
+class GitHubService(private val client: HttpClient, private val authToken: String? = null) {
 
     private suspend fun get(url: String): HttpResponse {
         return client.get(url) {
@@ -39,13 +38,8 @@ class GitHubService(private val context: Context, private val client: HttpClient
     private suspend fun fetchStableRelease(user: String, repo: String): GitHubRelease =
         get("${GITHUB_API_URL}repos/$user/$repo/releases/latest").body()
 
-    suspend fun latestRelease(user: String = DEFAULT_USER, repo: String = DEFAULT_REPO): GitHubRelease {
-        val stableRelease = fetchStableRelease(user, repo)
-        if (stableRelease.hasApk && stableRelease.isNewer(context)) {
-            return stableRelease
-        }
-        return stableRelease
-    }
+    suspend fun latestRelease(user: String = DEFAULT_USER, repo: String = DEFAULT_REPO): GitHubRelease =
+        fetchStableRelease(user, repo)
 
     suspend fun fetchTree(
         owner: String,

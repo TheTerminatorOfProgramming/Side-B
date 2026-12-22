@@ -36,6 +36,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ttop.audiodeck.BuildConfig
@@ -121,12 +122,16 @@ fun AboutHeader(
                 overflow = TextOverflow.Ellipsis
             )
 
-            val statusText = if (BuildConfig.BUILD_TYPE.equals("beta", ignoreCase = true)) {
-                stringResource(R.string.unofficial)
-            } else if (BuildConfig.BUILD_TYPE.equals("release", ignoreCase = true)) {
-                stringResource(R.string.official)
-            } else {
-                null
+            val statusText = when {
+                BuildConfig.BUILD_TYPE.equals("beta", ignoreCase = true) -> {
+                    stringResource(R.string.unofficial)
+                }
+                BuildConfig.BUILD_TYPE.equals("release", ignoreCase = true) ||
+                    BuildConfig.BUILD_TYPE.equals("githubRelease", ignoreCase = true) ||
+                    BuildConfig.BUILD_TYPE.equals("playRelease", ignoreCase = true) -> {
+                    stringResource(R.string.official)
+                }
+                else -> null
             }
 
             statusText?.let { text ->
@@ -157,8 +162,10 @@ fun AboutHeader(
                 text = stringResource(R.string.generative_ai),
                 color = composeColor1,
                 style = MaterialTheme.typography.bodySmall,
+                textAlign = TextAlign.Center,
                 maxLines = 2,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.fillMaxWidth()
             )
         }
 

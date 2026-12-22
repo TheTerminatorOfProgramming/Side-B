@@ -75,6 +75,7 @@ import com.ttop.audiodeck.ui.screen.lyrics.LyricsViewModel
 import com.ttop.audiodeck.ui.screen.notice.AppNoticeCheckResult
 import com.ttop.audiodeck.ui.screen.notice.AppNoticeViewModel
 import com.ttop.audiodeck.ui.screen.scrobbling.ScrobblingServiceLoginFragment
+import com.ttop.audiodeck.ui.screen.update.UpdateDialog
 import com.ttop.audiodeck.ui.screen.update.UpdateSearchResult
 import com.ttop.audiodeck.ui.screen.update.UpdateViewModel
 import com.ttop.audiodeck.ui.theme.AudioDeckTheme
@@ -174,6 +175,7 @@ class SettingsFragment : AbsMainActivityFragment() {
                     }.collectAsStateWithLifecycle(initialValue = null)
 
                     val updateEvent by updateViewModel.updateEventObservable.observeAsState()
+                    val updateInstallState by updateViewModel.downloadState.collectAsStateWithLifecycle()
                     val updateResult = updateEvent?.peekContent()
                     val isSearchingForUpdate = updateResult?.state == UpdateSearchResult.State.Searching
                     val lastUpdateSearchMillis = when (updateResult?.state) {
@@ -203,6 +205,7 @@ class SettingsFragment : AbsMainActivityFragment() {
                         bluetoothDevices,
                         isSearchingForUpdate,
                         lastUpdateSearchMillis,
+                        updateInstallState,
                         isCheckingAppNotices,
                         activeAlbumArtColors
                     ) {
@@ -214,6 +217,7 @@ class SettingsFragment : AbsMainActivityFragment() {
                             bluetoothDevices = bluetoothDevices,
                             isSearchingForUpdate = isSearchingForUpdate,
                             lastUpdateSearchMillis = lastUpdateSearchMillis,
+                            updateInstallState = updateInstallState,
                             isCheckingAppNotices = isCheckingAppNotices,
                             albumArtThemeColors = activeAlbumArtColors
                         )
@@ -443,7 +447,18 @@ class SettingsFragment : AbsMainActivityFragment() {
                 appNoticeViewModel.checkForNotices(fromUser = true)
             }
             KEY_SEARCH_FOR_UPDATE -> {
-                updateViewModel.searchForUpdate(fromUser = true)
+                if (hasActiveUpdateDialogState(updateViewModel.downloadState.value) &&
+                    updateViewModel.latestRelease != null
+                ) {
+                    val fragmentManager = requireActivity().supportFragmentManager
+                    if (!fragmentManager.isStateSaved &&
+                        fragmentManager.findFragmentByTag(UpdateDialog.TAG) == null
+                    ) {
+                        UpdateDialog().show(fragmentManager, UpdateDialog.TAG)
+                    }
+                } else {
+                    updateViewModel.searchForUpdate(fromUser = true)
+                }
             }
             KEY_ABOUT -> {
                 findActivityNavController(R.id.fragment_container).navigate(R.id.nav_about)
