@@ -56,6 +56,7 @@ import androidx.compose.ui.text.font.FontWeight
 import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.ui.component.compose.ApplyDialogWindowUiEffect
 import com.ttop.audiodeck.ui.component.compose.UiEffectSurface
+import com.ttop.audiodeck.ui.component.compose.rememberHostModalBottomSheetProperties
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.selectAll
@@ -571,7 +572,8 @@ private fun LyricsEditorMenuBottomSheet(
         sheetState = sheetState,
         containerColor = Color.Transparent,
         dragHandle = null,
-        tonalElevation = 0.dp
+        tonalElevation = 0.dp,
+        properties = rememberHostModalBottomSheetProperties()
     ) {
         ApplyDialogWindowUiEffect()
 

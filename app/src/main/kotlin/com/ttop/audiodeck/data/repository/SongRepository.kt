@@ -30,6 +30,7 @@ import com.ttop.audiodeck.data.local.MetadataReader
 import com.ttop.audiodeck.data.local.library.AudioFormatSupport
 import com.ttop.audiodeck.data.local.library.CustomLibraryScanner
 import com.ttop.audiodeck.data.local.room.LibraryDao
+import com.ttop.audiodeck.data.mapper.isSupportedAudioFile
 import com.ttop.audiodeck.data.mapper.toIndexedSongs
 import com.ttop.audiodeck.data.mapper.toSong
 import com.ttop.audiodeck.data.model.Album
@@ -164,7 +165,7 @@ class RealSongRepository(
             var songs: List<Song> = emptyList()
             if (uri.scheme == ContentResolver.SCHEME_CONTENT) {
                 val indexed = libraryDao.getSongByContentUri(uri.toString())
-                if (indexed != null) {
+                if (indexed != null && indexed.isSupportedAudioFile()) {
                     songs = listOf(indexed.toSong(resolvedFromFile = true))
                 }
             } else if (uri.scheme == ContentResolver.SCHEME_FILE) {
@@ -239,7 +240,10 @@ class RealSongRepository(
             val id = mediaItem.mediaId.toLongOrNull()
             if (id != null) {
                 val entity = libraryDao.getSongById(id)
-                if (entity != null && (ignoreLibrarySettings || entity.duration >= MIN_DURATION_MS)) {
+                if (entity != null &&
+                    entity.isSupportedAudioFile() &&
+                    (ignoreLibrarySettings || entity.duration >= MIN_DURATION_MS)
+                ) {
                     return@withContext entity.toSong(resolvedFromFile = resolvedFromFile)
                 }
             }
@@ -253,6 +257,9 @@ class RealSongRepository(
         val entity = libraryDao.getSongByData(filePath)
             ?: libraryDao.getSongByContentUri(filePath)
             ?: return Song.emptySong
+        if (!entity.isSupportedAudioFile()) {
+            return Song.emptySong
+        }
         if (!ignoreLibrarySettings && entity.duration < MIN_DURATION_MS) {
             return Song.emptySong
         }
@@ -270,6 +277,7 @@ class RealSongRepository(
     private fun resolveSongById(songId: Long): Song {
         if (songId <= 0L) return Song.emptySong
         val entity = libraryDao.getSongById(songId) ?: return Song.emptySong
+        if (!entity.isSupportedAudioFile()) return Song.emptySong
         return entity.toSong(resolvedFromFile = false)
     }
 
@@ -290,7 +298,7 @@ class RealSongRepository(
                     val resolvedName = fileName
                     if (!resolvedName.isNullOrEmpty() && fileSize > 0L) {
                         val matched = libraryDao.getSongByFileNameAndSize(resolvedName, fileSize)
-                        if (matched != null) {
+                        if (matched != null && matched.isSupportedAudioFile()) {
                             song = matched.toSong(resolvedFromFile = true)
                         }
                     }
@@ -306,9 +314,12 @@ class RealSongRepository(
             val fallbackName = fileName?.takeIf { it.isNotBlank() }
                 ?: uri.lastPathSegment?.substringAfterLast('/')
                 ?: "Audio"
-            val looksLikeAudio = dataMimeType == null ||
-                dataMimeType.equals("application/octet-stream", ignoreCase = true) ||
-                AudioFormatSupport.isAudioFile(fallbackName, dataMimeType)
+            val isExplicitlyNonAudio = AudioFormatSupport.isNonAudioFile(fallbackName, dataMimeType)
+            val looksLikeAudio = !isExplicitlyNonAudio && (
+                dataMimeType == null ||
+                    dataMimeType.equals("application/octet-stream", ignoreCase = true) ||
+                    AudioFormatSupport.isAudioFile(fallbackName, dataMimeType)
+                )
 
             if (looksLikeAudio) {
                 var title: String? = null

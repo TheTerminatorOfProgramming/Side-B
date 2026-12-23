@@ -23,6 +23,7 @@ import com.ttop.audiodeck.data.local.MetadataReader
 import com.ttop.audiodeck.data.local.room.IndexedSongEntity
 import com.ttop.audiodeck.data.local.room.LibraryDao
 import com.ttop.audiodeck.data.local.room.LibraryFolderEntity
+import com.ttop.audiodeck.data.mapper.isSupportedAudioFile
 import com.ttop.audiodeck.data.model.Album
 import com.ttop.audiodeck.data.model.Artist
 import java.io.File
@@ -531,12 +532,15 @@ class CustomLibraryScanner(
                 refreshedMeta?.lastModifiedSeconds ?: nowSeconds,
                 existing.dateModified + 1L
             )
+            val displayName = refreshedMeta?.displayName ?: existing.fileName
+            val mimeType = refreshedMeta?.mimeType ?: existing.mimeType
+            if (!LibraryIdGenerator.isAudioFile(displayName, mimeType)) continue
             val discovered = DiscoveredAudioFile(
                 treeUri = existing.treeUri,
                 contentUri = uriStr,
                 folderPath = existing.folderPath,
-                displayName = refreshedMeta?.displayName ?: existing.fileName,
-                mimeType = refreshedMeta?.mimeType ?: existing.mimeType,
+                displayName = displayName,
+                mimeType = mimeType,
                 size = refreshedMeta?.size ?: existing.size,
                 lastModifiedSeconds = refreshedModSeconds,
                 folderArtUri = existing.folderArtUri,
@@ -602,7 +606,23 @@ class CustomLibraryScanner(
         runCatching {
             refreshFolderUriCache()
             val songs = libraryDao.getAllSongsUnfiltered()
-            LibraryContentUriCache.putAll(songs)
+            val audioSongs = ArrayList<IndexedSongEntity>(songs.size)
+            val nonAudioIds = ArrayList<Long>()
+            for (song in songs) {
+                if (song.isSupportedAudioFile()) {
+                    audioSongs.add(song)
+                } else {
+                    nonAudioIds.add(song.id)
+                }
+            }
+            if (nonAudioIds.isNotEmpty()) {
+                nonAudioIds.chunked(UPSERT_CHUNK_SIZE).forEach { chunk ->
+                    libraryDao.deleteSongsByIdsSync(chunk)
+                }
+                LibraryContentUriCache.removeIds(nonAudioIds)
+                notifyLibraryChanged()
+            }
+            LibraryContentUriCache.putAll(audioSongs)
         }
     }
 
@@ -1260,8 +1280,9 @@ class CustomLibraryScanner(
         ): List<Long> {
             return existingSongs
                 .filter { song ->
-                    song.contentUri !in seenUris &&
-                        (song.treeUri !in activeTreeUris || song.treeUri in scannedTreeUris)
+                    !song.isSupportedAudioFile() ||
+                        (song.contentUri !in seenUris &&
+                            (song.treeUri !in activeTreeUris || song.treeUri in scannedTreeUris))
                 }
                 .map { it.id }
         }

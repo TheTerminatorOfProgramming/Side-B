@@ -200,14 +200,56 @@ class CustomLibraryScannerHelperTest {
         assertEquals(listOf(2L, 4L), toPrune)
     }
 
-    private fun indexedSong(id: Long, uri: String, treeUri: String): com.ttop.audiodeck.data.local.room.IndexedSongEntity {
+    @Test
+    fun resolveSongIdsToPrune_alwaysPrunesPreviouslyIndexedVideoFiles() {
+        val existing = listOf(
+            indexedSong(
+                id = 1L,
+                uri = "content://tree1/track.flac",
+                treeUri = "content://tree1",
+                fileName = "track.flac",
+                mimeType = "audio/flac"
+            ),
+            indexedSong(
+                id = 2L,
+                uri = "content://tree1/video.mp4",
+                treeUri = "content://tree1",
+                fileName = "video.mp4",
+                mimeType = "audio/mp4"
+            ),
+            indexedSong(
+                id = 3L,
+                uri = "content://tree2/video.webm",
+                treeUri = "content://tree2",
+                fileName = "video.webm",
+                mimeType = "audio/webm"
+            )
+        )
+
+        val toPrune = CustomLibraryScanner.resolveSongIdsToPrune(
+            existingSongs = existing,
+            seenUris = setOf("content://tree1/track.flac"),
+            activeTreeUris = setOf("content://tree1", "content://tree2"),
+            scannedTreeUris = setOf("content://tree1")
+        )
+
+        assertEquals(listOf(2L, 3L), toPrune)
+    }
+
+    private fun indexedSong(
+        id: Long,
+        uri: String,
+        treeUri: String,
+        fileName: String = "$id.flac",
+        mimeType: String = "audio/flac"
+    ): com.ttop.audiodeck.data.local.room.IndexedSongEntity {
         return com.ttop.audiodeck.data.local.room.IndexedSongEntity(
             id = id,
             contentUri = uri,
             treeUri = treeUri,
             folderPath = "/Music",
-            data = "/Music/$id.flac",
-            fileName = "$id.flac",
+            data = "/Music/$fileName",
+            fileName = fileName,
             title = "Track $id",
             trackNumber = 1,
             year = 2026,
@@ -224,7 +266,7 @@ class CustomLibraryScannerHelperTest {
             genreName = null,
             folderArtUri = null,
             lyricsFileUri = null,
-            mimeType = "audio/flac"
+            mimeType = mimeType
         )
     }
 }

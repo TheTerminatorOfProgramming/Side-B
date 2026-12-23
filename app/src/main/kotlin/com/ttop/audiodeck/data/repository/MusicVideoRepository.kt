@@ -21,6 +21,7 @@ import android.content.Context
 import android.util.Log
 import com.ttop.audiodeck.BuildConfig
 import com.ttop.audiodeck.core.model.player.MusicVideoProvider
+import com.ttop.audiodeck.data.local.LocalMusicVideoResolver
 import com.ttop.audiodeck.data.remote.youtube.InnerTubeService
 import com.ttop.audiodeck.data.remote.youtube.YouTubeService
 import com.ttop.audiodeck.data.remote.youtube.YouTubeVideoMatcher
@@ -58,7 +59,8 @@ data class MusicVideoLookupResult(
 class MusicVideoRepository(
     private val context: Context,
     private val youTubeService: YouTubeService,
-    private val innerTubeService: InnerTubeService
+    private val innerTubeService: InnerTubeService,
+    private val localMusicVideoResolver: LocalMusicVideoResolver = LocalMusicVideoResolver(context)
 ) {
     private val cacheMutex = Mutex()
     private val json = Json {
@@ -68,11 +70,7 @@ class MusicVideoRepository(
     private var memoryCache: MutableMap<String, CachedMusicVideoEntry>? = null
 
     fun resolveActiveProvider(): MusicVideoProvider {
-        return if (!BuildConfig.ENABLE_INNERTUBE) {
-            MusicVideoProvider.Official
-        } else {
-            Preferences.musicVideoProvider
-        }
+        return Preferences.musicVideoProvider.coerceForBuild(BuildConfig.ENABLE_INNERTUBE)
     }
 
     fun resolveActiveApiKey(): String {
@@ -81,14 +79,66 @@ class MusicVideoRepository(
 
     fun hasBuiltInApiKey(): Boolean = BuildConfig.YOUTUBE_API_KEY.isNotBlank()
 
+    suspend fun hasLocalMusicVideo(
+        songFilePath: String,
+        songContentUri: String?,
+        songTitle: String
+    ): Boolean = withContext(Dispatchers.IO) {
+        localMusicVideoResolver.findLocalMusicVideos(
+            songFilePath = songFilePath,
+            songContentUri = songContentUri,
+            songTitle = songTitle,
+            location = Preferences.localMusicVideoLocation,
+            customFolderUri = Preferences.localMusicVideoFolderUri
+        ).isNotEmpty()
+    }
+
     suspend fun findMusicVideo(
         songId: Long,
         songTitle: String,
         songArtist: String,
         songDurationMs: Long,
+        songFilePath: String = "",
+        songContentUri: String? = null,
         forceRefresh: Boolean = false
     ): MusicVideoLookupResult = withContext(Dispatchers.IO) {
         val provider = resolveActiveProvider()
+        if (provider.usesLocalVideos) {
+            val localMatches = localMusicVideoResolver.findLocalMusicVideos(
+                songFilePath = songFilePath,
+                songContentUri = songContentUri,
+                songTitle = songTitle,
+                location = Preferences.localMusicVideoLocation,
+                customFolderUri = Preferences.localMusicVideoFolderUri
+            )
+            if (localMatches.isNotEmpty()) {
+                val localCandidates = localMatches.map { match ->
+                    MusicVideoCandidate(
+                        videoId = "$LOCAL_VIDEO_ID_PREFIX${match.uri}",
+                        title = songTitle.ifBlank { match.displayName.substringBeforeLast('.') },
+                        channelTitle = match.displayName,
+                        durationMs = match.durationMs ?: songDurationMs.takeIf { it > 0L },
+                        embeddable = true,
+                        localUri = match.uri
+                    )
+                }
+                return@withContext MusicVideoLookupResult(
+                    selectedVideo = localCandidates.first(),
+                    candidates = localCandidates,
+                    fromCache = false,
+                    providerUsed = provider
+                )
+            }
+            if (provider.isLocalOnly) {
+                return@withContext MusicVideoLookupResult(
+                    selectedVideo = null,
+                    candidates = emptyList(),
+                    fromCache = false,
+                    providerUsed = provider
+                )
+            }
+        }
+
         val cacheKey = YouTubeVideoMatcher.buildCacheKey(songTitle, songArtist)
         if (!forceRefresh) {
             val cached = getCachedEntry(songId, cacheKey)
@@ -105,7 +155,8 @@ class MusicVideoRepository(
         }
 
         val ranked = when (provider) {
-            MusicVideoProvider.InnerTube -> {
+            MusicVideoProvider.InnerTube,
+            MusicVideoProvider.LocalOrInnerTube -> {
                 innerTubeService.searchMusicVideos(
                     songTitle = songTitle,
                     songArtist = songArtist,
@@ -113,7 +164,8 @@ class MusicVideoRepository(
                 )
             }
 
-            MusicVideoProvider.Official -> {
+            MusicVideoProvider.Official,
+            MusicVideoProvider.LocalOrOfficial -> {
                 val apiKey = resolveActiveApiKey()
                 youTubeService.searchMusicVideos(
                     songTitle = songTitle,
@@ -122,6 +174,8 @@ class MusicVideoRepository(
                     apiKey = apiKey
                 )
             }
+
+            MusicVideoProvider.LocalOnly -> emptyList()
         }
 
         val best = ranked.firstOrNull()
@@ -151,14 +205,17 @@ class MusicVideoRepository(
         selectedVideoId: String,
         candidates: List<MusicVideoCandidate>
     ) = withContext(Dispatchers.IO) {
-        if (candidates.isEmpty()) return@withContext
+        val remoteCandidates = candidates.filterNot { it.isLocal }
+        if (remoteCandidates.isEmpty() || selectedVideoId.startsWith(LOCAL_VIDEO_ID_PREFIX)) {
+            return@withContext
+        }
         val cacheKey = YouTubeVideoMatcher.buildCacheKey(songTitle, songArtist)
         saveCachedEntry(
             CachedMusicVideoEntry(
                 songId = songId,
                 cacheKey = cacheKey,
                 selectedVideoId = selectedVideoId,
-                candidates = candidates,
+                candidates = remoteCandidates,
                 updatedAtMs = System.currentTimeMillis()
             )
         )
@@ -244,5 +301,6 @@ class MusicVideoRepository(
         private const val TAG = "MusicVideoRepository"
         private const val CACHE_FILE_NAME = "music_video_cache.json"
         private const val MAX_CACHE_ENTRIES = 500
+        private const val LOCAL_VIDEO_ID_PREFIX = "local:"
     }
 }

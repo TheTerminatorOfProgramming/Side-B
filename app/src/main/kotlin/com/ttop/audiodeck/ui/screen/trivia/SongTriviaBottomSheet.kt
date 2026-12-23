@@ -49,6 +49,8 @@ import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.player.PlayerColorScheme
 import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
+import com.ttop.audiodeck.ui.component.compose.SyncDialogSystemBarsEffect
+import com.ttop.audiodeck.ui.component.compose.rememberHostModalBottomSheetProperties
 import com.ttop.audiodeck.util.Preferences
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -73,8 +75,11 @@ fun SongTriviaBottomSheet(
         sheetState = sheetState,
         containerColor = Color.Transparent,
         dragHandle = null,
-        tonalElevation = 0.dp
+        tonalElevation = 0.dp,
+        properties = rememberHostModalBottomSheetProperties()
     ) {
+        SyncDialogSystemBarsEffect()
+
         Surface(
             modifier = Modifier.fillMaxWidth(),
             color = playerColorScheme.surface,

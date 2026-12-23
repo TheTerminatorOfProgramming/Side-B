@@ -17,11 +17,14 @@
 
 package com.ttop.audiodeck.ui.screen.onboard
 
+import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.provider.MediaStore
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
@@ -66,6 +69,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.LocalContentColor
@@ -1390,6 +1394,32 @@ private fun ConfigurationStepContent(
     val restoreState by viewModel.restoreState.collectAsStateWithLifecycle()
     RestoreDialog(state = restoreState, onRestart = onRestartRequired)
 
+    val replayGainScanState by viewModel.replayGainScanState.collectAsStateWithLifecycle()
+    val replayGainWriteLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartIntentSenderForResult()
+    ) { result ->
+        viewModel.onReplayGainWritePermissionResult(
+            context = context,
+            granted = result.resultCode == Activity.RESULT_OK
+        )
+    }
+
+    LaunchedEffect(replayGainScanState.pendingWriteUris) {
+        val uris = replayGainScanState.pendingWriteUris
+            .filter { it.authority == MediaStore.AUTHORITY }
+        if (uris.isNotEmpty()) {
+            viewModel.consumeReplayGainPendingWriteUris()
+            runCatching {
+                val pendingIntent = MediaStore.createWriteRequest(context.contentResolver, uris)
+                replayGainWriteLauncher.launch(
+                    IntentSenderRequest.Builder(pendingIntent.intentSender).build()
+                )
+            }.onFailure {
+                viewModel.onReplayGainWritePermissionResult(context, granted = false)
+            }
+        }
+    }
+
     LaunchedEffect(Unit) {
         if (requiresBackupFolder) {
             context.showToast(R.string.select_backup_folder_required)
@@ -1624,6 +1654,99 @@ private fun ConfigurationStepContent(
                     }
 
                     preferences.edit { putBoolean(IGNORE_ARTICLES_WHEN_SORTING, newValue) }
+                },
+                shapes = ListItemDefaults.segmentedShapes(0, 1).let {
+                    it.copy(
+                        shape = it.shape,
+                        selectedShape = it.shape,
+                        pressedShape = it.shape,
+                        focusedShape = it.shape,
+                        hoveredShape = it.shape,
+                        draggedShape = it.shape
+                    )
+                }
+            )
+        }
+
+        item { Spacer(modifier = Modifier.height(24.dp)) }
+
+        sectionHeader(R.string.replay_gain)
+
+        item {
+            val isScanActive = replayGainScanState.isPreparing || replayGainScanState.isScanning
+            val scanSummary = when {
+                replayGainScanState.isPreparing -> stringResource(R.string.rg_scan_preparing)
+                replayGainScanState.isScanning -> stringResource(
+                    R.string.rg_scan_scanning,
+                    replayGainScanState.currentIndex,
+                    replayGainScanState.totalCount,
+                    replayGainScanState.currentTitle
+                )
+                !replayGainScanState.statusMessage.isNullOrEmpty() -> replayGainScanState.statusMessage
+                else -> stringResource(R.string.onboard_replay_gain_scan_summary)
+            }
+            val startScan = {
+                hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
+                viewModel.prepareReplayGainScan(context)
+            }
+            val cancelScan = {
+                hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
+                viewModel.cancelReplayGainScan(context)
+            }
+
+            OnboardPreference(
+                title = stringResource(R.string.rg_scan_library),
+                summary = scanSummary,
+                leadingIcon = painterResource(R.drawable.ic_sound_sampler_24dp),
+                leadingIconTint = MaterialTheme.colorScheme.surface,
+                onClick = if (isScanActive) null else startScan,
+                trailingContent = {
+                    Button(
+                        onClick = if (isScanActive) cancelScan else startScan,
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                        colors = ButtonColors(
+                            containerColor = MaterialTheme.colorScheme.surface,
+                            contentColor = MaterialTheme.colorScheme.primary,
+                            disabledContainerColor = MaterialTheme.colorScheme.surface.copy(0.5f),
+                            disabledContentColor = MaterialTheme.colorScheme.primary.copy(0.5f)
+                        ),
+                        shape = RoundedCornerShape(18.dp)
+                    ) {
+                        Text(
+                            text = stringResource(
+                                if (isScanActive) {
+                                    R.string.rg_scan_cancel
+                                } else {
+                                    R.string.onboard_replay_gain_scan_action
+                                }
+                            ),
+                            style = MaterialTheme.typography.labelLarge
+                        )
+                    }
+                },
+                supportingContent = if (isScanActive) {
+                    {
+                        if (replayGainScanState.isPreparing) {
+                            LinearProgressIndicator(
+                                color = MaterialTheme.colorScheme.surface,
+                                trackColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.25f),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(bottom = 8.dp)
+                            )
+                        } else {
+                            LinearProgressIndicator(
+                                progress = { replayGainScanState.progress },
+                                color = MaterialTheme.colorScheme.surface,
+                                trackColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.25f),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(bottom = 8.dp)
+                            )
+                        }
+                    }
+                } else {
+                    null
                 },
                 shapes = ListItemDefaults.segmentedShapes(0, 1).let {
                     it.copy(

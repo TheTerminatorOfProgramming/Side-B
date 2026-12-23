@@ -19,6 +19,7 @@ package com.ttop.audiodeck.ui.component.base
 
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
+import android.app.Dialog
 import android.graphics.Bitmap
 import android.graphics.Color.TRANSPARENT
 import android.os.Bundle
@@ -38,9 +39,15 @@ import androidx.core.view.ViewGroupCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.view.drawToBitmap
+import androidx.fragment.app.DialogFragment
+import androidx.fragment.app.Fragment
+import androidx.fragment.app.FragmentManager
 import androidx.interpolator.view.animation.FastOutSlowInInterpolator
+import com.google.android.material.bottomsheet.BottomSheetBehavior
+import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.color.DynamicColors
 import com.google.android.material.color.DynamicColorsOptions
+import java.util.WeakHashMap
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.theme.AppTheme.Companion.createAppTheme
 import com.ttop.audiodeck.core.model.theme.CustomThemeColorOverlay
@@ -61,6 +68,39 @@ abstract class AbsThemeActivity : AppCompatActivity() {
     private var isThemeFadeDeferred = false
     private var isThemeFadeAnimating = false
     private var themeFadeFallbackRunnable: Runnable? = null
+    private val dialogBottomSheetCallbacks =
+        WeakHashMap<BottomSheetDialog, BottomSheetBehavior.BottomSheetCallback>()
+
+    var isLightStatusBarAppearance: Boolean = false
+        private set
+    var isLightNavigationBarAppearance: Boolean = false
+        private set
+
+    private val dialogSystemBarLifecycleCallbacks =
+        object : FragmentManager.FragmentLifecycleCallbacks() {
+            override fun onFragmentViewCreated(
+                fm: FragmentManager,
+                f: Fragment,
+                v: View,
+                savedInstanceState: Bundle?
+            ) {
+                if (f is DialogFragment) {
+                    f.dialog?.let { syncDialogSystemBars(it, attachBottomSheetGuard = false) }
+                }
+            }
+
+            override fun onFragmentStarted(fm: FragmentManager, f: Fragment) {
+                if (f is DialogFragment) {
+                    f.dialog?.let { syncDialogSystemBars(it, attachBottomSheetGuard = true) }
+                }
+            }
+
+            override fun onFragmentStopped(fm: FragmentManager, f: Fragment) {
+                if (f is DialogFragment) {
+                    (f.dialog as? BottomSheetDialog)?.let { detachBottomSheetSystemBarGuard(it) }
+                }
+            }
+        }
 
     val isThemeFadePending: Boolean
         get() = themeFadeOverlay != null
@@ -68,6 +108,8 @@ abstract class AbsThemeActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         updateTheme()
         val initialSurfaceLight = surfaceColor().isColorLight
+        isLightStatusBarAppearance = initialSurfaceLight
+        isLightNavigationBarAppearance = initialSurfaceLight
         val systemBarStyle = if (initialSurfaceLight) {
             SystemBarStyle.light(TRANSPARENT, TRANSPARENT)
         } else {
@@ -78,6 +120,10 @@ abstract class AbsThemeActivity : AppCompatActivity() {
             navigationBarStyle = systemBarStyle
         )
         super.onCreate(savedInstanceState)
+        supportFragmentManager.registerFragmentLifecycleCallbacks(
+            dialogSystemBarLifecycleCallbacks,
+            true
+        )
         windowInsetsController = WindowCompat.getInsetsController(window, window.decorView)
         window.isNavigationBarContrastEnforced = false
         window.decorView.isForceDarkAllowed = false
@@ -316,22 +362,88 @@ abstract class AbsThemeActivity : AppCompatActivity() {
     }
 
     fun setLightStatusBar(lightStatusBar: Boolean = surfaceColor().isColorLight) {
+        isLightStatusBarAppearance = lightStatusBar
         val controller = windowInsetsController
             ?: WindowCompat.getInsetsController(window, window.decorView).also {
                 windowInsetsController = it
             }
         controller.isAppearanceLightStatusBars = lightStatusBar
+        syncActiveDialogFragmentSystemBars()
     }
 
     fun setLightNavigationBar(lightNavigationBar: Boolean = surfaceColor().isColorLight) {
+        isLightNavigationBarAppearance = lightNavigationBar
         val controller = windowInsetsController
             ?: WindowCompat.getInsetsController(window, window.decorView).also {
                 windowInsetsController = it
             }
         controller.isAppearanceLightNavigationBars = lightNavigationBar
+        syncActiveDialogFragmentSystemBars()
+    }
+
+    fun syncDialogWindowSystemBars(dialogWindow: Window) {
+        val dialogController = WindowCompat.getInsetsController(dialogWindow, dialogWindow.decorView)
+        if (dialogController.isAppearanceLightStatusBars != isLightStatusBarAppearance) {
+            dialogController.isAppearanceLightStatusBars = isLightStatusBarAppearance
+        }
+        if (dialogController.isAppearanceLightNavigationBars != isLightNavigationBarAppearance) {
+            dialogController.isAppearanceLightNavigationBars = isLightNavigationBarAppearance
+        }
+        if (dialogWindow.isNavigationBarContrastEnforced) {
+            dialogWindow.isNavigationBarContrastEnforced = false
+        }
+    }
+
+    private fun syncDialogSystemBars(dialog: Dialog, attachBottomSheetGuard: Boolean) {
+        val dialogWindow = dialog.window ?: return
+        syncDialogWindowSystemBars(dialogWindow)
+        if (!attachBottomSheetGuard || dialog !is BottomSheetDialog) return
+
+        dialogWindow.decorView.post {
+            if (isFinishing || isDestroyed || !dialog.isShowing) return@post
+            syncDialogWindowSystemBars(dialogWindow)
+            detachBottomSheetSystemBarGuard(dialog)
+            val callback = object : BottomSheetBehavior.BottomSheetCallback() {
+                override fun onStateChanged(bottomSheet: View, newState: Int) {
+                    if (dialog.isShowing) {
+                        syncDialogWindowSystemBars(dialogWindow)
+                    }
+                }
+
+                override fun onSlide(bottomSheet: View, slideOffset: Float) {
+                    if (dialog.isShowing) {
+                        syncDialogWindowSystemBars(dialogWindow)
+                    }
+                }
+            }
+            dialogBottomSheetCallbacks[dialog] = callback
+            dialog.behavior.addBottomSheetCallback(callback)
+        }
+    }
+
+    private fun detachBottomSheetSystemBarGuard(dialog: BottomSheetDialog) {
+        dialogBottomSheetCallbacks.remove(dialog)?.let { existing ->
+            runCatching { dialog.behavior.removeBottomSheetCallback(existing) }
+        }
+    }
+
+    private fun syncActiveDialogFragmentSystemBars(fm: FragmentManager = supportFragmentManager) {
+        for (fragment in fm.fragments) {
+            if (fragment is DialogFragment) {
+                fragment.dialog?.window?.let { syncDialogWindowSystemBars(it) }
+            }
+            if (fragment.isAdded) {
+                syncActiveDialogFragmentSystemBars(fragment.childFragmentManager)
+            }
+        }
     }
 
     override fun onDestroy() {
+        supportFragmentManager.unregisterFragmentLifecycleCallbacks(dialogSystemBarLifecycleCallbacks)
+        dialogBottomSheetCallbacks.entries.forEach { entry ->
+            runCatching { entry.key.behavior.removeBottomSheetCallback(entry.value) }
+        }
+        dialogBottomSheetCallbacks.clear()
         super.onDestroy()
         clearThemeFadeOverlay()
         oldFreezeOverlay?.let { overlay ->

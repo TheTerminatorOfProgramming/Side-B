@@ -45,6 +45,7 @@ import com.ttop.audiodeck.data.remote.youtube.InnerTubeService
 import com.ttop.audiodeck.data.remote.youtube.YouTubeCaptionsService
 import com.ttop.audiodeck.data.remote.youtube.YouTubeService
 import com.ttop.audiodeck.playback.QueueStateHolder
+import com.ttop.audiodeck.playback.ReplayGainScanManager
 import com.ttop.audiodeck.playback.SleepTimer
 import com.ttop.audiodeck.playback.equalizer.EqualizerManager
 import com.ttop.audiodeck.playback.processor.BalanceAudioProcessor
@@ -155,6 +156,9 @@ private val mainModule = module {
             libraryDao = get(),
             mediaEventBus = get()
         )
+    }
+    single {
+        ReplayGainScanManager(songRepository = get())
     }
     factory {
         BackupManager(
@@ -351,7 +355,7 @@ private val viewModule = module {
             equalizerManager = get(),
             audioOutputObserver = get(),
             mediaStoreWriter = get(),
-            songRepository = get()
+            replayGainScanManager = get()
         )
     }
 
@@ -433,7 +437,10 @@ private val viewModule = module {
     }
 
     viewModel {
-        OnboardViewModel(backupManager = get())
+        OnboardViewModel(
+            backupManager = get(),
+            replayGainScanManager = get()
+        )
     }
 
     viewModel {

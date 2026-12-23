@@ -26,6 +26,7 @@ import com.ttop.audiodeck.BuildConfig
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.CategoryInfo
 import com.ttop.audiodeck.core.model.lyrics.LyricsViewSettings
+import com.ttop.audiodeck.data.local.LocalMusicVideoResolver
 import com.ttop.audiodeck.data.model.network.NetworkFeature
 import com.ttop.audiodeck.extensions.utilities.dateStr
 import com.ttop.audiodeck.ui.component.preferences.ColorPalette
@@ -63,10 +64,13 @@ import com.ttop.audiodeck.util.GENERAL_THEME
 import com.ttop.audiodeck.util.GeneralTheme
 import com.ttop.audiodeck.util.HIDE_NAV_LABELS
 import com.ttop.audiodeck.util.HIDE_SEARCH_BAR
+import com.ttop.audiodeck.core.model.player.LocalMusicVideoLocation
 import com.ttop.audiodeck.core.model.player.MusicVideoProvider
 import com.ttop.audiodeck.util.LASTFM_LOGIN
 import com.ttop.audiodeck.util.LIBRARY_CATEGORIES
 import com.ttop.audiodeck.util.LISTENBRAINZ_LOGIN
+import com.ttop.audiodeck.util.LOCAL_MUSIC_VIDEO_FOLDER_URI
+import com.ttop.audiodeck.util.LOCAL_MUSIC_VIDEO_LOCATION
 import com.ttop.audiodeck.util.MUSIC_VIDEO_PROVIDER
 import com.ttop.audiodeck.util.YOUTUBE_API_KEY
 import com.ttop.audiodeck.util.LYRICS_GESTURE_DOUBLE_TAP
@@ -103,6 +107,7 @@ internal const val KEY_BACKUP_AND_RESTORE = "backup_and_restore"
 internal const val KEY_APP_NOTICES = "app_notices"
 internal const val KEY_SEARCH_FOR_UPDATE = "search_for_update"
 internal const val KEY_ABOUT = "about"
+internal const val KEY_GRANT_LOCAL_VIDEO_PERMISSION = "grant_local_video_permission"
 
 internal object SettingsCategoryId {
     const val LIBRARY = "library"
@@ -289,7 +294,11 @@ data class SettingsSnapshot(
     val listenBrainzScrobblingEnabled: Boolean,
     val listenBrainzNowPlayingEnabled: Boolean,
     val enableMusicVideo: Boolean,
+    val hasLocalVideoPermission: Boolean,
     val musicVideoProvider: String,
+    val localMusicVideoLocation: String,
+    val localMusicVideoFolderUri: String,
+    val hasLocalVideoFolderAccess: Boolean,
     val youtubeApiKeyConfigured: Boolean,
     val discogsApiEnabled: Boolean,
     val discogsApiKeyConfigured: Boolean,
@@ -407,14 +416,14 @@ fun readSettingsSnapshot(
         listenBrainzScrobblingEnabled = preferences.getBoolean(NetworkFeature.LISTENBRAINZ_SCROBBLING_ENABLED_KEY, false),
         listenBrainzNowPlayingEnabled = preferences.getBoolean(NetworkFeature.LISTENBRAINZ_NOW_PLAYING_ENABLED_KEY, false),
         enableMusicVideo = preferences.getBoolean(ENABLE_MUSIC_VIDEO, false),
-        musicVideoProvider = if (BuildConfig.ENABLE_INNERTUBE) {
-            MusicVideoProvider.fromPrefValue(
-                preferences.getString(MUSIC_VIDEO_PROVIDER, null),
-                default = MusicVideoProvider.InnerTube
-            ).prefValue
-        } else {
-            MusicVideoProvider.Official.prefValue
-        },
+        hasLocalVideoPermission = LocalMusicVideoResolver.hasVideoReadPermission(context),
+        musicVideoProvider = Preferences.musicVideoProvider.prefValue,
+        localMusicVideoLocation = Preferences.localMusicVideoLocation.prefValue,
+        localMusicVideoFolderUri = Preferences.localMusicVideoFolderUri,
+        hasLocalVideoFolderAccess = LocalMusicVideoResolver.hasPersistedReadAccess(
+            context = context,
+            treeUriString = Preferences.localMusicVideoFolderUri
+        ),
         youtubeApiKeyConfigured = preferences.getString(YOUTUBE_API_KEY, "").orEmpty().isNotBlank(),
         discogsApiEnabled = preferences.getBoolean(DISCOGS_API_ENABLED, false),
         discogsApiKeyConfigured = preferences.getString(DISCOGS_API_KEY, "").orEmpty().isNotBlank(),
@@ -1343,15 +1352,30 @@ fun buildSettingsCategories(
                     UiEffect.BrushedMetal.prefValue
                 )
             )
-            val musicVideoProviderOptions = listOf(
+            val musicVideoProviderOptions = MusicVideoProvider
+                .availableProviders(BuildConfig.ENABLE_INNERTUBE)
+                .map { provider ->
+                    SettingsChoiceOption(
+                        label = context.getString(provider.titleRes),
+                        value = provider.prefValue
+                    )
+                }
+            val selectedMusicVideoProvider = MusicVideoProvider.fromPrefValue(
+                snapshot.musicVideoProvider,
+                default = if (BuildConfig.ENABLE_INNERTUBE) {
+                    MusicVideoProvider.InnerTube
+                } else {
+                    MusicVideoProvider.Official
+                }
+            ).coerceForBuild(BuildConfig.ENABLE_INNERTUBE)
+            val localVideoLocationOptions = LocalMusicVideoLocation.entries.map { location ->
                 SettingsChoiceOption(
-                    context.getString(R.string.music_video_provider_official),
-                    MusicVideoProvider.Official.prefValue
-                ),
-                SettingsChoiceOption(
-                    context.getString(R.string.music_video_provider_innertube),
-                    MusicVideoProvider.InnerTube.prefValue
+                    label = context.getString(location.titleRes),
+                    value = location.prefValue
                 )
+            }
+            val selectedLocalVideoLocation = LocalMusicVideoLocation.fromPrefValue(
+                snapshot.localMusicVideoLocation
             )
             add(
                 SettingsCategorySpec(
@@ -1394,22 +1418,61 @@ fun buildSettingsCategories(
                                     )
                                 )
                                 if (snapshot.enableMusicVideo) {
-                                    if (BuildConfig.ENABLE_INNERTUBE) {
+                                    add(
+                                        SettingsItem.Choice(
+                                            key = MUSIC_VIDEO_PROVIDER,
+                                            iconRes = R.drawable.ic_hdmi_24dp,
+                                            title = context.getString(R.string.music_video_provider_title),
+                                            dialogTitle = context.getString(R.string.music_video_provider_title),
+                                            summary = selectedLabel(
+                                                musicVideoProviderOptions,
+                                                selectedMusicVideoProvider.prefValue
+                                            ),
+                                            selectedValue = selectedMusicVideoProvider.prefValue,
+                                            options = musicVideoProviderOptions
+                                        )
+                                    )
+                                    if (selectedMusicVideoProvider.usesLocalVideos) {
                                         add(
                                             SettingsItem.Choice(
-                                                key = MUSIC_VIDEO_PROVIDER,
-                                                iconRes = R.drawable.ic_hdmi_24dp,
-                                                title = context.getString(R.string.music_video_provider_title),
-                                                dialogTitle = context.getString(R.string.music_video_provider_title),
-                                                summary = selectedLabel(musicVideoProviderOptions, snapshot.musicVideoProvider),
-                                                selectedValue = snapshot.musicVideoProvider,
-                                                options = musicVideoProviderOptions
+                                                key = LOCAL_MUSIC_VIDEO_LOCATION,
+                                                iconRes = R.drawable.ic_folder_24dp,
+                                                title = context.getString(R.string.local_music_video_location_title),
+                                                dialogTitle = context.getString(R.string.local_music_video_location_title),
+                                                summary = selectedLabel(
+                                                    localVideoLocationOptions,
+                                                    selectedLocalVideoLocation.prefValue
+                                                ),
+                                                selectedValue = selectedLocalVideoLocation.prefValue,
+                                                options = localVideoLocationOptions
                                             )
                                         )
+                                        if (selectedLocalVideoLocation == LocalMusicVideoLocation.CustomFolder) {
+                                            val folderDisplay = snapshot.localMusicVideoFolderUri
+                                                .takeIf { it.isNotBlank() && snapshot.hasLocalVideoFolderAccess }
+                                                ?.let { LocalMusicVideoResolver.formatFolderDisplayPath(it) }
+                                                ?.takeIf { it.isNotBlank() }
+                                            add(
+                                                SettingsItem.Action(
+                                                    key = LOCAL_MUSIC_VIDEO_FOLDER_URI,
+                                                    iconRes = R.drawable.ic_folder_24dp,
+                                                    title = context.getString(R.string.local_music_video_folder_title),
+                                                    summary = folderDisplay
+                                                        ?: context.getString(R.string.local_music_video_folder_unset)
+                                                )
+                                            )
+                                        } else if (!snapshot.hasLocalVideoPermission) {
+                                            add(
+                                                SettingsItem.Action(
+                                                    key = KEY_GRANT_LOCAL_VIDEO_PERMISSION,
+                                                    iconRes = R.drawable.ic_lock_open_24dp,
+                                                    title = context.getString(R.string.music_video_grant_permission_title),
+                                                    summary = context.getString(R.string.music_video_grant_permission_summary)
+                                                )
+                                            )
+                                        }
                                     }
-                                    val isInnerTubeSelected = BuildConfig.ENABLE_INNERTUBE &&
-                                        snapshot.musicVideoProvider == MusicVideoProvider.InnerTube.prefValue
-                                    if (!isInnerTubeSelected) {
+                                    if (selectedMusicVideoProvider.usesOfficialApi) {
                                         add(
                                             SettingsItem.Action(
                                                 key = YOUTUBE_API_KEY,

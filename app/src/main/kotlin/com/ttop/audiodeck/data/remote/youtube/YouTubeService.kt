@@ -58,7 +58,6 @@ class YouTubeService(private val client: HttpClient) {
                 parameter("part", "snippet")
                 parameter("type", "video")
                 parameter("videoCategoryId", MUSIC_CATEGORY_ID)
-                parameter("videoEmbeddable", "true")
                 parameter("maxResults", maxResults)
                 parameter("q", query)
                 parameter("key", trimmedKey)

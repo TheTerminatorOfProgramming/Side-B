@@ -120,8 +120,12 @@ data class MusicVideoCandidate(
     val durationMs: Long? = null,
     val viewCount: Long? = null,
     val embeddable: Boolean = true,
-    val score: Int = 0
-)
+    val score: Int = 0,
+    val localUri: String? = null
+) {
+    val isLocal: Boolean
+        get() = !localUri.isNullOrBlank()
+}
 
 sealed class YouTubeSearchException(message: String, cause: Throwable? = null) : Exception(message, cause) {
     class MissingApiKey : YouTubeSearchException("YouTube Data API v3 key is not configured.")

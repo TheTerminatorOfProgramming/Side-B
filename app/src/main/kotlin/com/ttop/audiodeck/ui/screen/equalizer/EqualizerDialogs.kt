@@ -103,7 +103,9 @@ import com.ttop.audiodeck.ui.component.compose.DialogListItemWithRadio
 import com.ttop.audiodeck.ui.component.compose.EmptyView
 import com.ttop.audiodeck.ui.component.compose.EmptyViewColors
 import com.ttop.audiodeck.ui.component.compose.InputDialog
+import com.ttop.audiodeck.ui.component.compose.SyncDialogSystemBarsEffect
 import com.ttop.audiodeck.ui.component.compose.TipView
+import com.ttop.audiodeck.ui.component.compose.rememberHostModalBottomSheetProperties
 import com.ttop.audiodeck.util.Preferences
 
 private enum class ProfilesMode(@param:StringRes val nameRes: Int) {
@@ -545,8 +547,11 @@ private fun ProfileSelectorDialog(
             BottomSheetDefaults.DragHandle(
                 color = playerColorScheme.primary
             )
-        }
+        },
+        properties = rememberHostModalBottomSheetProperties()
     ) {
+        SyncDialogSystemBarsEffect()
+
         Column(
             Modifier
                 .fillMaxWidth()
@@ -1308,8 +1313,11 @@ private fun EqualizerMenuBottomSheet(
         sheetState = sheetState,
         containerColor = Color.Transparent,
         dragHandle = null,
-        tonalElevation = 0.dp
+        tonalElevation = 0.dp,
+        properties = rememberHostModalBottomSheetProperties()
     ) {
+        SyncDialogSystemBarsEffect()
+
         Surface(
             modifier = Modifier.fillMaxWidth(),
             color = playerColorScheme.surface,

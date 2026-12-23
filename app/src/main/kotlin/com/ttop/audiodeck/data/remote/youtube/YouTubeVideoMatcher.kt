@@ -190,7 +190,7 @@ object YouTubeVideoMatcher {
     ): List<MusicVideoCandidate> {
         return candidates
             .asSequence()
-            .filter { it.videoId.isNotBlank() && it.embeddable }
+            .filter { it.videoId.isNotBlank() }
             .distinctBy { it.videoId }
             .map { candidate ->
                 candidate.copy(
@@ -297,6 +297,12 @@ object YouTubeVideoMatcher {
         val views = candidate.viewCount
         if (views != null && views > 0L) {
             score += (ln(views.toDouble() + 1.0) / ln(10.0)).roundToInt().coerceIn(0, 10)
+        }
+
+        // 7. Mild preference for directly embeddable videos when otherwise equal,
+        // while keeping embed-restricted official music videos eligible for watch-page playback.
+        if (!candidate.embeddable) {
+            score -= 8
         }
 
         return score

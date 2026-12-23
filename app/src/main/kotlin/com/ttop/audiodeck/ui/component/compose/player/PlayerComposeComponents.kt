@@ -783,15 +783,6 @@ fun ComposeAlbumCoverPager(
         }
 
         if (isMusicVideoActive) {
-            val videoSlotModifier = if (fullBleed) {
-                Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 12.dp, vertical = 8.dp)
-            } else {
-                Modifier
-                    .fillMaxSize()
-                    .padding(artworkPadding)
-            }
             InlineMusicVideoSlot(
                 videoState = state.musicVideoState,
                 isPaused = !state.isPlaying && !state.autoPlayMusicVideo,
@@ -810,7 +801,7 @@ fun ComposeAlbumCoverPager(
                 onSwitchToInnerTube = actions.onMusicVideoSwitchToInnerTube,
                 onLoadCaptions = actions.onMusicVideoLoadCaptions,
                 onCloseVideo = actions.onMusicVideoClose,
-                modifier = videoSlotModifier
+                modifier = Modifier.fillMaxWidth()
             )
         }
 

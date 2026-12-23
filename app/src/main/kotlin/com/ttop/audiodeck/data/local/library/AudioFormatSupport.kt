@@ -37,16 +37,16 @@ object AudioFormatSupport {
         "wv", "ape", "dsf", "dff", "tta", "tak", "ofr", "ofs", "shn",
         // Opus / Ogg / Xiph
         "opus", "ogg", "oga", "ogx", "spx",
-        // AAC / MP4 / Apple
-        "m4a", "m4b", "m4p", "m4r", "mp4", "aac", "adts", "caf",
-        // Matroska / WebM
-        "mka", "weba", "webm",
-        // Windows Media / Musepack / Real
-        "wma", "mpc", "mpp", "mp+", "ra", "rm",
+        // AAC / M4A / Apple
+        "m4a", "m4b", "m4p", "m4r", "aac", "adts", "caf",
+        // Matroska / WebM audio
+        "mka", "weba",
+        // Windows Media / Musepack / RealAudio
+        "wma", "mpc", "mpp", "mp+", "ra",
         // Dolby / DTS / Surround
         "ac3", "eac3", "ec3", "ac4", "dts", "thd", "mlp",
-        // Mobile / Voice
-        "3gp", "3ga", "amr", "awb",
+        // Mobile / Voice audio
+        "3ga", "amr", "awb",
         // MIDI
         "mid", "midi", "xmf", "mxmf", "rtttl", "rtx", "ota", "imy"
     )
@@ -71,8 +71,10 @@ object AudioFormatSupport {
         "lrc", "ttml", "srt", "vtt", "ass", "ssa",
         // Images
         "jpg", "jpeg", "png", "webp", "gif", "bmp", "heic", "heif", "avif", "svg", "ico",
-        // Video-only containers
-        "mkv", "avi", "mov", "wmv", "flv", "f4v", "m4v", "mpg", "mpeg", "m2ts", "vob", "ogv", "3g2",
+        // Video containers
+        "mp4", "mkv", "webm", "m4v", "mov", "avi", "wmv", "flv", "f4v",
+        "mpg", "mpeg", "mpe", "m2v", "ts", "mts", "m2ts", "vob", "ogv",
+        "3gp", "3g2", "asf", "rm", "rmvb", "divx", "mp4v", "qt", "mxf",
         // Documents, archives, metadata, backups
         "txt", "nfo", "pdf", "md", "json", "xml", "html", "htm", "csv", "log",
         "zip", "rar", "7z", "tar", "gz", "bz2", "xz", "apk", "adbf", "nomedia"
@@ -109,7 +111,6 @@ object AudioFormatSupport {
         "m4b" to "audio/mp4",
         "m4p" to "audio/mp4",
         "m4r" to "audio/mp4",
-        "mp4" to "audio/mp4",
         "alac" to "audio/mp4",
         "aac" to "audio/aac",
         "adts" to "audio/aac",
@@ -121,8 +122,6 @@ object AudioFormatSupport {
         "wma" to "audio/x-ms-wma",
         "mka" to "audio/x-matroska",
         "weba" to "audio/webm",
-        "webm" to "audio/webm",
-        "3gp" to "audio/3gpp",
         "3ga" to "audio/3gpp",
         "amr" to "audio/amr",
         "awb" to "audio/amr-wb",
@@ -164,7 +163,6 @@ object AudioFormatSupport {
         "m4b" to "M4B Audiobook",
         "m4p" to "M4P Audio",
         "m4r" to "M4R Audio",
-        "mp4" to "MP4 Audio",
         "alac" to "ALAC",
         "aac" to "AAC",
         "adts" to "AAC (ADTS)",
@@ -177,8 +175,6 @@ object AudioFormatSupport {
         "wma" to "WMA",
         "mka" to "Matroska Audio",
         "weba" to "WebM Audio",
-        "webm" to "WebM Audio",
-        "3gp" to "3GPP Audio",
         "3ga" to "3GPP Audio",
         "amr" to "AMR-NB",
         "awb" to "AMR-WB",
@@ -259,9 +255,23 @@ object AudioFormatSupport {
         return mime.startsWith("audio/") || mime in AUDIO_APPLICATION_MIME_TYPES
     }
 
+    fun isVideoMimeType(mimeType: String?): Boolean {
+        val mime = mimeType?.trim()?.lowercase(Locale.ROOT) ?: return false
+        return mime.startsWith("video/")
+    }
+
+    fun isNonAudioFile(displayName: String, mimeType: String?): Boolean {
+        val cleanName = displayName.substringAfterLast('/').substringAfterLast('\\')
+        if (cleanName.startsWith(".")) return true
+        if (isVideoMimeType(mimeType)) return true
+        val ext = extensionOf(cleanName)
+        return ext in NON_AUDIO_EXTENSIONS
+    }
+
     fun isAudioFile(displayName: String, mimeType: String?): Boolean {
         val cleanName = displayName.substringAfterLast('/').substringAfterLast('\\')
         if (cleanName.startsWith(".")) return false
+        if (isVideoMimeType(mimeType)) return false
         val ext = extensionOf(cleanName)
         if (ext in NON_AUDIO_EXTENSIONS) return false
         if (ext in AUDIO_EXTENSIONS) return true

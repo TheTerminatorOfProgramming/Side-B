@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.ui.input.pointer.pointerInput
@@ -286,7 +287,7 @@ fun CoverLyricsScreen(
                     contentPadding = if (isSyncedLyrics) syncedContentPadding else plainContentPadding,
                     contentColor = lyricsColor,
                     fadingEdges = FadingEdges(top = fadingTop, bottom = fadingBottom),
-                    textAlign = TextAlign.Center,
+                    textAlign = TextAlign.Start,
                     isPlaying = isPlaying,
                     onSeekTo = { position ->
                         playerViewModel.seekTo(position)
@@ -690,6 +691,8 @@ private fun LyricsSurface(
                 }
 
                 Column(
+                    verticalArrangement = Arrangement.Top,
+                    horizontalAlignment = Alignment.Start,
                     modifier = Modifier
                         .fillMaxSize()
                         .pointerInput(Unit) {
@@ -712,7 +715,7 @@ private fun LyricsSurface(
                         color = contentColor,
                         textAlign = textAlign,
                         style = settings.unsyncedStyle,
-                        modifier = Modifier.fillMaxSize()
+                        modifier = Modifier.fillMaxWidth()
                     )
                 }
             }

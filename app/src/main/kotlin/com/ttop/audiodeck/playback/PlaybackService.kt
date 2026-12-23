@@ -1199,7 +1199,7 @@ class PlaybackService :
             }
         }
         if (events.contains(Player.EVENT_IS_PLAYING_CHANGED) &&
-            !events.contains(Player.EVENT_MEDIA_ITEM_TRANSITION)) {
+            (player.isPlaying || !events.contains(Player.EVENT_MEDIA_ITEM_TRANSITION))) {
             updateEqualizerSessionState(player.isPlaying)
         }
         if (events.contains(Player.EVENT_REPEAT_MODE_CHANGED)) {
@@ -1475,6 +1475,13 @@ class PlaybackService :
     }
 
     private fun prepareEqualizerAndSoundSettings() {
+        val currentSessionId = player.exoPlayer.audioSessionId
+        if (currentSessionId != C.AUDIO_SESSION_ID_UNSET && currentSessionId > 0) {
+            equalizerManager.setSessionId(currentSessionId)
+        }
+        if (player.isPlaying) {
+            equalizerManager.setSessionIsActive(true)
+        }
         serviceScope.launch {
             equalizerManager.initializeEqualizer()
         }

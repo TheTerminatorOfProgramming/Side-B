@@ -17,6 +17,7 @@
 
 package com.ttop.audiodeck.ui.screen.settings
 
+import android.Manifest
 import android.bluetooth.BluetoothClass
 import android.bluetooth.BluetoothManager
 import android.content.Context
@@ -32,6 +33,7 @@ import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.appcompat.app.AppCompatDelegate.setDefaultNightMode
 import androidx.compose.runtime.DisposableEffect
@@ -57,11 +59,13 @@ import androidx.lifecycle.lifecycleScope
 import androidx.window.layout.WindowInfoTracker
 import coil3.SingletonImageLoader
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.data.local.LocalMusicVideoResolver
 import com.ttop.audiodeck.data.model.network.ScrobblingService
 import com.ttop.audiodeck.extensions.isDeviceFoldable
 import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.materialSharedAxis
 import com.ttop.audiodeck.extensions.navigation.findActivityNavController
+import com.ttop.audiodeck.extensions.openAppDetailsSettings
 import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.ui.component.base.AbsMainActivityFragment
 import com.ttop.audiodeck.ui.component.base.AbsThemeActivity
@@ -92,14 +96,20 @@ import com.ttop.audiodeck.util.ENABLE_MUSIC_VIDEO
 import com.ttop.audiodeck.util.EXPERIENCE_MODE
 import com.ttop.audiodeck.util.EXTRA_INFO
 import com.ttop.audiodeck.ui.component.preferences.dialog.DiscogsTokenDialogFragment
+import com.ttop.audiodeck.ui.screen.video.MusicVideoViewModel
 import com.ttop.audiodeck.ui.screen.video.YouTubeApiKeyDialogFragment
 import com.ttop.audiodeck.util.DISCOGS_API_KEY
 import com.ttop.audiodeck.util.LASTFM_LOGIN
 import com.ttop.audiodeck.util.LIBRARY_CATEGORIES
 import com.ttop.audiodeck.util.LISTENBRAINZ_LOGIN
+import com.ttop.audiodeck.util.LOCAL_MUSIC_VIDEO_FOLDER_URI
+import com.ttop.audiodeck.util.LOCAL_MUSIC_VIDEO_LOCATION
+import com.ttop.audiodeck.util.MUSIC_VIDEO_PROVIDER
 import com.ttop.audiodeck.util.YOUTUBE_API_KEY
 import com.ttop.audiodeck.util.ON_CLEAR_QUEUE_ACTION
 import com.ttop.audiodeck.core.model.CategoryInfo
+import com.ttop.audiodeck.core.model.player.LocalMusicVideoLocation
+import com.ttop.audiodeck.core.model.player.MusicVideoProvider
 import com.ttop.audiodeck.core.model.theme.AppExperienceMode
 import com.ttop.audiodeck.core.model.theme.CustomThemeColorOverlay
 import com.ttop.audiodeck.util.GENERAL_THEME
@@ -124,6 +134,89 @@ class SettingsFragment : AbsMainActivityFragment() {
     private val lyricsViewModel: LyricsViewModel by activityViewModel()
     private val updateViewModel: UpdateViewModel by activityViewModel()
     private val appNoticeViewModel: AppNoticeViewModel by activityViewModel()
+    private val musicVideoViewModel: MusicVideoViewModel by activityViewModel()
+    private var permissionRevision by mutableIntStateOf(0)
+    private var hadLocalVideoPermissionOnPause: Boolean = false
+    private var videoPermRationaleBeforeLaunch: Boolean = false
+    private var openAppSettingsIfPermanentlyDenied: Boolean = false
+
+    private val localVideoPermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            permissionRevision++
+            val shouldOpenSettingsOnPermanentDenial = openAppSettingsIfPermanentlyDenied
+            openAppSettingsIfPermanentlyDenied = false
+            if (granted) {
+                if (Preferences.showMusicVideo && Preferences.useLocalMusicVideos) {
+                    musicVideoViewModel.refresh()
+                }
+            } else {
+                val canShowRationaleAfter =
+                    shouldShowRequestPermissionRationale(Manifest.permission.READ_MEDIA_VIDEO)
+                showToast(R.string.music_video_permission_denied)
+                if (shouldOpenSettingsOnPermanentDenial &&
+                    !videoPermRationaleBeforeLaunch &&
+                    !canShowRationaleAfter
+                ) {
+                    requireContext().openAppDetailsSettings()
+                }
+            }
+        }
+
+    private val localVideoFolderLauncher =
+        registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { treeUri ->
+            if (treeUri != null) {
+                runCatching {
+                    requireContext().contentResolver.takePersistableUriPermission(
+                        treeUri,
+                        Intent.FLAG_GRANT_READ_URI_PERMISSION
+                    )
+                }.onFailure { t ->
+                    Log.w("SettingsFragment", "Failed to persist video folder URI permission: ${t.message}")
+                }
+                Preferences.localMusicVideoFolderUri = treeUri.toString()
+                permissionRevision++
+                showToast(R.string.local_music_video_folder_selected)
+                if (Preferences.showMusicVideo && Preferences.useLocalMusicVideos) {
+                    musicVideoViewModel.refresh()
+                }
+            }
+        }
+
+    override fun onResume() {
+        super.onResume()
+        val hasPermNow = LocalMusicVideoResolver.hasVideoReadPermission(requireContext())
+        permissionRevision++
+        if (hasPermNow && !hadLocalVideoPermissionOnPause &&
+            Preferences.showMusicVideo && Preferences.useLocalMusicVideos
+        ) {
+            musicVideoViewModel.refresh()
+        }
+        hadLocalVideoPermissionOnPause = hasPermNow
+    }
+
+    override fun onPause() {
+        super.onPause()
+        hadLocalVideoPermissionOnPause =
+            LocalMusicVideoResolver.hasVideoReadPermission(requireContext())
+    }
+
+    private fun requestLocalVideoPermission(openSettingsIfPermanentlyDenied: Boolean) {
+        if (LocalMusicVideoResolver.hasVideoReadPermission(requireContext())) {
+            permissionRevision++
+            return
+        }
+        videoPermRationaleBeforeLaunch =
+            shouldShowRequestPermissionRationale(Manifest.permission.READ_MEDIA_VIDEO)
+        this.openAppSettingsIfPermanentlyDenied = openSettingsIfPermanentlyDenied
+        localVideoPermissionLauncher.launch(Manifest.permission.READ_MEDIA_VIDEO)
+    }
+
+    private fun launchLocalVideoFolderPicker() {
+        val initialUri = LocalMusicVideoResolver.buildInitialVideoTreeUri(
+            Preferences.localMusicVideoFolderUri
+        )
+        localVideoFolderLauncher.launch(initialUri)
+    }
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -200,6 +293,7 @@ class SettingsFragment : AbsMainActivityFragment() {
 
                     val snapshot = remember(
                         prefsRevision,
+                        permissionRevision,
                         isTablet,
                         isFoldable,
                         bluetoothDevices,
@@ -394,6 +488,37 @@ class SettingsFragment : AbsMainActivityFragment() {
             }
             return
         }
+        if (key == MUSIC_VIDEO_PROVIDER) {
+            val selected = MusicVideoProvider.fromPrefValue(value, default = Preferences.musicVideoProvider)
+            Preferences.musicVideoProvider = selected
+            if (selected.usesLocalVideos &&
+                Preferences.localMusicVideoLocation == LocalMusicVideoLocation.SameAsSong
+            ) {
+                requestLocalVideoPermission(openSettingsIfPermanentlyDenied = false)
+            }
+            return
+        }
+        if (key == LOCAL_MUSIC_VIDEO_LOCATION) {
+            val selected = LocalMusicVideoLocation.fromPrefValue(value)
+            Preferences.localMusicVideoLocation = selected
+            when (selected) {
+                LocalMusicVideoLocation.SameAsSong -> {
+                    requestLocalVideoPermission(openSettingsIfPermanentlyDenied = false)
+                }
+                LocalMusicVideoLocation.CustomFolder -> {
+                    val currentUri = Preferences.localMusicVideoFolderUri
+                    if (currentUri.isBlank() ||
+                        !LocalMusicVideoResolver.hasPersistedReadAccess(requireContext(), currentUri)
+                    ) {
+                        launchLocalVideoFolderPicker()
+                    }
+                }
+            }
+            if (Preferences.showMusicVideo && Preferences.useLocalMusicVideos) {
+                musicVideoViewModel.refresh()
+            }
+            return
+        }
         preferences.edit { putString(key, value) }
         when (key) {
             PREFERRED_IMAGE_SIZE -> clearImageLoaderCache()
@@ -435,6 +560,12 @@ class SettingsFragment : AbsMainActivityFragment() {
             YOUTUBE_API_KEY -> {
                 YouTubeApiKeyDialogFragment()
                     .show(childFragmentManager, "YOUTUBE_API_KEY")
+            }
+            KEY_GRANT_LOCAL_VIDEO_PERMISSION -> {
+                requestLocalVideoPermission(openSettingsIfPermanentlyDenied = true)
+            }
+            LOCAL_MUSIC_VIDEO_FOLDER_URI -> {
+                launchLocalVideoFolderPicker()
             }
             DISCOGS_API_KEY -> {
                 DiscogsTokenDialogFragment()

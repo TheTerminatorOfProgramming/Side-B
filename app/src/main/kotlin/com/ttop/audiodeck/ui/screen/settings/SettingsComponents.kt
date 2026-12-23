@@ -105,6 +105,7 @@ import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.ui.component.compose.ApplyDialogWindowUiEffect
 import com.ttop.audiodeck.ui.component.compose.DialogListItemWithRadio
 import com.ttop.audiodeck.ui.component.compose.UiEffectSurface
+import com.ttop.audiodeck.ui.component.compose.rememberHostModalBottomSheetProperties
 import com.ttop.audiodeck.util.GeneralTheme
 import com.ttop.audiodeck.util.Preferences
 import kotlin.math.roundToInt
@@ -916,7 +917,8 @@ fun SettingsSingleChoiceBottomSheet(
         sheetState = sheetState,
         containerColor = Color.Transparent,
         dragHandle = null,
-        tonalElevation = 0.dp
+        tonalElevation = 0.dp,
+        properties = rememberHostModalBottomSheetProperties()
     ) {
         ApplyDialogWindowUiEffect()
 

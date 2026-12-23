@@ -18,11 +18,11 @@ class AudioFormatSupportTest {
             "master.wav", "master.wave",
             "studio.aiff", "studio.aif", "studio.aifc",
             "legacy.wma",
-            "container.mka", "stream.weba", "audio.webm",
+            "container.mka", "stream.weba",
             "lossless.ape", "lossless.wv", "lossy.mpc",
             "hires.dsf", "hires.dff",
             "surround.ac3", "surround.eac3", "surround.ec3", "surround.ac4", "surround.dts", "surround.thd",
-            "voice.amr", "voice.awb", "clip.3gp", "clip.3ga",
+            "voice.amr", "voice.awb", "clip.3ga",
             "apple.caf", "trueaudio.tta", "takfile.tak",
             "synth.mid", "synth.midi"
         )
@@ -71,14 +71,34 @@ class AudioFormatSupportTest {
             "lyrics.ttml" to "application/xml",
             "cover.jpg" to "image/jpeg",
             "cover.png" to "image/png",
+            "music_video.mp4" to "video/mp4",
+            "music_video.mp4" to "audio/mp4",
+            "music_video.mp4" to null,
+            "music_video.MP4" to "application/octet-stream",
+            "music_video.webm" to "video/webm",
+            "music_video.webm" to "audio/webm",
+            "music_video.webm" to null,
+            "clip.3gp" to "video/3gpp",
+            "clip.3gp" to "audio/3gpp",
+            "clip.3gp" to null,
             "movie.mkv" to "video/x-matroska",
             "clip.avi" to "video/x-msvideo",
             "video.mov" to "video/quicktime",
             "video.m4v" to "video/mp4",
+            "stream.ts" to "video/mp2t",
+            "stream.ts" to null,
+            "clip.wmv" to "video/x-ms-wmv",
+            "clip.flv" to "video/x-flv",
+            "clip.ogv" to "video/ogg",
+            "clip.rm" to null,
+            "unknown_video.bin" to "video/mp4",
+            "unknown_video" to "video/x-matroska",
             "notes.txt" to "text/plain",
             "backup.adbf" to "application/octet-stream"
         )
-        for ((name, mime) in rejected) {
+        for (entry in rejected) {
+            val name = entry.first
+            val mime = entry.second
             assertFalse("Expected $name ($mime) to be rejected", AudioFormatSupport.isAudioFile(name, mime))
         }
     }
