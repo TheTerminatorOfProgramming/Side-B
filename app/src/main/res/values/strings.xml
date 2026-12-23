@@ -404,7 +404,6 @@
     <string name="backup_restore_title">Backup/Restore</string>
     <string name="checking_please_wait">Checking, please wait…</string>
     <string name="could_not_check_for_updates">Could not check for updates</string>
-    <string name="download_action">Download</string>
     <string name="download_and_install_action">Download &amp; Install</string>
     <string name="install_update_action">Install</string>
     <string name="retry_download_action">Retry</string>
@@ -505,7 +504,6 @@
     <string name="preview_sample_song_title">Sample Song Title</string>
     <string name="search_discogs">Search Discogs</string>
     <string name="theme_album_art">Album Art</string>
-    <string name="theme_album_art_summary">Dynamically extract primary, surface, and highlight colors from the current track\'s album art</string>
     <string name="widget_action_favourite">Favorite</string>
     <string name="widget_action_repeat">Repeat</string>
     <string name="widget_dynamic_colors_summary">Adapt widget colors to the current track artwork</string>
@@ -992,9 +990,6 @@
     <string name="use_device_rotation">Use device rotation setting</string>
     <string name="various_artists">Various Artists</string>
     <string name="vertical_flip">Vertical Flip</string>
-    <string name="waveform_progress_summary">Real-time waveform progress animation in the miniplayer</string>
-    <string name="waveform_progress_title">Waveform Progress Indicator</string>
-    <string name="waveform_seekbar_title">Waveform Seekbar</string>
     <string name="web_search">Web Search</string>
     <string name="weekly">Weekly</string>
     <string name="welcome_to_x">Welcome to %s</string>
