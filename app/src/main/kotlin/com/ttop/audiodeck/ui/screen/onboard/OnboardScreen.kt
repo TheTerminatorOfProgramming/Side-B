@@ -1188,6 +1188,13 @@ private fun ControlsStepContent(
                                 )
                             )
                         }
+                        add(
+                            GuideItem(
+                                R.string.guide_item_help_changelog_title,
+                                R.string.guide_item_help_changelog_desc,
+                                R.drawable.ic_info_24dp
+                            )
+                        )
                     }
                 )
             )

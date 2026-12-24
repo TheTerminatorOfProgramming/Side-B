@@ -11,9 +11,9 @@
       "type": "UNIVERSAL",
       "filters": [],
       "attributes": [],
-      "versionCode": 2026122100,
-      "versionName": "3.3.0",
-      "outputFile": "AudioDeck-3.3.0-universal.apk"
+      "versionCode": 2026122400,
+      "versionName": "3.4.0",
+      "outputFile": "AudioDeck-3.4.0-universal.apk"
     },
     {
       "type": "ONE_OF_MANY",
@@ -24,9 +24,9 @@
         }
       ],
       "attributes": [],
-      "versionCode": 2026122100,
-      "versionName": "3.3.0",
-      "outputFile": "AudioDeck-3.3.0-armeabi-v7a.apk"
+      "versionCode": 2026122400,
+      "versionName": "3.4.0",
+      "outputFile": "AudioDeck-3.4.0-armeabi-v7a.apk"
     },
     {
       "type": "ONE_OF_MANY",
@@ -37,22 +37,9 @@
         }
       ],
       "attributes": [],
-      "versionCode": 2026122100,
-      "versionName": "3.3.0",
-      "outputFile": "AudioDeck-3.3.0-x86.apk"
-    },
-    {
-      "type": "ONE_OF_MANY",
-      "filters": [
-        {
-          "filterType": "ABI",
-          "value": "x86_64"
-        }
-      ],
-      "attributes": [],
-      "versionCode": 2026122100,
-      "versionName": "3.3.0",
-      "outputFile": "AudioDeck-3.3.0-x86_64.apk"
+      "versionCode": 2026122400,
+      "versionName": "3.4.0",
+      "outputFile": "AudioDeck-3.4.0-x86.apk"
     },
     {
       "type": "ONE_OF_MANY",
@@ -63,9 +50,22 @@
         }
       ],
       "attributes": [],
-      "versionCode": 2026122100,
-      "versionName": "3.3.0",
-      "outputFile": "AudioDeck-3.3.0-arm64-v8a.apk"
+      "versionCode": 2026122400,
+      "versionName": "3.4.0",
+      "outputFile": "AudioDeck-3.4.0-arm64-v8a.apk"
+    },
+    {
+      "type": "ONE_OF_MANY",
+      "filters": [
+        {
+          "filterType": "ABI",
+          "value": "x86_64"
+        }
+      ],
+      "attributes": [],
+      "versionCode": 2026122400,
+      "versionName": "3.4.0",
+      "outputFile": "AudioDeck-3.4.0-x86_64.apk"
     }
   ],
   "elementType": "File",
@@ -74,22 +74,22 @@
       "minApi": 28,
       "maxApi": 30,
       "baselineProfiles": [
-        "baselineProfiles/1/AudioDeck-3.3.0-universal.dm",
-        "baselineProfiles/1/AudioDeck-3.3.0-armeabi-v7a.dm",
-        "baselineProfiles/1/AudioDeck-3.3.0-x86.dm",
-        "baselineProfiles/1/AudioDeck-3.3.0-x86_64.dm",
-        "baselineProfiles/1/AudioDeck-3.3.0-arm64-v8a.dm"
+        "baselineProfiles/1/AudioDeck-3.4.0-universal.dm",
+        "baselineProfiles/1/AudioDeck-3.4.0-armeabi-v7a.dm",
+        "baselineProfiles/1/AudioDeck-3.4.0-x86.dm",
+        "baselineProfiles/1/AudioDeck-3.4.0-arm64-v8a.dm",
+        "baselineProfiles/1/AudioDeck-3.4.0-x86_64.dm"
       ]
     },
     {
       "minApi": 31,
       "maxApi": 2147483647,
       "baselineProfiles": [
-        "baselineProfiles/0/AudioDeck-3.3.0-universal.dm",
-        "baselineProfiles/0/AudioDeck-3.3.0-armeabi-v7a.dm",
-        "baselineProfiles/0/AudioDeck-3.3.0-x86.dm",
-        "baselineProfiles/0/AudioDeck-3.3.0-x86_64.dm",
-        "baselineProfiles/0/AudioDeck-3.3.0-arm64-v8a.dm"
+        "baselineProfiles/0/AudioDeck-3.4.0-universal.dm",
+        "baselineProfiles/0/AudioDeck-3.4.0-armeabi-v7a.dm",
+        "baselineProfiles/0/AudioDeck-3.4.0-x86.dm",
+        "baselineProfiles/0/AudioDeck-3.4.0-arm64-v8a.dm",
+        "baselineProfiles/0/AudioDeck-3.4.0-x86_64.dm"
       ]
     }
   ],

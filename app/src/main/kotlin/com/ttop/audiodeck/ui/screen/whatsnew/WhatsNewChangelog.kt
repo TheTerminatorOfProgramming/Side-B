@@ -31,8 +31,14 @@ object WhatsNewChangelog {
     val releases: List<ChangelogRelease> = listOf(
         ChangelogRelease(
             versionName = "3.4.0",
-            subtitle = "In-app update installer, queue stop badge, UI polish, and stability fixes",
+            subtitle = "Local & restricted music videos, in-app update installer, queue stop badge, onboarding ReplayGain, and stability fixes",
             items = listOf(
+                ChangelogItem(
+                    title = "Local & Restricted Music Videos",
+                    description = "Play local music videos from your song folder or a separate folder in fullscreen, pick from unified Music Video Source options, and watch embed-restricted or age-restricted YouTube videos via watch-page fallback and in-app sign-in.",
+                    category = ChangeCategory.NEW,
+                    isExperimental = true,
+                ),
                 ChangelogItem(
                     title = "In-App Update Installer",
                     description = "Download, verify, and install GitHub updates directly inside AudioDeck with live progress, notifications, and retry controls.",
@@ -44,6 +50,11 @@ object WhatsNewChangelog {
                     category = ChangeCategory.NEW,
                 ),
                 ChangelogItem(
+                    title = "Onboarding ReplayGain Scanner",
+                    description = "Scan your library for ReplayGain loudness tags directly during initial setup with MediaStore write-permission prompts and live scan progress.",
+                    category = ChangeCategory.IMPROVED,
+                ),
+                ChangelogItem(
                     title = "Sound, Sleep Timer & Lyrics Controls",
                     description = "Highlighted active Speed & Pitch and Sleep Timer presets, fixed locked pitch visibility, widened the lyrics delay pill with a one-tap Reset chip, and added live scrubbing timestamps in Audio Preview.",
                     category = ChangeCategory.IMPROVED,
@@ -52,6 +63,16 @@ object WhatsNewChangelog {
                     title = "Backup & Restore Polish",
                     description = "Added a tappable active folder indicator, clearer Create vs. Open button hierarchy, a Change Folder empty-state action, and themed progress spinners.",
                     category = ChangeCategory.IMPROVED,
+                ),
+                ChangelogItem(
+                    title = "Help Changelog & Dynamic Telegram Links",
+                    description = "Reopen the What's New changelog anytime from Settings → Help & Updates, and open dynamically updated Telegram links from the About sheet without requiring an app update.",
+                    category = ChangeCategory.IMPROVED,
+                ),
+                ChangelogItem(
+                    title = "Audio-Only Library, Equalizer & Status Bar Fixes",
+                    description = "Excluded video files from the song list so only audio formats are indexed, hardened equalizer audio session attachment across track changes, aligned cover lyrics cleanly, and kept status bar colors consistent when opening menus, dialogs, and bottom sheets.",
+                    category = ChangeCategory.FIXED,
                 ),
                 ChangelogItem(
                     title = "Playback, Crossfade & Stop-After Fixes",

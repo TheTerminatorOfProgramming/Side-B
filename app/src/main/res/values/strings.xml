@@ -400,6 +400,7 @@
     <!--About preferences -->
     <string name="about_summary">AudioDeck %s, touch for details</string>
     <string name="about_title">About AudioDeck</string>
+    <string name="about_telegram_section_title">Telegram</string>
     <string name="backup_restore_summary">Manage app data backup &amp; restore</string>
     <string name="backup_restore_title">Backup/Restore</string>
     <string name="checking_please_wait">Checking, please wait…</string>
@@ -723,15 +724,17 @@
     <string name="guide_item_custom_colors_title">Album Art Theme</string>
     <string name="guide_item_dashboard_desc">Dedicated driving and desk layouts with synced lyrics, night dim, and Bluetooth or power triggers.</string>
     <string name="guide_item_dashboard_title">Car &amp; Desk Dashboard</string>
-    <string name="guide_item_device_eq_desc">Customize multi-band EQ, bind per-device AutoEQ profiles, and level volume with ReplayGain.</string>
+    <string name="guide_item_device_eq_desc">Customize multi-band EQ, bind per-device AutoEQ profiles, and scan or level track volume with ReplayGain.</string>
     <string name="guide_item_device_eq_title">Equalizer &amp; AutoEQ</string>
     <string name="guide_item_floating_nav_alphabet_desc">Swipe the floating navigation bar to switch tabs, scrub the capsule Alphabet Bar, and toggle options in persistent menus.</string>
     <string name="guide_item_floating_nav_alphabet_title">Floating Navigation</string>
     <string name="guide_item_floating_nav_limited_desc">Swipe across the floating navigation bar to switch tabs and scrub the Alphabet Bar to jump quickly.</string>
     <string name="guide_item_floating_nav_limited_title">Floating Navigation</string>
-    <string name="guide_item_lyrics_gesture_desc">Centered synced lyrics with customizable gestures, inline editor, delay offset controls, and pinch-to-resize.</string>
+    <string name="guide_item_help_changelog_desc">Revisit the What\'s New changelog, check live App Notices, and open dynamically updated Telegram and GitHub links anytime in Settings → Help &amp; Updates.</string>
+    <string name="guide_item_help_changelog_title">Changelog, Notices &amp; Links</string>
+    <string name="guide_item_lyrics_gesture_desc">Synced lyrics with customizable gestures, inline editor, delay offset controls, and pinch-to-resize.</string>
     <string name="guide_item_lyrics_gesture_title">Synced Lyrics</string>
-    <string name="guide_item_lyrics_limited_desc">View centered synced lyrics with tap or long-press gestures and pinch-to-resize.</string>
+    <string name="guide_item_lyrics_limited_desc">View synced lyrics with tap or long-press gestures and pinch-to-resize.</string>
     <string name="guide_item_lyrics_limited_title">Synced Lyrics</string>
     <string name="guide_item_miniplayer_desc">Tap or swipe up to expand the player, swipe album art to skip, and double-tap edges to seek.</string>
     <string name="guide_item_miniplayer_title">Floating Miniplayer</string>
@@ -739,7 +742,7 @@
     <string name="guide_item_music_folders_limited_desc">Automatically scans your internal Music folder on launch, with extra folders configurable in Settings.</string>
     <string name="guide_item_music_folders_limited_title">Automatic Music Scanner</string>
     <string name="guide_item_music_folders_title">Custom Library Scanner</string>
-    <string name="guide_item_music_video_desc">Watch matching YouTube music videos directly inside Now Playing with toggleable captions.</string>
+    <string name="guide_item_music_video_desc">Watch local music videos (same folder or custom folder) and YouTube videos—including restricted videos—right inside Now Playing with fullscreen and captions.</string>
     <string name="guide_item_music_video_title">In-App Music Videos</string>
     <string name="guide_item_player_styles_desc">Choose from Bento, Card, Classic, Dock, and Fade with live previews and customizable cover shapes.</string>
     <string name="guide_item_player_styles_title">Player Styles</string>

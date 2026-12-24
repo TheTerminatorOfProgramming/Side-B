@@ -38,6 +38,7 @@ import com.ttop.audiodeck.data.remote.lastfm.LastFmService
 import com.ttop.audiodeck.data.remote.listenbrainz.ListenBrainzService
 import com.ttop.audiodeck.data.remote.lyrics.LyricsDownloadService
 import com.ttop.audiodeck.data.remote.musicbrainz.MusicBrainzService
+import com.ttop.audiodeck.data.remote.about.TelegramLinksService
 import com.ttop.audiodeck.data.remote.notice.AppNoticeService
 import com.ttop.audiodeck.data.remote.provideOkHttp
 import com.ttop.audiodeck.data.remote.trivia.SongTriviaRepository
@@ -96,6 +97,7 @@ val networkModule = module {
     single { InnerTubeService(client = get()) }
     single { YouTubeCaptionsService(client = get()) }
     single { AppNoticeService(client = get()) }
+    single { TelegramLinksService(client = get()) }
     single {
         UpdateManager(
             updatesDir = File(androidContext().cacheDir, "updates"),
@@ -421,7 +423,7 @@ private val viewModule = module {
     }
 
     viewModel {
-        AboutViewModel()
+        AboutViewModel(telegramLinksService = get())
     }
 
     viewModel {

@@ -762,6 +762,10 @@ object Preferences : KoinComponent {
         dismissedAppNotices = trimmed
     }
 
+    var cachedTelegramLinksJson: String
+        get() = preferences.getString(CACHED_TELEGRAM_LINKS_JSON, "").orEmpty()
+        set(value) = preferences.edit { putString(CACHED_TELEGRAM_LINKS_JSON, value) }
+
     var navRailExpanded: Boolean
         get() = preferences.getBoolean(NAV_RAIL_EXPANDED, false)
         set(value) = preferences.edit { putBoolean(NAV_RAIL_EXPANDED, value) }
@@ -966,6 +970,7 @@ const val BOTTOM_SHEET_CORNER_RADIUS_FOLDABLE = "bottom_sheet_corner_radius_fold
 const val LAST_UPDATE_SEARCH = "last_update_search"
 const val LAST_APP_NOTICE_CHECK = "last_app_notice_check"
 const val DISMISSED_APP_NOTICES = "dismissed_app_notices"
+const val CACHED_TELEGRAM_LINKS_JSON = "cached_telegram_links_json"
 const val NAV_RAIL_EXPANDED = "nav_rail_expanded"
 const val LAST_UPDATE_VERSION_MAJOR = "last_update_version_major"
 const val LAST_UPDATE_VERSION_MINOR = "last_update_version_minor"

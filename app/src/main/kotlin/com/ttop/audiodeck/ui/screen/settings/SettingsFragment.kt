@@ -82,6 +82,7 @@ import com.ttop.audiodeck.ui.screen.scrobbling.ScrobblingServiceLoginFragment
 import com.ttop.audiodeck.ui.screen.update.UpdateDialog
 import com.ttop.audiodeck.ui.screen.update.UpdateSearchResult
 import com.ttop.audiodeck.ui.screen.update.UpdateViewModel
+import com.ttop.audiodeck.ui.screen.whatsnew.WhatsNewActivity
 import com.ttop.audiodeck.ui.theme.AudioDeckTheme
 import com.ttop.audiodeck.util.ALWAYS_SHOW_LYRICS
 import com.ttop.audiodeck.util.BOTTOM_SHEET_CORNER_RADIUS
@@ -576,6 +577,14 @@ class SettingsFragment : AbsMainActivityFragment() {
             }
             KEY_APP_NOTICES -> {
                 appNoticeViewModel.checkForNotices(fromUser = true)
+            }
+            KEY_WHATS_NEW -> {
+                startActivity(
+                    WhatsNewActivity.createIntent(
+                        context = requireContext(),
+                        fromSettings = true
+                    )
+                )
             }
             KEY_SEARCH_FOR_UPDATE -> {
                 if (hasActiveUpdateDialogState(updateViewModel.downloadState.value) &&

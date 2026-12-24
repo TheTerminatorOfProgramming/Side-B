@@ -105,6 +105,7 @@ internal const val KEY_FORCE_UTF8_LYRICS = "force_utf8_encoding_for_lyrics"
 internal const val KEY_CLEAR_LYRICS = "clear_lyrics"
 internal const val KEY_BACKUP_AND_RESTORE = "backup_and_restore"
 internal const val KEY_APP_NOTICES = "app_notices"
+internal const val KEY_WHATS_NEW = "whats_new"
 internal const val KEY_SEARCH_FOR_UPDATE = "search_for_update"
 internal const val KEY_ABOUT = "about"
 internal const val KEY_GRANT_LOCAL_VIDEO_PERMISSION = "grant_local_video_permission"
@@ -1553,6 +1554,17 @@ fun buildSettingsCategories(
                                     },
                                     enabled = !snapshot.isCheckingAppNotices,
                                     isLoading = snapshot.isCheckingAppNotices
+                                )
+                            )
+                            add(
+                                SettingsItem.Action(
+                                    key = KEY_WHATS_NEW,
+                                    iconRes = R.drawable.ic_auto_awesome_24dp,
+                                    title = context.getString(R.string.whats_new_title),
+                                    summary = context.getString(
+                                        R.string.whats_new_description,
+                                        snapshot.versionDisplayName
+                                    )
                                 )
                             )
                             if (snapshot.showInAppUpdates) {
