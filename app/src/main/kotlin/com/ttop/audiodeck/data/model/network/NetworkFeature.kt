@@ -5,6 +5,7 @@ import android.content.SharedPreferences
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import androidx.core.content.getSystemService
+import com.ttop.audiodeck.BuildConfig
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.util.Preferences.requireString
@@ -71,7 +72,7 @@ sealed class NetworkFeature(
 
     data object Updater : NetworkFeature(UPDATE_SEARCH_MODE_KEY, false) {
         override val isAvailableForCurrentPolicy: Boolean
-            get() = true
+            get() = !BuildConfig.BUILD_TYPE.equals("playRelease", ignoreCase = true)
 
         override val isEnabled: Boolean
             get() {

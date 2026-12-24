@@ -26,9 +26,12 @@ import com.ttop.audiodeck.BuildConfig
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.CategoryInfo
 import com.ttop.audiodeck.core.model.lyrics.LyricsViewSettings
+import com.ttop.audiodeck.data.local.LocalMusicVideoResolver
 import com.ttop.audiodeck.data.model.network.NetworkFeature
 import com.ttop.audiodeck.extensions.utilities.dateStr
 import com.ttop.audiodeck.ui.component.preferences.ColorPalette
+import com.ttop.audiodeck.ui.screen.update.UpdateInstallState
+import com.ttop.audiodeck.ui.screen.update.toMessageRes
 import com.ttop.audiodeck.util.ALBUM_SHUFFLE_MODE
 import com.ttop.audiodeck.util.ALWAYS_SHOW_LYRICS
 import com.ttop.audiodeck.util.ALWAYS_SKIP_TO_FIRST_VOCAL
@@ -61,10 +64,13 @@ import com.ttop.audiodeck.util.GENERAL_THEME
 import com.ttop.audiodeck.util.GeneralTheme
 import com.ttop.audiodeck.util.HIDE_NAV_LABELS
 import com.ttop.audiodeck.util.HIDE_SEARCH_BAR
+import com.ttop.audiodeck.core.model.player.LocalMusicVideoLocation
 import com.ttop.audiodeck.core.model.player.MusicVideoProvider
 import com.ttop.audiodeck.util.LASTFM_LOGIN
 import com.ttop.audiodeck.util.LIBRARY_CATEGORIES
 import com.ttop.audiodeck.util.LISTENBRAINZ_LOGIN
+import com.ttop.audiodeck.util.LOCAL_MUSIC_VIDEO_FOLDER_URI
+import com.ttop.audiodeck.util.LOCAL_MUSIC_VIDEO_LOCATION
 import com.ttop.audiodeck.util.MUSIC_VIDEO_PROVIDER
 import com.ttop.audiodeck.util.YOUTUBE_API_KEY
 import com.ttop.audiodeck.util.LYRICS_GESTURE_DOUBLE_TAP
@@ -99,8 +105,10 @@ internal const val KEY_FORCE_UTF8_LYRICS = "force_utf8_encoding_for_lyrics"
 internal const val KEY_CLEAR_LYRICS = "clear_lyrics"
 internal const val KEY_BACKUP_AND_RESTORE = "backup_and_restore"
 internal const val KEY_APP_NOTICES = "app_notices"
+internal const val KEY_WHATS_NEW = "whats_new"
 internal const val KEY_SEARCH_FOR_UPDATE = "search_for_update"
 internal const val KEY_ABOUT = "about"
+internal const val KEY_GRANT_LOCAL_VIDEO_PERMISSION = "grant_local_video_permission"
 
 internal object SettingsCategoryId {
     const val LIBRARY = "library"
@@ -287,7 +295,11 @@ data class SettingsSnapshot(
     val listenBrainzScrobblingEnabled: Boolean,
     val listenBrainzNowPlayingEnabled: Boolean,
     val enableMusicVideo: Boolean,
+    val hasLocalVideoPermission: Boolean,
     val musicVideoProvider: String,
+    val localMusicVideoLocation: String,
+    val localMusicVideoFolderUri: String,
+    val hasLocalVideoFolderAccess: Boolean,
     val youtubeApiKeyConfigured: Boolean,
     val discogsApiEnabled: Boolean,
     val discogsApiKeyConfigured: Boolean,
@@ -304,6 +316,7 @@ data class SettingsSnapshot(
     val updateSearchMode: String,
     val isSearchingForUpdate: Boolean,
     val lastUpdateSearchMillis: Long,
+    val updateInstallState: UpdateInstallState = UpdateInstallState.Idle,
     val isCheckingAppNotices: Boolean = false,
     val rerunOnboardAfterUpdate: Boolean,
     val versionDisplayName: String,
@@ -337,6 +350,7 @@ fun readSettingsSnapshot(
     bluetoothDevices: List<SettingsChoiceOption>,
     isSearchingForUpdate: Boolean,
     lastUpdateSearchMillis: Long,
+    updateInstallState: UpdateInstallState = UpdateInstallState.Idle,
     isCheckingAppNotices: Boolean = false,
     albumArtThemeColors: CustomThemeColorOverlay.ThemeColors? = null
 ): SettingsSnapshot {
@@ -403,14 +417,14 @@ fun readSettingsSnapshot(
         listenBrainzScrobblingEnabled = preferences.getBoolean(NetworkFeature.LISTENBRAINZ_SCROBBLING_ENABLED_KEY, false),
         listenBrainzNowPlayingEnabled = preferences.getBoolean(NetworkFeature.LISTENBRAINZ_NOW_PLAYING_ENABLED_KEY, false),
         enableMusicVideo = preferences.getBoolean(ENABLE_MUSIC_VIDEO, false),
-        musicVideoProvider = if (BuildConfig.ENABLE_INNERTUBE) {
-            MusicVideoProvider.fromPrefValue(
-                preferences.getString(MUSIC_VIDEO_PROVIDER, null),
-                default = MusicVideoProvider.InnerTube
-            ).prefValue
-        } else {
-            MusicVideoProvider.Official.prefValue
-        },
+        hasLocalVideoPermission = LocalMusicVideoResolver.hasVideoReadPermission(context),
+        musicVideoProvider = Preferences.musicVideoProvider.prefValue,
+        localMusicVideoLocation = Preferences.localMusicVideoLocation.prefValue,
+        localMusicVideoFolderUri = Preferences.localMusicVideoFolderUri,
+        hasLocalVideoFolderAccess = LocalMusicVideoResolver.hasPersistedReadAccess(
+            context = context,
+            treeUriString = Preferences.localMusicVideoFolderUri
+        ),
         youtubeApiKeyConfigured = preferences.getString(YOUTUBE_API_KEY, "").orEmpty().isNotBlank(),
         discogsApiEnabled = preferences.getBoolean(DISCOGS_API_ENABLED, false),
         discogsApiKeyConfigured = preferences.getString(DISCOGS_API_KEY, "").orEmpty().isNotBlank(),
@@ -427,6 +441,7 @@ fun readSettingsSnapshot(
         updateSearchMode = preferences.getString(NetworkFeature.UPDATE_SEARCH_MODE_KEY, "never") ?: "never",
         isSearchingForUpdate = isSearchingForUpdate,
         lastUpdateSearchMillis = lastUpdateSearchMillis,
+        updateInstallState = updateInstallState,
         isCheckingAppNotices = isCheckingAppNotices,
         rerunOnboardAfterUpdate = preferences.getBoolean(RERUN_ONBOARD_AFTER_UPDATE, true),
         versionDisplayName = BuildConfig.VERSION_NAME.replace("DEBUG", "ALPHA")
@@ -1338,15 +1353,30 @@ fun buildSettingsCategories(
                     UiEffect.BrushedMetal.prefValue
                 )
             )
-            val musicVideoProviderOptions = listOf(
+            val musicVideoProviderOptions = MusicVideoProvider
+                .availableProviders(BuildConfig.ENABLE_INNERTUBE)
+                .map { provider ->
+                    SettingsChoiceOption(
+                        label = context.getString(provider.titleRes),
+                        value = provider.prefValue
+                    )
+                }
+            val selectedMusicVideoProvider = MusicVideoProvider.fromPrefValue(
+                snapshot.musicVideoProvider,
+                default = if (BuildConfig.ENABLE_INNERTUBE) {
+                    MusicVideoProvider.InnerTube
+                } else {
+                    MusicVideoProvider.Official
+                }
+            ).coerceForBuild(BuildConfig.ENABLE_INNERTUBE)
+            val localVideoLocationOptions = LocalMusicVideoLocation.entries.map { location ->
                 SettingsChoiceOption(
-                    context.getString(R.string.music_video_provider_official),
-                    MusicVideoProvider.Official.prefValue
-                ),
-                SettingsChoiceOption(
-                    context.getString(R.string.music_video_provider_innertube),
-                    MusicVideoProvider.InnerTube.prefValue
+                    label = context.getString(location.titleRes),
+                    value = location.prefValue
                 )
+            }
+            val selectedLocalVideoLocation = LocalMusicVideoLocation.fromPrefValue(
+                snapshot.localMusicVideoLocation
             )
             add(
                 SettingsCategorySpec(
@@ -1389,22 +1419,61 @@ fun buildSettingsCategories(
                                     )
                                 )
                                 if (snapshot.enableMusicVideo) {
-                                    if (BuildConfig.ENABLE_INNERTUBE) {
+                                    add(
+                                        SettingsItem.Choice(
+                                            key = MUSIC_VIDEO_PROVIDER,
+                                            iconRes = R.drawable.ic_hdmi_24dp,
+                                            title = context.getString(R.string.music_video_provider_title),
+                                            dialogTitle = context.getString(R.string.music_video_provider_title),
+                                            summary = selectedLabel(
+                                                musicVideoProviderOptions,
+                                                selectedMusicVideoProvider.prefValue
+                                            ),
+                                            selectedValue = selectedMusicVideoProvider.prefValue,
+                                            options = musicVideoProviderOptions
+                                        )
+                                    )
+                                    if (selectedMusicVideoProvider.usesLocalVideos) {
                                         add(
                                             SettingsItem.Choice(
-                                                key = MUSIC_VIDEO_PROVIDER,
-                                                iconRes = R.drawable.ic_hdmi_24dp,
-                                                title = context.getString(R.string.music_video_provider_title),
-                                                dialogTitle = context.getString(R.string.music_video_provider_title),
-                                                summary = selectedLabel(musicVideoProviderOptions, snapshot.musicVideoProvider),
-                                                selectedValue = snapshot.musicVideoProvider,
-                                                options = musicVideoProviderOptions
+                                                key = LOCAL_MUSIC_VIDEO_LOCATION,
+                                                iconRes = R.drawable.ic_folder_24dp,
+                                                title = context.getString(R.string.local_music_video_location_title),
+                                                dialogTitle = context.getString(R.string.local_music_video_location_title),
+                                                summary = selectedLabel(
+                                                    localVideoLocationOptions,
+                                                    selectedLocalVideoLocation.prefValue
+                                                ),
+                                                selectedValue = selectedLocalVideoLocation.prefValue,
+                                                options = localVideoLocationOptions
                                             )
                                         )
+                                        if (selectedLocalVideoLocation == LocalMusicVideoLocation.CustomFolder) {
+                                            val folderDisplay = snapshot.localMusicVideoFolderUri
+                                                .takeIf { it.isNotBlank() && snapshot.hasLocalVideoFolderAccess }
+                                                ?.let { LocalMusicVideoResolver.formatFolderDisplayPath(it) }
+                                                ?.takeIf { it.isNotBlank() }
+                                            add(
+                                                SettingsItem.Action(
+                                                    key = LOCAL_MUSIC_VIDEO_FOLDER_URI,
+                                                    iconRes = R.drawable.ic_folder_24dp,
+                                                    title = context.getString(R.string.local_music_video_folder_title),
+                                                    summary = folderDisplay
+                                                        ?: context.getString(R.string.local_music_video_folder_unset)
+                                                )
+                                            )
+                                        } else if (!snapshot.hasLocalVideoPermission) {
+                                            add(
+                                                SettingsItem.Action(
+                                                    key = KEY_GRANT_LOCAL_VIDEO_PERMISSION,
+                                                    iconRes = R.drawable.ic_lock_open_24dp,
+                                                    title = context.getString(R.string.music_video_grant_permission_title),
+                                                    summary = context.getString(R.string.music_video_grant_permission_summary)
+                                                )
+                                            )
+                                        }
                                     }
-                                    val isInnerTubeSelected = BuildConfig.ENABLE_INNERTUBE &&
-                                        snapshot.musicVideoProvider == MusicVideoProvider.InnerTube.prefValue
-                                    if (!isInnerTubeSelected) {
+                                    if (selectedMusicVideoProvider.usesOfficialApi) {
                                         add(
                                             SettingsItem.Action(
                                                 key = YOUTUBE_API_KEY,
@@ -1430,11 +1499,31 @@ fun buildSettingsCategories(
         }
 
         // 9. Help & Updates
-        val updateSummary = if (snapshot.isSearchingForUpdate) {
-            context.getString(R.string.checking_please_wait)
-        } else {
-            context.getString(R.string.last_update_search_x, context.dateStr(snapshot.lastUpdateSearchMillis))
+        val updateInstallState = snapshot.updateInstallState
+        val isUpdateInProgress = updateInstallState is UpdateInstallState.Downloading ||
+            updateInstallState is UpdateInstallState.Installing
+        val updateSummary = when (updateInstallState) {
+            is UpdateInstallState.Downloading -> {
+                val percent = updateInstallState.progressPercent
+                if (percent != null) {
+                    context.getString(R.string.update_downloading_progress, percent)
+                } else {
+                    context.getString(R.string.downloading_update)
+                }
+            }
+            is UpdateInstallState.Installing -> context.getString(R.string.update_settings_installing)
+            is UpdateInstallState.ReadyToInstall -> context.getString(R.string.update_settings_ready_to_install)
+            is UpdateInstallState.PermissionRequired -> context.getString(R.string.update_settings_permission_required)
+            is UpdateInstallState.Failed -> context.getString(updateInstallState.reason.toMessageRes())
+            is UpdateInstallState.Idle,
+            is UpdateInstallState.Installed -> if (snapshot.isSearchingForUpdate) {
+                context.getString(R.string.checking_please_wait)
+            } else {
+                context.getString(R.string.last_update_search_x, context.dateStr(snapshot.lastUpdateSearchMillis))
+            }
         }
+        val updateActionEnabled = !snapshot.isSearchingForUpdate || hasActiveUpdateDialogState(updateInstallState)
+        val updateActionLoading = snapshot.isSearchingForUpdate || isUpdateInProgress
         add(
             SettingsCategorySpec(
                 id = SettingsCategoryId.ABOUT,
@@ -1467,6 +1556,17 @@ fun buildSettingsCategories(
                                     isLoading = snapshot.isCheckingAppNotices
                                 )
                             )
+                            add(
+                                SettingsItem.Action(
+                                    key = KEY_WHATS_NEW,
+                                    iconRes = R.drawable.ic_auto_awesome_24dp,
+                                    title = context.getString(R.string.whats_new_title),
+                                    summary = context.getString(
+                                        R.string.whats_new_description,
+                                        snapshot.versionDisplayName
+                                    )
+                                )
+                            )
                             if (snapshot.showInAppUpdates) {
                                 add(
                                     SettingsItem.Choice(
@@ -1485,8 +1585,8 @@ fun buildSettingsCategories(
                                         iconRes = R.drawable.ic_download_24dp,
                                         title = context.getString(R.string.search_for_update_title),
                                         summary = updateSummary,
-                                        enabled = !snapshot.isSearchingForUpdate,
-                                        isLoading = snapshot.isSearchingForUpdate
+                                        enabled = updateActionEnabled,
+                                        isLoading = updateActionLoading
                                     )
                                 )
                             }
@@ -1697,3 +1797,14 @@ internal fun computeTwoPaneGeometry(
         dividerWidthPx = defaultDividerWidthPx
     )
 }
+
+internal fun hasActiveUpdateDialogState(state: UpdateInstallState): Boolean = when (state) {
+    is UpdateInstallState.Downloading,
+    is UpdateInstallState.Installing,
+    is UpdateInstallState.ReadyToInstall,
+    is UpdateInstallState.PermissionRequired,
+    is UpdateInstallState.Failed -> true
+    is UpdateInstallState.Idle,
+    is UpdateInstallState.Installed -> false
+}
+

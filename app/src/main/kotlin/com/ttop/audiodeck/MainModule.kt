@@ -38,6 +38,7 @@ import com.ttop.audiodeck.data.remote.lastfm.LastFmService
 import com.ttop.audiodeck.data.remote.listenbrainz.ListenBrainzService
 import com.ttop.audiodeck.data.remote.lyrics.LyricsDownloadService
 import com.ttop.audiodeck.data.remote.musicbrainz.MusicBrainzService
+import com.ttop.audiodeck.data.remote.about.TelegramLinksService
 import com.ttop.audiodeck.data.remote.notice.AppNoticeService
 import com.ttop.audiodeck.data.remote.provideOkHttp
 import com.ttop.audiodeck.data.remote.trivia.SongTriviaRepository
@@ -45,6 +46,7 @@ import com.ttop.audiodeck.data.remote.youtube.InnerTubeService
 import com.ttop.audiodeck.data.remote.youtube.YouTubeCaptionsService
 import com.ttop.audiodeck.data.remote.youtube.YouTubeService
 import com.ttop.audiodeck.playback.QueueStateHolder
+import com.ttop.audiodeck.playback.ReplayGainScanManager
 import com.ttop.audiodeck.playback.SleepTimer
 import com.ttop.audiodeck.playback.equalizer.EqualizerManager
 import com.ttop.audiodeck.playback.processor.BalanceAudioProcessor
@@ -68,8 +70,13 @@ import com.ttop.audiodeck.ui.screen.notice.AppNoticeViewModel
 import com.ttop.audiodeck.ui.screen.onboard.OnboardViewModel
 import com.ttop.audiodeck.ui.screen.tageditor.TagEditorViewModel
 import com.ttop.audiodeck.ui.screen.trivia.SongTriviaViewModel
+import com.ttop.audiodeck.ui.screen.update.AndroidApkVerifier
+import com.ttop.audiodeck.ui.screen.update.AndroidUpdateNotifier
+import com.ttop.audiodeck.ui.screen.update.OkHttpUpdateDownloader
+import com.ttop.audiodeck.ui.screen.update.UpdateManager
 import com.ttop.audiodeck.ui.screen.update.UpdateViewModel
 import com.ttop.audiodeck.ui.screen.video.MusicVideoViewModel
+import java.io.File
 import org.koin.android.ext.koin.androidApplication
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.dsl.viewModel
@@ -79,7 +86,7 @@ import org.koin.dsl.module
 val networkModule = module {
     factory { jsonHttpClient(okHttpClient = get()) }
     factory { provideOkHttp(context = get()) }
-    single { GitHubService(context = androidContext(), client = get()) }
+    single { GitHubService(client = get()) }
     single { DeezerService(client = get()) }
     single { LastFmService(client = get()) }
     single { ListenBrainzService(client = get()) }
@@ -90,6 +97,15 @@ val networkModule = module {
     single { InnerTubeService(client = get()) }
     single { YouTubeCaptionsService(client = get()) }
     single { AppNoticeService(client = get()) }
+    single { TelegramLinksService(client = get()) }
+    single {
+        UpdateManager(
+            updatesDir = File(androidContext().cacheDir, "updates"),
+            downloader = OkHttpUpdateDownloader(baseClient = get()),
+            apkVerifier = AndroidApkVerifier(context = androidContext()),
+            notifier = AndroidUpdateNotifier(context = androidContext())
+        )
+    }
     single { QueueStateHolder() }
 }
 
@@ -142,6 +158,9 @@ private val mainModule = module {
             libraryDao = get(),
             mediaEventBus = get()
         )
+    }
+    single {
+        ReplayGainScanManager(songRepository = get())
     }
     factory {
         BackupManager(
@@ -338,7 +357,7 @@ private val viewModule = module {
             equalizerManager = get(),
             audioOutputObserver = get(),
             mediaStoreWriter = get(),
-            songRepository = get()
+            replayGainScanManager = get()
         )
     }
 
@@ -404,11 +423,11 @@ private val viewModule = module {
     }
 
     viewModel {
-        AboutViewModel()
+        AboutViewModel(telegramLinksService = get())
     }
 
     viewModel {
-        UpdateViewModel(updateService = get())
+        UpdateViewModel(updateService = get(), updateManager = get())
     }
 
     viewModel {
@@ -420,7 +439,10 @@ private val viewModule = module {
     }
 
     viewModel {
-        OnboardViewModel(backupManager = get())
+        OnboardViewModel(
+            backupManager = get(),
+            replayGainScanManager = get()
+        )
     }
 
     viewModel {

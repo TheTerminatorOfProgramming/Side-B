@@ -1,9 +1,7 @@
 package com.ttop.audiodeck.ui.screen.update
 
-import android.app.DownloadManager
 import android.content.Context
-import android.util.Log
-import androidx.core.content.getSystemService
+import android.content.Intent
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.map
@@ -12,22 +10,23 @@ import com.ttop.audiodeck.core.model.task.Event
 import com.ttop.audiodeck.data.remote.github.GitHubService
 import com.ttop.audiodeck.data.remote.github.model.GitHubRelease
 import com.ttop.audiodeck.util.Preferences
-import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import java.util.Date
 
-class UpdateViewModel(private val updateService: GitHubService): ViewModel() {
-
-    private val ioHandler = CoroutineExceptionHandler { _, throwable ->
-        Log.e("UpdateViewModel", "Update search failed!", throwable)
-    }
+class UpdateViewModel(
+    private val updateService: GitHubService,
+    private val updateManager: UpdateManager,
+) : ViewModel() {
 
     private val _updateSearch = MutableLiveData(UpdateSearchResult())
     val updateEventObservable = _updateSearch.map { Event(it) }
     val updateEvent get() = updateEventObservable.value
 
-    val latestRelease get() = updateEvent?.peekContent()?.data
+    val latestRelease get() = updateEvent?.peekContent()?.data ?: downloadState.value.releaseOrNull()
+
+    val downloadState: StateFlow<UpdateInstallState> = updateManager.state
 
     fun searchForUpdate(fromUser: Boolean) =
         viewModelScope.launch(Dispatchers.IO) {
@@ -65,18 +64,31 @@ class UpdateViewModel(private val updateService: GitHubService): ViewModel() {
             }
         }
 
-    fun downloadUpdate(context: Context, release: GitHubRelease) =
-        viewModelScope.launch(Dispatchers.IO + ioHandler) {
-            val downloadRequest = release.getDownloadRequest()
-            if (downloadRequest != null) {
-                val downloadManager = context.getSystemService<DownloadManager>()
-                if (downloadManager != null) {
-                    val lastUpdateId = Preferences.lastUpdateId
-                    if (lastUpdateId != -1L) {
-                        downloadManager.remove(lastUpdateId)
-                    }
-                    Preferences.lastUpdateId = downloadManager.enqueue(downloadRequest)
-                }
-            }
-        }
+    fun downloadUpdate(release: GitHubRelease) {
+        updateManager.startDownload(release)
+    }
+
+    fun cancelDownload() {
+        updateManager.cancelDownload()
+    }
+
+    fun installDownloadedUpdate(context: Context): InstallLaunchResult {
+        return updateManager.installDownloadedUpdate(context)
+    }
+
+    fun onUnknownSourcesPermissionResult(context: Context): InstallLaunchResult {
+        return updateManager.onPermissionResult(context)
+    }
+
+    fun createUnknownSourcesSettingsIntent(context: Context): Intent {
+        return updateManager.createUnknownSourcesSettingsIntent(context)
+    }
+
+    fun cleanupCachedUpdates() {
+        updateManager.cleanupCachedUpdates()
+    }
+
+    fun cleanupOutdatedCachedUpdates() {
+        updateManager.cleanupOutdatedCachedUpdates()
+    }
 }

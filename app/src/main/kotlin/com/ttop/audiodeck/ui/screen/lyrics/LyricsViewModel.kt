@@ -32,11 +32,13 @@ import com.ttop.audiodeck.util.LYRICS_PINCH_TO_ZOOM
 import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.util.USE_GLOBAL_LYRICS_DELAY
 import kotlinx.coroutines.Dispatchers.IO
+import kotlinx.coroutines.Dispatchers.Main
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -126,14 +128,24 @@ class LyricsViewModel(
             _saveEvent.send(event)
 
             if (event == LyricsEditorResult.Success) {
-                val newLyrics = getEditorLyricsBySources(song, newLyrics.keys.toList())
-                _lyricsEditorUiState.value = uiState.copy(isLoading = false, lyrics = newLyrics)
+                val refreshedLyrics = getEditorLyricsBySources(song, newLyrics.keys.toList())
+                _lyricsEditorUiState.update { current ->
+                    if (current is LyricsEditorUiState.Visible) {
+                        current.copy(isLoading = false, lyrics = current.lyrics + refreshedLyrics)
+                    } else current
+                }
 
                 if (song.id == lyricsUiState.value.id) {
-                    updateSong(song)
+                    withContext(Main.immediate) {
+                        updateSong(song)
+                    }
                 }
             } else {
-                _lyricsEditorUiState.value = uiState.copy(isLoading = false)
+                _lyricsEditorUiState.update { current ->
+                    if (current is LyricsEditorUiState.Visible) {
+                        current.copy(isLoading = false)
+                    } else current
+                }
             }
         }
     }
@@ -156,7 +168,11 @@ class LyricsViewModel(
                 } else {
                     _downloadEvent.send(RawLyrics.Remote())
                 }
-                _lyricsEditorUiState.value = uiState.copy(isLoading = false)
+                _lyricsEditorUiState.update { current ->
+                    if (current is LyricsEditorUiState.Visible) {
+                        current.copy(isLoading = false)
+                    } else current
+                }
             }
         }
 
@@ -171,21 +187,31 @@ class LyricsViewModel(
     private var currentSong: Song? = null
 
     /** Sets the per-song individual lyrics offset (delay). */
-    fun setUserOffset(song: Song, offset: Long) = viewModelScope.launch(IO) {
-        repository.setUserOffset(song, offset)
+    fun setUserOffset(song: Song, offset: Long) = viewModelScope.launch {
+        withContext(IO) {
+            repository.setUserOffset(song, offset)
+        }
         updateSong(song, showLoading = false)
     }
 
     /** Sets the global lyrics offset (delay) across all songs. */
-    fun setGlobalOffset(song: Song, offset: Long) = viewModelScope.launch(IO) {
-        Preferences.globalLyricsDelay = offset
-        updateSong(song, showLoading = false)
+    fun setGlobalOffset(song: Song, offset: Long) = viewModelScope.launch {
+        currentSong = song
+        if (Preferences.globalLyricsDelay != offset) {
+            Preferences.globalLyricsDelay = offset
+        } else {
+            updateSong(song, showLoading = false)
+        }
     }
 
     /** Toggles or sets whether global lyrics delay or individual track offset is used. */
-    fun setUseGlobalOffset(song: Song, useGlobal: Boolean) = viewModelScope.launch(IO) {
-        Preferences.useGlobalLyricsDelay = useGlobal
-        updateSong(song, showLoading = false)
+    fun setUseGlobalOffset(song: Song, useGlobal: Boolean) = viewModelScope.launch {
+        currentSong = song
+        if (Preferences.useGlobalLyricsDelay != useGlobal) {
+            Preferences.useGlobalLyricsDelay = useGlobal
+        } else {
+            updateSong(song, showLoading = false)
+        }
     }
 
     /** Persists a pinched font size (in sp) for synced or unsynced lyrics on the active layout class. */

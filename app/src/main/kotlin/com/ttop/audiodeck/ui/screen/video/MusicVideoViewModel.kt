@@ -21,6 +21,7 @@ import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ttop.audiodeck.BuildConfig
+import com.ttop.audiodeck.core.model.player.LocalMusicVideoLocation
 import com.ttop.audiodeck.core.model.player.MusicVideoProvider
 import com.ttop.audiodeck.data.remote.youtube.YouTubeCaptionsService
 import com.ttop.audiodeck.data.remote.youtube.YouTubeCaptionsStatus
@@ -43,6 +44,7 @@ enum class MusicVideoErrorType {
     INVALID_API_KEY,
     QUOTA_EXCEEDED,
     API_DISABLED,
+    NO_LOCAL_VIDEO,
     NO_RESULTS,
     NETWORK_ERROR
 }
@@ -53,6 +55,8 @@ data class MusicVideoUiState(
     val songTitle: String = "",
     val songArtist: String = "",
     val songDurationMs: Long = 0L,
+    val songFilePath: String = "",
+    val songContentUri: String? = null,
     val isLoading: Boolean = false,
     val selectedVideo: MusicVideoCandidate? = null,
     val candidates: List<MusicVideoCandidate> = emptyList(),
@@ -75,6 +79,8 @@ class MusicVideoViewModel(
     private var captionsJob: Job? = null
     private var lastRequestedSongId: Long = -1L
     private var lastRequestedProvider: MusicVideoProvider? = null
+    private var lastRequestedLocalLocation: LocalMusicVideoLocation? = null
+    private var lastRequestedLocalFolderUri: String? = null
 
     private val _uiState = MutableStateFlow(
         MusicVideoUiState(
@@ -85,26 +91,48 @@ class MusicVideoViewModel(
     )
     val uiState: StateFlow<MusicVideoUiState> = _uiState.asStateFlow()
 
+    suspend fun hasLocalVideoForSong(
+        songFilePath: String,
+        songContentUri: String?,
+        songTitle: String
+    ): Boolean = repository.hasLocalMusicVideo(
+        songFilePath = songFilePath,
+        songContentUri = songContentUri,
+        songTitle = songTitle
+    )
+
     fun loadForSongIfNeeded(
         songId: Long,
         songTitle: String,
         songArtist: String,
-        songDurationMs: Long
+        songDurationMs: Long,
+        songFilePath: String = "",
+        songContentUri: String? = null
     ) {
         if (!Preferences.enableMusicVideo) return
         if (songId <= 0L || songTitle.isBlank()) return
         val provider = repository.resolveActiveProvider()
+        val localLocation = Preferences.localMusicVideoLocation
+        val localFolderUri = Preferences.localMusicVideoFolderUri
+        val localConfigChanged = provider.usesLocalVideos &&
+            (localLocation != lastRequestedLocalLocation ||
+                (localLocation == LocalMusicVideoLocation.CustomFolder &&
+                    localFolderUri != lastRequestedLocalFolderUri))
         val sameRequest = songId == lastRequestedSongId &&
             provider == lastRequestedProvider &&
+            !localConfigChanged &&
             (_uiState.value.isLoading || _uiState.value.selectedVideo != null)
         if (sameRequest) return
 
-        val forceRefresh = songId == lastRequestedSongId && provider != lastRequestedProvider
+        val forceRefresh = songId == lastRequestedSongId &&
+            (provider != lastRequestedProvider || localConfigChanged)
         loadForSong(
             songId = songId,
             songTitle = songTitle,
             songArtist = songArtist,
             songDurationMs = songDurationMs,
+            songFilePath = songFilePath,
+            songContentUri = songContentUri,
             forceRefresh = forceRefresh
         )
     }
@@ -114,12 +142,16 @@ class MusicVideoViewModel(
         songTitle: String,
         songArtist: String,
         songDurationMs: Long,
+        songFilePath: String = "",
+        songContentUri: String? = null,
         forceRefresh: Boolean = false
     ) {
         if (!Preferences.enableMusicVideo) return
         val provider = repository.resolveActiveProvider()
         lastRequestedSongId = songId
         lastRequestedProvider = provider
+        lastRequestedLocalLocation = Preferences.localMusicVideoLocation
+        lastRequestedLocalFolderUri = Preferences.localMusicVideoFolderUri
         loadJob?.cancel()
 
         _uiState.update {
@@ -128,6 +160,8 @@ class MusicVideoViewModel(
                 songTitle = songTitle,
                 songArtist = songArtist,
                 songDurationMs = songDurationMs,
+                songFilePath = songFilePath,
+                songContentUri = songContentUri,
                 isLoading = true,
                 selectedVideo = if (it.songId == songId && !forceRefresh) it.selectedVideo else null,
                 candidates = if (it.songId == songId && !forceRefresh) it.candidates else emptyList(),
@@ -147,6 +181,8 @@ class MusicVideoViewModel(
                     songTitle = songTitle,
                     songArtist = songArtist,
                     songDurationMs = songDurationMs,
+                    songFilePath = songFilePath,
+                    songContentUri = songContentUri,
                     forceRefresh = forceRefresh
                 )
                 if (result.selectedVideo == null) {
@@ -157,7 +193,11 @@ class MusicVideoViewModel(
                             candidates = emptyList(),
                             fromCache = result.fromCache,
                             activeProvider = result.providerUsed,
-                            errorType = MusicVideoErrorType.NO_RESULTS
+                            errorType = if (result.providerUsed.isLocalOnly) {
+                                MusicVideoErrorType.NO_LOCAL_VIDEO
+                            } else {
+                                MusicVideoErrorType.NO_RESULTS
+                            }
                         )
                     }
                 } else {
@@ -240,6 +280,12 @@ class MusicVideoViewModel(
         _uiState.update { it.copy(embedErrorCode = errorCode) }
     }
 
+    fun onEmbedPlayerBuffering() {
+        if (_uiState.value.embedErrorCode != null) {
+            _uiState.update { it.copy(embedErrorCode = null) }
+        }
+    }
+
     fun onEmbedPlayerPlaying() {
         if (_uiState.value.embedErrorCode != null) {
             _uiState.update { it.copy(embedErrorCode = null) }
@@ -253,7 +299,7 @@ class MusicVideoViewModel(
 
     fun switchToInnerTubeAndRetry() {
         if (!BuildConfig.ENABLE_INNERTUBE) return
-        Preferences.musicVideoProvider = MusicVideoProvider.InnerTube
+        Preferences.musicVideoProvider = Preferences.musicVideoProvider.withInnerTubeFallback()
         refresh()
     }
 
@@ -261,6 +307,7 @@ class MusicVideoViewModel(
         videoId: String,
         preferredLanguage: String = Locale.getDefault().toLanguageTag()
     ) {
+        if (_uiState.value.selectedVideo?.isLocal == true) return
         val cleanId = videoId.trim()
         if (cleanId.isBlank()) return
         val existing = _uiState.value.captionsTrack
@@ -311,6 +358,8 @@ class MusicVideoViewModel(
             songTitle = current.songTitle,
             songArtist = current.songArtist,
             songDurationMs = current.songDurationMs,
+            songFilePath = current.songFilePath,
+            songContentUri = current.songContentUri,
             forceRefresh = true
         )
     }

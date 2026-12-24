@@ -28,7 +28,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -47,6 +46,7 @@ import com.ttop.audiodeck.ui.component.compose.IconifiedSliderTrack
 import com.ttop.audiodeck.ui.component.compose.TitledCard
 import com.ttop.audiodeck.ui.theme.SliderTokens
 import java.util.Locale
+import kotlin.math.abs
 
 @Composable
 internal fun VolumeAndBalanceCard(
@@ -311,7 +311,7 @@ internal fun SpeedAndPitchCard(
                     SoundSettingsValueText(
                         text = "%.2fx".format(Locale.US, displayedPitch),
                         color = if (isFixedPitch) {
-                            playerColorScheme.primary
+                            playerColorScheme.surface.copy(alpha = 0.5f)
                         } else {
                             playerColorScheme.surface
                         },
@@ -325,6 +325,7 @@ internal fun SpeedAndPitchCard(
                 ) {
                     SpeedPresetButton(
                         label = stringResource(R.string.speed_0_5x),
+                        selected = abs(tempoSpeed - 0.5f) < 0.01f,
                         shape = ButtonGroupDefaults.connectedLeadingButtonShape,
                         playerColorScheme = playerColorScheme,
                         onClick = { onSelectSpeedPreset(0.5f) },
@@ -332,6 +333,7 @@ internal fun SpeedAndPitchCard(
                     )
                     SpeedPresetButton(
                         label = stringResource(R.string.speed_1_0x),
+                        selected = abs(tempoSpeed - 1.0f) < 0.01f,
                         shape = ShapeDefaults.Small,
                         playerColorScheme = playerColorScheme,
                         onClick = { onSelectSpeedPreset(1.0f) },
@@ -339,13 +341,15 @@ internal fun SpeedAndPitchCard(
                     )
                     SpeedPresetButton(
                         label = stringResource(R.string.speed_1_5x),
-                        shape = ButtonGroupDefaults.connectedTrailingButtonShape,
+                        selected = abs(tempoSpeed - 1.5f) < 0.01f,
+                        shape = ShapeDefaults.Small,
                         playerColorScheme = playerColorScheme,
                         onClick = { onSelectSpeedPreset(1.5f) },
                         modifier = Modifier.weight(1f)
                     )
                     SpeedPresetButton(
                         label = stringResource(R.string.speed_2_0x),
+                        selected = abs(tempoSpeed - 2.0f) < 0.01f,
                         shape = ButtonGroupDefaults.connectedTrailingButtonShape,
                         playerColorScheme = playerColorScheme,
                         onClick = { onSelectSpeedPreset(2.0f) },
@@ -360,6 +364,7 @@ internal fun SpeedAndPitchCard(
 @Composable
 private fun SpeedPresetButton(
     label: String,
+    selected: Boolean,
     shape: Shape,
     playerColorScheme: PlayerColorScheme,
     onClick: () -> Unit,
@@ -371,10 +376,22 @@ private fun SpeedPresetButton(
             hapticFeedback.performHapticFeedback(HapticFeedbackType.ContextClick)
             onClick()
         },
-        border = BorderStroke(0.dp, Color.Transparent),
+        border = if (selected) {
+            BorderStroke(1.5.dp, playerColorScheme.surface)
+        } else {
+            BorderStroke(1.dp, playerColorScheme.surface.copy(alpha = 0.45f))
+        },
         colors = ButtonDefaults.buttonColors(
-            containerColor = playerColorScheme.surface,
-            contentColor = playerColorScheme.primary
+            containerColor = if (selected) {
+                playerColorScheme.surface
+            } else {
+                playerColorScheme.surface.copy(alpha = 0.18f)
+            },
+            contentColor = if (selected) {
+                playerColorScheme.primary
+            } else {
+                playerColorScheme.surface
+            }
         ),
         shape = shape,
         contentPadding = PaddingValues(8.dp),
@@ -383,6 +400,7 @@ private fun SpeedPresetButton(
         Text(
             text = label,
             style = MaterialTheme.typography.bodySmall,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )

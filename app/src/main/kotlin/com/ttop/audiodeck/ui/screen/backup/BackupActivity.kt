@@ -22,6 +22,7 @@ import android.content.Intent
 import android.content.SharedPreferences
 import android.net.Uri
 import android.os.Bundle
+import android.provider.DocumentsContract
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -29,7 +30,9 @@ import androidx.activity.result.contract.ActivityResultContracts.OpenDocument
 import androidx.activity.result.contract.ActivityResultContracts.OpenDocumentTree
 import androidx.annotation.StringRes
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -61,12 +64,12 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CheckboxColors
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.CircularWavyProgressIndicator
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -93,6 +96,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.app.ShareCompat
 import androidx.core.content.pm.PackageInfoCompat
+import androidx.documentfile.provider.DocumentFile
 import com.ttop.audiodeck.App
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.data.local.backup.BackupComponent
@@ -175,6 +179,9 @@ class BackupActivity : AbsThemeActivity() {
         var showRestartDialog by rememberSaveable { mutableStateOf(false) }
         val backupToDelete by viewModel.backupToDelete.collectAsStateWithLifecycle()
         val backupToRestore by viewModel.backupToRestore.collectAsStateWithLifecycle()
+
+        val backupDirectory by viewModel.backupDirectory.collectAsStateWithLifecycle()
+        val canCreateBackup = backupDirectory != Uri.EMPTY
 
         val folderPickerLauncher = rememberLauncherForActivityResult(OpenDocumentTree()) { uri ->
             viewModel.setBackupDirectory(uri)
@@ -330,17 +337,60 @@ class BackupActivity : AbsThemeActivity() {
                         .fillMaxSize()
                         .padding(top = effectiveTopPadding)
                 ) {
+                    val primaryColor = Color(context.primaryColor())
+                    val surfaceColor = Color(context.surfaceColor())
+                    val backupFolderLabel = remember(backupDirectory) {
+                        if (backupDirectory == Uri.EMPTY) {
+                            null
+                        } else {
+                            runCatching {
+                                DocumentFile.fromTreeUri(context, backupDirectory)?.name
+                                    ?.takeIf { it.isNotBlank() }
+                                    ?: DocumentsContract.getTreeDocumentId(backupDirectory)
+                                        .substringAfterLast(':')
+                                        .ifBlank { null }
+                            }.getOrNull()
+                        }
+                    }
+
                     Text(
                         text = stringResource(R.string.backup_restore_title),
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold,
-                        color = Color(context.primaryColor()),
+                        color = primaryColor,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp)
                     )
 
+                    backupFolderLabel?.let { folderName ->
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            modifier = Modifier
+                                .padding(horizontal = 20.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable { folderPickerLauncher.launch(null) }
+                                .padding(horizontal = 6.dp, vertical = 4.dp)
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_folder_24dp),
+                                contentDescription = stringResource(R.string.select_backup_folder),
+                                tint = primaryColor.copy(alpha = 0.8f),
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Text(
+                                text = folderName,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = primaryColor.copy(alpha = 0.8f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+
                     HeaderButtonGroup(
+                        canCreateBackup = canCreateBackup,
                         onCreateBackup = { showCreateBackupDialog = true },
                         onImportBackup = { openBackupFile() },
                         modifier = Modifier.padding(horizontal = 16.dp)
@@ -349,7 +399,10 @@ class BackupActivity : AbsThemeActivity() {
                     when (val currentState = state) {
                         is BackupsState.Loading -> {
                             Box(modifier = Modifier.fillMaxSize()) {
-                                CircularWavyProgressIndicator(modifier = Modifier.align(Alignment.Center))
+                                CircularWavyProgressIndicator(
+                                    color = primaryColor,
+                                    modifier = Modifier.align(Alignment.Center)
+                                )
                             }
                         }
 
@@ -361,20 +414,20 @@ class BackupActivity : AbsThemeActivity() {
                                     Button(
                                         onClick = { folderPickerLauncher.launch(null) },
                                         colors = ButtonColors(
-                                            containerColor = Color(LocalContext.current.primaryColor()),
-                                            contentColor = Color(LocalContext.current.surfaceColor()),
-                                            disabledContainerColor = Color(LocalContext.current.primaryColor()).copy(0.5f),
-                                            disabledContentColor = Color(LocalContext.current.surfaceColor()).copy(0.5f),
+                                            containerColor = primaryColor,
+                                            contentColor = surfaceColor,
+                                            disabledContainerColor = primaryColor.copy(0.5f),
+                                            disabledContentColor = surfaceColor.copy(0.5f),
                                         )
                                     ) {
                                         Text(text = stringResource(R.string.select_backup_folder))
                                     }
                                 },
                                 colors = EmptyViewColors(
-                                    iconColor = Color(LocalContext.current.surfaceColor()),
-                                    iconContainerColor = Color(LocalContext.current.primaryColor()),
-                                    titleColor = Color(LocalContext.current.primaryColor()),
-                                    textColor = Color(LocalContext.current.primaryColor())
+                                    iconColor = surfaceColor,
+                                    iconContainerColor = primaryColor,
+                                    titleColor = primaryColor,
+                                    textColor = primaryColor
                                 ),
                                 modifier = Modifier
                                     .fillMaxSize()
@@ -384,19 +437,47 @@ class BackupActivity : AbsThemeActivity() {
 
                         is BackupsState.Success -> {
                             if (currentState.backups.isEmpty()) {
-                                EmptyView(
-                                    icon = painterResource(R.drawable.ic_folder_off_24dp),
-                                    title = stringResource(R.string.no_backups_found),
-                                    colors = EmptyViewColors(
-                                        iconColor = Color(context.surfaceColor()),
-                                        iconContainerColor = Color(context.primaryColor()),
-                                        titleColor = Color(context.primaryColor()),
-                                        textColor = Color(context.primaryColor())
-                                    ),
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .padding(bottom = effectiveBottomPadding)
-                                )
+                                if (currentState.isInBackupOperation) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .padding(bottom = effectiveBottomPadding),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        CircularProgressIndicator(color = primaryColor)
+                                    }
+                                } else {
+                                    EmptyView(
+                                        icon = painterResource(R.drawable.ic_folder_off_24dp),
+                                        title = stringResource(R.string.no_backups_found),
+                                        button = {
+                                            OutlinedButton(
+                                                onClick = { folderPickerLauncher.launch(null) },
+                                                border = BorderStroke(1.dp, primaryColor.copy(alpha = 0.45f)),
+                                                colors = ButtonDefaults.outlinedButtonColors(
+                                                    contentColor = primaryColor
+                                                )
+                                            ) {
+                                                Icon(
+                                                    painter = painterResource(R.drawable.ic_folder_24dp),
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(18.dp)
+                                                )
+                                                Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+                                                Text(text = stringResource(R.string.change_backup_folder))
+                                            }
+                                        },
+                                        colors = EmptyViewColors(
+                                            iconColor = surfaceColor,
+                                            iconContainerColor = primaryColor,
+                                            titleColor = primaryColor,
+                                            textColor = primaryColor
+                                        ),
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .padding(bottom = effectiveBottomPadding)
+                                    )
+                                }
                             } else {
                                 LazyColumn(
                                     contentPadding = PaddingValues(
@@ -419,11 +500,12 @@ class BackupActivity : AbsThemeActivity() {
                                             Text(
                                                 text = stringResource(R.string.backup_recent_list),
                                                 style = MaterialTheme.typography.labelLarge,
-                                                color = Color(LocalContext.current.primaryColor()),
+                                                color = primaryColor,
                                                 modifier = Modifier.weight(1f)
                                             )
                                             if (currentState.isInBackupOperation) {
                                                 CircularProgressIndicator(
+                                                    color = primaryColor,
                                                     strokeWidth = 2.dp,
                                                     modifier = Modifier.size(20.dp)
                                                 )
@@ -540,6 +622,7 @@ class BackupActivity : AbsThemeActivity() {
 
     @Composable
     private fun HeaderButtonGroup(
+        canCreateBackup: Boolean,
         onCreateBackup: () -> Unit,
         onImportBackup: () -> Unit,
         modifier: Modifier = Modifier
@@ -568,6 +651,9 @@ class BackupActivity : AbsThemeActivity() {
             label = "import_button_weight"
         )
 
+        val primaryColor = Color(LocalContext.current.primaryColor())
+        val surfaceColor = Color(LocalContext.current.surfaceColor())
+
         Row(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             modifier = modifier.padding(vertical = 16.dp)
@@ -578,11 +664,12 @@ class BackupActivity : AbsThemeActivity() {
                 contentPadding = ButtonDefaults.ButtonWithIconContentPadding +
                         PaddingValues(vertical = 8.dp),
                 colors = ButtonColors(
-                    containerColor = Color(LocalContext.current.primaryColor()),
-                    contentColor = Color(LocalContext.current.surfaceColor()),
-                    disabledContainerColor = Color(LocalContext.current.primaryColor()).copy(0.5f),
-                    disabledContentColor = Color(LocalContext.current.surfaceColor()).copy(0.5f),
+                    containerColor = primaryColor,
+                    contentColor = surfaceColor,
+                    disabledContainerColor = primaryColor.copy(0.5f),
+                    disabledContentColor = surfaceColor.copy(0.5f),
                 ),
+                enabled = canCreateBackup,
                 modifier = Modifier.weight(createWeight)
             ) {
                 Icon(painterResource(R.drawable.ic_add_24dp), null)
@@ -594,16 +681,17 @@ class BackupActivity : AbsThemeActivity() {
                 )
             }
 
-            FilledTonalButton(
+            OutlinedButton(
                 onClick = onImportBackup,
                 interactionSource = importInteractionSource,
                 contentPadding = ButtonDefaults.ButtonWithIconContentPadding +
                         PaddingValues(vertical = 8.dp),
+                border = BorderStroke(1.dp, primaryColor.copy(alpha = 0.4f)),
                 colors = ButtonColors(
-                    containerColor = Color(LocalContext.current.primaryColor()),
-                    contentColor = Color(LocalContext.current.surfaceColor()),
-                    disabledContainerColor = Color(LocalContext.current.primaryColor()).copy(0.5f),
-                    disabledContentColor = Color(LocalContext.current.surfaceColor()).copy(0.5f),
+                    containerColor = primaryColor.copy(alpha = 0.12f),
+                    contentColor = primaryColor,
+                    disabledContainerColor = primaryColor.copy(alpha = 0.06f),
+                    disabledContentColor = primaryColor.copy(alpha = 0.5f),
                 ),
                 modifier = Modifier.weight(importWeight)
             ) {

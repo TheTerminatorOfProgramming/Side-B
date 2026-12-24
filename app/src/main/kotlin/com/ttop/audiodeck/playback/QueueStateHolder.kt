@@ -52,6 +52,13 @@ class QueueStateHolder {
     private val _position = MutableStateFlow(QueuePosition.Undefined)
     val position = _position.asStateFlow()
 
+    private val _stopTimelineIndex = MutableStateFlow(-1)
+    val stopTimelineIndex = _stopTimelineIndex.asStateFlow()
+
+    val stopPosition = combine(stopTimelineIndex, position) { index, position ->
+        if (index >= 0) position.getPositionForIndex(index) else -1
+    }
+
     val currentSong = combine(queue, position) { queue, position ->
         queue.getOrElse(position.current) { Song.emptySong }
     }
@@ -94,5 +101,10 @@ class QueueStateHolder {
      */
     fun setPlayerIndex(index: Int) {
         _position.update { it.setCurrentIndex(index) }
+    }
+
+    /** Updates the timeline index marked for "Stop after this track", or -1 if none. */
+    fun setStopTimelineIndex(index: Int) {
+        _stopTimelineIndex.value = index
     }
 }

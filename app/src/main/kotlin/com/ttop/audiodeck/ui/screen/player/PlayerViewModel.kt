@@ -88,6 +88,12 @@ class PlayerViewModel(
         initialValue = Song.emptySong
     )
 
+    val stopPositionFlow = queueStateHolder.stopPosition.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = -1
+    )
+
     private val _isPlayingFlow = MutableStateFlow(false)
     val isPlayingFlow = _isPlayingFlow.asStateFlow()
     val isPlaying get() = _isPlayingFlow.value
@@ -299,10 +305,11 @@ class PlayerViewModel(
         if (mediaController != null) {
             setIsPlaying(mediaController.isPlaying)
             _deviceInfoFlow.value = mediaController.deviceInfo
-            if (progress == C.TIME_UNSET || duration == C.TIME_UNSET) {
-                _progressFlow.value = mediaController.contentPosition
-                _durationFlow.value = mediaController.contentDuration
-            }
+            _playbackSpeed.value = mediaController.playbackParameters.speed
+            _progressFlow.value = mediaController.contentPosition
+            _durationFlow.value = mediaController.contentDuration
+        } else {
+            setIsPlaying(false)
         }
     }
 
@@ -349,16 +356,14 @@ class PlayerViewModel(
         )
         if (isPlayStateEvent) {
             setIsPlaying(player.playWhenReady && player.isPlaying)
-            if (player.playbackState == Player.STATE_READY && !player.playWhenReady) {
+            if (player.playbackState == Player.STATE_READY) {
                 _progressFlow.value = player.contentPosition
                 _durationFlow.value = player.contentDuration
             }
         }
         if (events.contains(Player.EVENT_POSITION_DISCONTINUITY)) {
-            if (!player.playWhenReady) {
-                _progressFlow.value = player.contentPosition
-                _durationFlow.value = player.contentDuration
-            }
+            _progressFlow.value = player.contentPosition
+            _durationFlow.value = player.contentDuration
         }
     }
 

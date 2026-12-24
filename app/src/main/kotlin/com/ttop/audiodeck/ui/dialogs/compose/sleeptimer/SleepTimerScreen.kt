@@ -47,6 +47,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -295,126 +296,62 @@ fun SleepTimerBottomSheet(
 
                     Spacer(Modifier.height(4.dp))
 
+                    val selectedMinutes = sliderPosition.toInt()
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        OutlinedButton(
-                            onClick = {
-                                hapticFeedback.performHapticFeedback(HapticFeedbackType.ContextClick)
-                                viewModel.setTimerState(value = 15f)
-                            },
+                        SleepTimerPresetButton(
+                            label = stringResource(R.string.sleep_timer_15_mins),
+                            selected = selectedMinutes == 15,
+                            enabled = uiState.isRunning.not(),
                             shape = ButtonGroupDefaults.connectedLeadingButtonShape,
-                            contentPadding = PaddingValues(8.dp),
-                            enabled = uiState.isRunning.not(),
-                            border = BorderStroke(0.dp, Color.Transparent),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = playerColorScheme.primary,
-                                contentColor = playerColorScheme.surface
-                            ),
+                            playerColorScheme = playerColorScheme,
+                            onClick = { viewModel.setTimerState(value = 15f) },
                             modifier = Modifier.weight(1f)
-                        ) {
-                            Text(
-                                text = stringResource(R.string.sleep_timer_15_mins),
-                                style = MaterialTheme.typography.bodySmall,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-
-                        OutlinedButton(
-                            onClick = {
-                                hapticFeedback.performHapticFeedback(HapticFeedbackType.ContextClick)
-                                viewModel.setTimerState(value = 30f)
-                            },
+                        )
+                        SleepTimerPresetButton(
+                            label = stringResource(R.string.sleep_timer_30_mins),
+                            selected = selectedMinutes == 30,
+                            enabled = uiState.isRunning.not(),
                             shape = ShapeDefaults.Small,
-                            enabled = uiState.isRunning.not(),
-                            border = BorderStroke(0.dp, Color.Transparent),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = playerColorScheme.primary,
-                                contentColor = playerColorScheme.surface
-                            ),
+                            playerColorScheme = playerColorScheme,
+                            onClick = { viewModel.setTimerState(value = 30f) },
                             modifier = Modifier.weight(1f)
-                        ) {
-                            Text(
-                                text = stringResource(R.string.sleep_timer_30_mins),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-
-                        OutlinedButton(
-                            onClick = {
-                                hapticFeedback.performHapticFeedback(HapticFeedbackType.ContextClick)
-                                viewModel.setTimerState(value = 45f)
-                            },
+                        )
+                        SleepTimerPresetButton(
+                            label = stringResource(R.string.sleep_timer_45_mins),
+                            selected = selectedMinutes == 45,
+                            enabled = uiState.isRunning.not(),
                             shape = ButtonGroupDefaults.connectedTrailingButtonShape,
-                            contentPadding = PaddingValues(8.dp),
-                            enabled = uiState.isRunning.not(),
-                            border = BorderStroke(0.dp, Color.Transparent),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = playerColorScheme.primary,
-                                contentColor = playerColorScheme.surface
-                            ),
+                            playerColorScheme = playerColorScheme,
+                            onClick = { viewModel.setTimerState(value = 45f) },
                             modifier = Modifier.weight(1f)
-                        ) {
-                            Text(
-                                text = stringResource(R.string.sleep_timer_45_mins),
-                                style = MaterialTheme.typography.bodySmall,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
+                        )
                     }
 
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        OutlinedButton(
-                            onClick = {
-                                hapticFeedback.performHapticFeedback(HapticFeedbackType.ContextClick)
-                                viewModel.setTimerState(value = 60f)
-                            },
+                        SleepTimerPresetButton(
+                            label = stringResource(R.string.sleep_timer_1_hour),
+                            selected = selectedMinutes == 60,
+                            enabled = uiState.isRunning.not(),
                             shape = ButtonGroupDefaults.connectedLeadingButtonShape,
-                            contentPadding = PaddingValues(8.dp),
-                            enabled = uiState.isRunning.not(),
-                            border = BorderStroke(0.dp, Color.Transparent),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = playerColorScheme.primary,
-                                contentColor = playerColorScheme.surface
-                            ),
+                            playerColorScheme = playerColorScheme,
+                            onClick = { viewModel.setTimerState(value = 60f) },
                             modifier = Modifier.weight(1f)
-                        ) {
-                            Text(
-                                text = stringResource(R.string.sleep_timer_1_hour),
-                                style = MaterialTheme.typography.bodySmall,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-
-                        OutlinedButton(
-                            onClick = {
-                                hapticFeedback.performHapticFeedback(HapticFeedbackType.ContextClick)
-                                viewModel.setTimerState(value = 120f)
-                            },
+                        )
+                        SleepTimerPresetButton(
+                            label = stringResource(R.string.sleep_timer_2_hour),
+                            selected = selectedMinutes == 120,
+                            enabled = uiState.isRunning.not(),
                             shape = ButtonGroupDefaults.connectedTrailingButtonShape,
-                            contentPadding = PaddingValues(8.dp),
-                            enabled = uiState.isRunning.not(),
-                            border = BorderStroke(0.dp, Color.Transparent),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = playerColorScheme.primary,
-                                contentColor = playerColorScheme.surface
-                            ),
+                            playerColorScheme = playerColorScheme,
+                            onClick = { viewModel.setTimerState(value = 120f) },
                             modifier = Modifier.weight(1f)
-                        ) {
-                            Text(
-                                text = stringResource(R.string.sleep_timer_2_hour),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
+                        )
                     }
                 } else {
                     Slider(
@@ -438,6 +375,7 @@ fun SleepTimerBottomSheet(
 
                     Spacer(Modifier.height(4.dp))
 
+                    val selectedSongs = songSliderPosition.toInt()
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
                         modifier = Modifier.fillMaxWidth()
@@ -449,32 +387,19 @@ fun SleepTimerBottomSheet(
                                 presets.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShape
                                 else -> ShapeDefaults.Small
                             }
-                            OutlinedButton(
-                                onClick = {
-                                    hapticFeedback.performHapticFeedback(HapticFeedbackType.ContextClick)
-                                    viewModel.setTimerState(songCount = preset)
+                            SleepTimerPresetButton(
+                                label = if (preset == 1) {
+                                    stringResource(R.string.sleep_timer_one_song)
+                                } else {
+                                    stringResource(R.string.sleep_timer_x_songs, preset)
                                 },
-                                shape = shape,
-                                contentPadding = PaddingValues(8.dp),
+                                selected = selectedSongs == preset,
                                 enabled = uiState.isRunning.not(),
-                                border = BorderStroke(0.dp, Color.Transparent),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = playerColorScheme.primary,
-                                    contentColor = playerColorScheme.surface
-                                ),
+                                shape = shape,
+                                playerColorScheme = playerColorScheme,
+                                onClick = { viewModel.setTimerState(songCount = preset) },
                                 modifier = Modifier.weight(1f)
-                            ) {
-                                Text(
-                                    text = if (preset == 1) {
-                                        stringResource(R.string.sleep_timer_one_song)
-                                    } else {
-                                        stringResource(R.string.sleep_timer_x_songs, preset)
-                                    },
-                                    style = MaterialTheme.typography.bodySmall,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
+                            )
                         }
                     }
                 }
@@ -737,6 +662,67 @@ private fun SwitchButton(
         AnimatedVisibility(enabled && checked) {
             expandableContent()
         }
+    }
+}
+
+@Composable
+private fun SleepTimerPresetButton(
+    label: String,
+    selected: Boolean,
+    enabled: Boolean,
+    shape: Shape,
+    playerColorScheme: PlayerColorScheme,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val hapticFeedback = LocalHapticFeedback.current
+    OutlinedButton(
+        onClick = {
+            hapticFeedback.performHapticFeedback(HapticFeedbackType.ContextClick)
+            onClick()
+        },
+        shape = shape,
+        contentPadding = PaddingValues(8.dp),
+        enabled = enabled,
+        border = BorderStroke(
+            width = 1.dp,
+            color = if (selected) {
+                playerColorScheme.primary
+            } else {
+                playerColorScheme.primary.copy(alpha = 0.35f)
+            }
+        ),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = if (selected) {
+                playerColorScheme.primary
+            } else {
+                playerColorScheme.primary.copy(alpha = 0.12f)
+            },
+            contentColor = if (selected) {
+                playerColorScheme.surface
+            } else {
+                playerColorScheme.primary
+            },
+            disabledContainerColor = if (selected) {
+                playerColorScheme.primary.copy(alpha = 0.5f)
+            } else {
+                playerColorScheme.primary.copy(alpha = 0.06f)
+            },
+            disabledContentColor = if (selected) {
+                playerColorScheme.surface
+            } else {
+                playerColorScheme.primary.copy(alpha = 0.5f)
+            }
+        ),
+        modifier = modifier
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodySmall,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 

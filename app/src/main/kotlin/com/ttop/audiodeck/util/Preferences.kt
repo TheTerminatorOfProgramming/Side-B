@@ -40,6 +40,7 @@ import com.ttop.audiodeck.core.model.theme.NowPlayingScreen
 import com.ttop.audiodeck.core.model.theme.UiEffect
 import com.ttop.audiodeck.extensions.files.getCanonicalPathSafe
 import com.ttop.audiodeck.extensions.utilities.*
+import com.ttop.audiodeck.core.model.player.LocalMusicVideoLocation
 import com.ttop.audiodeck.core.model.player.MusicVideoProvider
 import com.ttop.audiodeck.core.model.player.PlayerColorSchemeMode
 import com.ttop.audiodeck.core.model.player.PlayerTransition
@@ -391,17 +392,61 @@ object Preferences : KoinComponent {
         get() = enableMusicVideo && preferences.getBoolean(SHOW_MUSIC_VIDEO, false)
         set(value) = preferences.edit { putBoolean(SHOW_MUSIC_VIDEO, value) }
 
+    val useLocalMusicVideos: Boolean
+        get() = enableMusicVideo && musicVideoProvider.usesLocalVideos
+
+    val localMusicVideosOnly: Boolean
+        get() = enableMusicVideo && musicVideoProvider.isLocalOnly
+
     var musicVideoProvider: MusicVideoProvider
         get() {
-            if (!BuildConfig.ENABLE_INNERTUBE) return MusicVideoProvider.Official
-            return MusicVideoProvider.fromPrefValue(
+            val defaultProvider = if (BuildConfig.ENABLE_INNERTUBE) {
+                MusicVideoProvider.InnerTube
+            } else {
+                MusicVideoProvider.Official
+            }
+            val stored = MusicVideoProvider.fromPrefValue(
                 preferences.getString(MUSIC_VIDEO_PROVIDER, null),
-                default = MusicVideoProvider.InnerTube
+                default = defaultProvider
             )
+            // Migrate legacy separate local-video switches if present
+            val resolved = if (!stored.usesLocalVideos &&
+                preferences.getBoolean(USE_LOCAL_MUSIC_VIDEOS, false)
+            ) {
+                when {
+                    preferences.getBoolean(LOCAL_MUSIC_VIDEOS_ONLY, false) ->
+                        MusicVideoProvider.LocalOnly
+                    stored.usesInnerTube ->
+                        MusicVideoProvider.LocalOrInnerTube
+                    else ->
+                        MusicVideoProvider.LocalOrOfficial
+                }
+            } else {
+                stored
+            }
+            return resolved.coerceForBuild(BuildConfig.ENABLE_INNERTUBE)
         }
         set(value) {
-            val effective = if (BuildConfig.ENABLE_INNERTUBE) value else MusicVideoProvider.Official
-            preferences.edit { putString(MUSIC_VIDEO_PROVIDER, effective.prefValue) }
+            val effective = value.coerceForBuild(BuildConfig.ENABLE_INNERTUBE)
+            preferences.edit {
+                putString(MUSIC_VIDEO_PROVIDER, effective.prefValue)
+                remove(USE_LOCAL_MUSIC_VIDEOS)
+                remove(LOCAL_MUSIC_VIDEOS_ONLY)
+            }
+        }
+
+    var localMusicVideoLocation: LocalMusicVideoLocation
+        get() = LocalMusicVideoLocation.fromPrefValue(
+            preferences.getString(LOCAL_MUSIC_VIDEO_LOCATION, null)
+        )
+        set(value) = preferences.edit {
+            putString(LOCAL_MUSIC_VIDEO_LOCATION, value.prefValue)
+        }
+
+    var localMusicVideoFolderUri: String
+        get() = preferences.getString(LOCAL_MUSIC_VIDEO_FOLDER_URI, "").orEmpty()
+        set(value) = preferences.edit {
+            putString(LOCAL_MUSIC_VIDEO_FOLDER_URI, value)
         }
 
     fun getNowPlayingColorSchemeKey(nps: NowPlayingScreen): String {
@@ -697,10 +742,6 @@ object Preferences : KoinComponent {
         get() = preferences.getLong(LAST_UPDATE_SEARCH, -1)
         set(value) = preferences.edit { putLong(LAST_UPDATE_SEARCH, value) }
 
-    var lastUpdateId: Long
-        get() = preferences.getLong(LAST_UPDATE_ID, -1)
-        set(value) = preferences.edit { putLong(LAST_UPDATE_ID, value) }
-
     var lastAppNoticeCheck: Long
         get() = preferences.getLong(LAST_APP_NOTICE_CHECK, -1L)
         set(value) = preferences.edit { putLong(LAST_APP_NOTICE_CHECK, value) }
@@ -720,6 +761,10 @@ object Preferences : KoinComponent {
         }
         dismissedAppNotices = trimmed
     }
+
+    var cachedTelegramLinksJson: String
+        get() = preferences.getString(CACHED_TELEGRAM_LINKS_JSON, "").orEmpty()
+        set(value) = preferences.edit { putString(CACHED_TELEGRAM_LINKS_JSON, value) }
 
     var navRailExpanded: Boolean
         get() = preferences.getBoolean(NAV_RAIL_EXPANDED, false)
@@ -907,7 +952,11 @@ const val LISTENBRAINZ_LOGIN = "listenbrainz_login"
 const val YOUTUBE_API_KEY = "youtube_api_key"
 const val ENABLE_MUSIC_VIDEO = "enable_music_video"
 const val SHOW_MUSIC_VIDEO = "show_music_video"
+const val USE_LOCAL_MUSIC_VIDEOS = "use_local_music_videos"
+const val LOCAL_MUSIC_VIDEOS_ONLY = "local_music_videos_only"
 const val MUSIC_VIDEO_PROVIDER = "music_video_provider"
+const val LOCAL_MUSIC_VIDEO_LOCATION = "local_music_video_location"
+const val LOCAL_MUSIC_VIDEO_FOLDER_URI = "local_music_video_folder_uri"
 const val ENABLE_EXPERIMENTAL = "enable_experimental"
 const val ENABLE_SONG_TRIVIA = "enable_song_trivia"
 const val SHOW_TRIVIA_BUTTON = "show_trivia_button"
@@ -919,9 +968,9 @@ const val IS_FROM_PLAYER = "is_from_player"
 const val BOTTOM_SHEET_CORNER_RADIUS = "bottom_sheet_corner_radius"
 const val BOTTOM_SHEET_CORNER_RADIUS_FOLDABLE = "bottom_sheet_corner_radius_foldable"
 const val LAST_UPDATE_SEARCH = "last_update_search"
-const val LAST_UPDATE_ID = "last_update_id"
 const val LAST_APP_NOTICE_CHECK = "last_app_notice_check"
 const val DISMISSED_APP_NOTICES = "dismissed_app_notices"
+const val CACHED_TELEGRAM_LINKS_JSON = "cached_telegram_links_json"
 const val NAV_RAIL_EXPANDED = "nav_rail_expanded"
 const val LAST_UPDATE_VERSION_MAJOR = "last_update_version_major"
 const val LAST_UPDATE_VERSION_MINOR = "last_update_version_minor"

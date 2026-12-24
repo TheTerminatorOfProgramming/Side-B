@@ -17,6 +17,9 @@
 
 package com.ttop.audiodeck.ui.component.compose
 
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import android.graphics.RenderEffect
 import android.graphics.RuntimeShader
 import android.graphics.Shader
@@ -29,17 +32,21 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
@@ -68,6 +75,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalView
@@ -78,10 +86,13 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogWindowProvider
+import androidx.compose.ui.window.SecureFlagPolicy
+import androidx.core.view.WindowCompat
 import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
 import com.ttop.audiodeck.core.model.theme.UiEffect
+import com.ttop.audiodeck.ui.component.base.AbsThemeActivity
 import com.ttop.audiodeck.ui.theme.LocalUiEffect
 import kotlin.math.min
 
@@ -771,6 +782,72 @@ fun UiEffectSurface(
 }
 
 /**
+ * Builds [ModalBottomSheetProperties] whose status bar and navigation bar icon appearance matches
+ * the host Activity's current system bar appearance so opening a Compose `ModalBottomSheet`
+ * never flips status bar colors.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun rememberHostModalBottomSheetProperties(
+    securePolicy: SecureFlagPolicy = SecureFlagPolicy.Inherit,
+    shouldDismissOnBackPress: Boolean = true,
+    shouldDismissOnClickOutside: Boolean = true
+): ModalBottomSheetProperties {
+    if (LocalInspectionMode.current) {
+        return remember(securePolicy, shouldDismissOnBackPress, shouldDismissOnClickOutside) {
+            ModalBottomSheetProperties(
+                securePolicy = securePolicy,
+                shouldDismissOnBackPress = shouldDismissOnBackPress,
+                shouldDismissOnClickOutside = shouldDismissOnClickOutside
+            )
+        }
+    }
+
+    val context = LocalContext.current
+    val fallbackLight = !isSystemInDarkTheme()
+    val hostActivity = remember(context) { context.findActivity() }
+    val hostBarAppearance = resolveHostSystemBarAppearance(
+        hostActivity = hostActivity,
+        fallbackLight = fallbackLight
+    )
+    val isLightStatusBars = hostBarAppearance.first
+    val isLightNavigationBars = hostBarAppearance.second
+
+    return remember(
+        isLightStatusBars,
+        isLightNavigationBars,
+        securePolicy,
+        shouldDismissOnBackPress,
+        shouldDismissOnClickOutside
+    ) {
+        ModalBottomSheetProperties(
+            isAppearanceLightStatusBars = isLightStatusBars,
+            isAppearanceLightNavigationBars = isLightNavigationBars,
+            securePolicy = securePolicy,
+            shouldDismissOnBackPress = shouldDismissOnBackPress,
+            shouldDismissOnClickOutside = shouldDismissOnClickOutside
+        )
+    }
+}
+
+/**
+ * Syncs a dialog / bottom sheet window's status and navigation bar appearance with the host
+ * Activity so opening a dialog or bottom sheet never alters the system bar colors.
+ */
+@Composable
+fun SyncDialogSystemBarsEffect() {
+    if (LocalInspectionMode.current) return
+    val view = LocalView.current
+    val context = LocalContext.current
+    val hostActivity = remember(context) { context.findActivity() }
+
+    SideEffect {
+        val dialogWindow = findDialogWindow(view) ?: return@SideEffect
+        syncDialogWindowWithHostActivity(dialogWindow, hostActivity)
+    }
+}
+
+/**
  * Applies hardware window behind-blur on dialog / bottom sheet windows (both Compose
  * `ModalBottomSheet` via [DialogWindowProvider] and Fragment `BottomSheetDialogFragment`
  * via [FragmentManager.findFragment]) when a blur [UiEffect] is active.
@@ -778,6 +855,7 @@ fun UiEffectSurface(
 @Composable
 fun ApplyDialogWindowUiEffect(effect: UiEffect = LocalUiEffect.current) {
     if (LocalInspectionMode.current) return
+    SyncDialogSystemBarsEffect()
     val view = LocalView.current
     val density = LocalDensity.current
     val blurRadiusPx = with(density) { effect.windowBlurRadiusDp.dp.toPx() }.toInt()
@@ -792,6 +870,45 @@ fun ApplyDialogWindowUiEffect(effect: UiEffect = LocalUiEffect.current) {
                 applyWindowBlurEffect(window, UiEffect.None, 0)
             }
         }
+    }
+}
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
+}
+
+private fun resolveHostSystemBarAppearance(
+    hostActivity: Activity?,
+    fallbackLight: Boolean
+): Pair<Boolean, Boolean> {
+    if (hostActivity is AbsThemeActivity) {
+        return hostActivity.isLightStatusBarAppearance to hostActivity.isLightNavigationBarAppearance
+    }
+    val hostWindow = hostActivity?.window ?: return fallbackLight to fallbackLight
+    val hostController = WindowCompat.getInsetsController(hostWindow, hostWindow.decorView)
+    return hostController.isAppearanceLightStatusBars to hostController.isAppearanceLightNavigationBars
+}
+
+private fun syncDialogWindowWithHostActivity(dialogWindow: Window, hostActivity: Activity?) {
+    if (hostActivity is AbsThemeActivity) {
+        hostActivity.syncDialogWindowSystemBars(dialogWindow)
+        return
+    }
+    val hostWindow = hostActivity?.window ?: return
+    val hostController = WindowCompat.getInsetsController(hostWindow, hostWindow.decorView)
+    val dialogController = WindowCompat.getInsetsController(dialogWindow, dialogWindow.decorView)
+    val lightStatus = hostController.isAppearanceLightStatusBars
+    val lightNav = hostController.isAppearanceLightNavigationBars
+    if (dialogController.isAppearanceLightStatusBars != lightStatus) {
+        dialogController.isAppearanceLightStatusBars = lightStatus
+    }
+    if (dialogController.isAppearanceLightNavigationBars != lightNav) {
+        dialogController.isAppearanceLightNavigationBars = lightNav
+    }
+    if (dialogWindow.isNavigationBarContrastEnforced) {
+        dialogWindow.isNavigationBarContrastEnforced = false
     }
 }
 

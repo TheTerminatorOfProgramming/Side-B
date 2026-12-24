@@ -71,7 +71,10 @@ fun WhatsNewScreen(
     modifier: Modifier = Modifier,
     releases: List<ChangelogRelease> = WhatsNewChangelog.releases,
     currentVersionName: String = BuildConfig.VERSION_NAME,
+    isFromSettings: Boolean = false,
 ) {
+    val actionLabelRes = if (isFromSettings) R.string.close_action else R.string.continue_action
+    val actionIconRes = if (isFromSettings) R.drawable.ic_close_24dp else R.drawable.ic_arrow_forward_24dp
     val hapticFeedback = LocalHapticFeedback.current
     val isLandscape = LocalConfiguration.current.isLandscape
     var showPreviousVersions by rememberSaveable { mutableStateOf(false) }
@@ -147,8 +150,8 @@ fun WhatsNewScreen(
                         modifier = Modifier.size(IconButtonDefaults.largeContainerSize()),
                     ) {
                         Icon(
-                            painter = painterResource(R.drawable.ic_arrow_forward_24dp),
-                            contentDescription = stringResource(R.string.continue_action),
+                            painter = painterResource(actionIconRes),
+                            contentDescription = stringResource(actionLabelRes),
                             modifier = Modifier.size(IconButtonDefaults.largeIconSize),
                         )
                     }
@@ -205,13 +208,13 @@ fun WhatsNewScreen(
                             .heightIn(min = 56.dp),
                     ) {
                         Text(
-                            text = stringResource(R.string.continue_action),
+                            text = stringResource(actionLabelRes),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold,
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Icon(
-                            painter = painterResource(R.drawable.ic_arrow_forward_24dp),
+                            painter = painterResource(actionIconRes),
                             contentDescription = null,
                             modifier = Modifier.size(20.dp),
                         )

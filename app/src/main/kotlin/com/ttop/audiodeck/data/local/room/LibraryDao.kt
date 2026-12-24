@@ -201,6 +201,9 @@ interface LibraryDao {
     @Query("DELETE FROM indexed_songs WHERE id IN (:ids)")
     suspend fun deleteSongsByIds(ids: List<Long>)
 
+    @Query("DELETE FROM indexed_songs WHERE id IN (:ids)")
+    fun deleteSongsByIdsSync(ids: List<Long>)
+
     @Query("DELETE FROM indexed_songs WHERE tree_uri = :treeUri")
     suspend fun deleteSongsByTreeUri(treeUri: String)
 

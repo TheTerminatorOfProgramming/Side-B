@@ -28,6 +28,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -140,6 +141,7 @@ fun QueueScreen(
     val playQueue by playerViewModel.queueFlow.collectAsStateWithLifecycle()
     val repeatMode by playerViewModel.repeatModeFlow.collectAsStateWithLifecycle()
     val shuffleMode by playerViewModel.shuffleModeFlow.collectAsStateWithLifecycle()
+    val stopPosition by playerViewModel.stopPositionFlow.collectAsStateWithLifecycle()
 
     val queueLocked by sharedPreferences.observeKeyAsState(LOCKED_QUEUE, true)
     val queueHeaderAtBottom by sharedPreferences.observeKeyAsState(QUEUE_HEADER_AT_BOTTOM, false)
@@ -443,6 +445,30 @@ fun QueueScreen(
                                             overflow = TextOverflow.Ellipsis,
                                             maxLines = 1
                                         )
+                                    }
+
+                                    val isStopAfterTrack =
+                                        reorderingQueue == null && stopPosition >= 0 && index == stopPosition
+                                    if (isStopAfterTrack) {
+                                        Spacer(Modifier.width(8.dp))
+                                        Box(
+                                            contentAlignment = Alignment.Center,
+                                            modifier = Modifier
+                                                .clip(CircleShape)
+                                                .background(contentColor.copy(alpha = 0.16f))
+                                                .clickable {
+                                                    hapticFeedback.performHapticFeedback(HapticFeedbackType.ContextClick)
+                                                    playerViewModel.stopAt(index)
+                                                }
+                                                .padding(4.dp)
+                                        ) {
+                                            Icon(
+                                                painter = painterResource(R.drawable.ic_stop_circle_24dp),
+                                                contentDescription = stringResource(R.string.sleep_timer_stop_after_this_track),
+                                                tint = contentColor,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        }
                                     }
 
                                     Spacer(Modifier.width(8.dp))

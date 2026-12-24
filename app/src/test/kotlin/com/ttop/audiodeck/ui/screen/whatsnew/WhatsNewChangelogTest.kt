@@ -8,10 +8,14 @@ import org.junit.Test
 class WhatsNewChangelogTest {
 
     @Test
-    fun `latest release is 3_3_0 with changelog entries`() {
+    fun `latest release is 3_4_0 with changelog entries`() {
         val latest = WhatsNewChangelog.releases.first()
-        assertEquals("3.3.0", latest.versionName)
+        assertEquals("3.4.0", latest.versionName)
         assertTrue(latest.items.isNotEmpty())
+        assertTrue(
+            "Expected Local & Restricted Music Videos entry to be marked experimental",
+            latest.items.any { it.title.contains("Music Videos", ignoreCase = true) && it.isExperimental }
+        )
     }
 
     @Test

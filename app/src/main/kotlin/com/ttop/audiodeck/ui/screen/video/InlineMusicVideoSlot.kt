@@ -36,6 +36,8 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -70,6 +72,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -83,6 +87,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -92,6 +97,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.core.view.WindowCompat
@@ -119,6 +125,9 @@ import android.graphics.Color as AndroidColor
 
 private const val YOUTUBE_API_CONSOLE_URL =
     "https://console.cloud.google.com/apis/library/youtube.googleapis.com"
+private const val DEFAULT_VIDEO_ASPECT_RATIO = 16f / 9f
+private const val MIN_VIDEO_ASPECT_RATIO = 0.4f
+private const val MAX_VIDEO_ASPECT_RATIO = 3.5f
 
 /**
  * Replaces the Now Playing album artwork with an embedded YouTube IFrame Player and compact
@@ -151,7 +160,10 @@ fun InlineMusicVideoSlot(
 
     var showMatchesDialog by rememberSaveable { mutableStateOf(false) }
     var showApiKeyDialog by rememberSaveable { mutableStateOf(false) }
+    var showSignInDialog by rememberSaveable { mutableStateOf(false) }
+    var watchReloadNonce by rememberSaveable { mutableIntStateOf(0) }
     var captionsEnabled by rememberSaveable { mutableStateOf(false) }
+    var isLocalFullscreen by rememberSaveable { mutableStateOf(false) }
 
     var fullscreenContainer by remember { mutableStateOf<FrameLayout?>(null) }
     var fullscreenCallback by remember { mutableStateOf<WebChromeClient.CustomViewCallback?>(null) }
@@ -238,17 +250,17 @@ fun InlineMusicVideoSlot(
 
     Surface(
         color = surfaceColor,
-        shape = RoundedCornerShape(16.dp),
+        shape = RectangleShape,
         tonalElevation = 2.dp,
         modifier = modifier
     ) {
         when {
             videoState.isLoading -> {
-                Box(
+                VideoAspectBox(
+                    aspectRatio = DEFAULT_VIDEO_ASPECT_RATIO,
                     modifier = Modifier
-                        .fillMaxSize()
-                        .background(Color.Black.copy(alpha = 0.85f)),
-                    contentAlignment = Alignment.Center
+                        .fillMaxWidth()
+                        .background(Color.Black.copy(alpha = 0.85f))
                 ) {
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -290,50 +302,91 @@ fun InlineMusicVideoSlot(
                 val activeVideo = videoState.selectedVideo
                 val activeIndex = videoState.candidates.indexOfFirst { it.videoId == activeVideo.videoId }
                 val hasNextMatch = activeIndex >= 0 && activeIndex + 1 < videoState.candidates.size
+                val isLocalVideo = activeVideo.isLocal
+                val fallbackDurationMs = activeVideo.durationMs
+                    ?.takeIf { it > 0L }
+                    ?: videoState.songDurationMs.coerceAtLeast(0L)
+                var videoAspectRatio by remember(activeVideo.videoId) {
+                    mutableFloatStateOf(DEFAULT_VIDEO_ASPECT_RATIO)
+                }
 
-                LaunchedEffect(captionsEnabled, activeVideo.videoId) {
-                    if (captionsEnabled) {
+                LaunchedEffect(captionsEnabled, activeVideo.videoId, isLocalVideo) {
+                    if (captionsEnabled && !isLocalVideo) {
                         onLoadCaptions(activeVideo.videoId)
                     }
                 }
 
+                LaunchedEffect(activeVideo.videoId) {
+                    isLocalFullscreen = false
+                }
+
                 Column(
                     modifier = Modifier
-                        .fillMaxSize()
+                        .fillMaxWidth()
                         .background(Color.Black),
-                    verticalArrangement = Arrangement.SpaceBetween
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Box(
+                    VideoAspectBox(
+                        aspectRatio = videoAspectRatio,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .weight(1f),
-                        contentAlignment = Alignment.Center
+                            .weight(1f, fill = false)
                     ) {
-                        YouTubeIFramePlayer(
-                            videoId = activeVideo.videoId,
-                            isPaused = isPaused,
-                            autoPlay = autoPlay,
-                            onPlayerPlaying = onPlayerPlaying,
-                            onPlayerBuffering = onPlayerBuffering,
-                            onPlayerPaused = onPlayerPaused,
-                            onPlayerProgress = onPlayerProgress,
-                            onPlayerError = onPlayerError,
-                            onEnterFullscreen = { customView, cb -> enterFullscreen(customView, cb) },
-                            onExitFullscreen = { exitFullscreen() },
-                            modifier = Modifier.fillMaxSize()
-                        )
-
-                        if (captionsEnabled && videoState.embedErrorCode == null) {
-                            MusicVideoCaptionOverlay(
+                        if (isLocalVideo) {
+                            LocalMusicVideoPlayer(
                                 videoId = activeVideo.videoId,
-                                captionsTrack = videoState.captionsTrack,
-                                modifier = Modifier
-                                    .align(Alignment.BottomCenter)
-                                    .padding(horizontal = 12.dp, vertical = 10.dp)
+                                videoUri = activeVideo.localUri.orEmpty(),
+                                fallbackDurationMs = fallbackDurationMs,
+                                isPaused = isPaused,
+                                autoPlay = autoPlay,
+                                isFullscreen = isLocalFullscreen,
+                                onExitFullscreen = { isLocalFullscreen = false },
+                                surfaceColor = surfaceColor,
+                                primaryColor = primaryColor,
+                                onPlayerPlaying = onPlayerPlaying,
+                                onPlayerBuffering = onPlayerBuffering,
+                                onPlayerPaused = onPlayerPaused,
+                                onPlayerProgress = onPlayerProgress,
+                                onPlayerError = onPlayerError,
+                                onVideoAspectRatioChanged = { ratio ->
+                                    videoAspectRatio = ratio
+                                },
+                                modifier = Modifier.fillMaxSize()
                             )
+                        } else {
+                            YouTubeIFramePlayer(
+                                videoId = activeVideo.videoId,
+                                embeddable = activeVideo.embeddable,
+                                reloadNonce = watchReloadNonce,
+                                isPaused = isPaused,
+                                autoPlay = autoPlay,
+                                onPlayerPlaying = onPlayerPlaying,
+                                onPlayerBuffering = onPlayerBuffering,
+                                onPlayerPaused = onPlayerPaused,
+                                onPlayerProgress = onPlayerProgress,
+                                onPlayerError = onPlayerError,
+                                onVideoAspectRatioChanged = { ratio ->
+                                    videoAspectRatio = ratio
+                                },
+                                onEnterFullscreen = { customView, cb -> enterFullscreen(customView, cb) },
+                                onExitFullscreen = { exitFullscreen() },
+                                modifier = Modifier.fillMaxSize()
+                            )
+
+                            if (captionsEnabled && videoState.embedErrorCode == null) {
+                                MusicVideoCaptionOverlay(
+                                    videoId = activeVideo.videoId,
+                                    captionsTrack = videoState.captionsTrack,
+                                    modifier = Modifier
+                                        .align(Alignment.BottomCenter)
+                                        .padding(horizontal = 12.dp, vertical = 10.dp)
+                                )
+                            }
                         }
 
                         if (videoState.embedErrorCode != null) {
+                            val isSignInRequired = !isLocalVideo &&
+                                videoState.embedErrorCode == YT_ERROR_SIGN_IN_REQUIRED
                             Surface(
                                 color = Color.Black.copy(alpha = 0.9f),
                                 modifier = Modifier.fillMaxSize()
@@ -341,12 +394,19 @@ fun InlineMusicVideoSlot(
                                 Column(
                                     modifier = Modifier
                                         .fillMaxSize()
+                                        .verticalScroll(rememberScrollState())
                                         .padding(16.dp),
                                     verticalArrangement = Arrangement.Center,
                                     horizontalAlignment = Alignment.CenterHorizontally
                                 ) {
                                     Text(
-                                        text = stringResource(R.string.music_video_embed_error_title),
+                                        text = stringResource(
+                                            when {
+                                                isLocalVideo -> R.string.music_video_local_error_title
+                                                isSignInRequired -> R.string.music_video_sign_in_title
+                                                else -> R.string.music_video_embed_error_title
+                                            }
+                                        ),
                                         style = MaterialTheme.typography.titleSmall,
                                         fontWeight = FontWeight.SemiBold,
                                         color = Color.White,
@@ -354,47 +414,105 @@ fun InlineMusicVideoSlot(
                                     )
                                     Spacer(modifier = Modifier.height(4.dp))
                                     Text(
-                                        text = stringResource(
-                                            R.string.music_video_embed_error_summary,
-                                            videoState.embedErrorCode
-                                        ),
+                                        text = when {
+                                            isLocalVideo -> stringResource(R.string.music_video_local_error_summary)
+                                            isSignInRequired -> stringResource(R.string.music_video_sign_in_summary)
+                                            else -> stringResource(
+                                                R.string.music_video_embed_error_summary,
+                                                videoState.embedErrorCode
+                                            )
+                                        },
                                         style = MaterialTheme.typography.bodySmall,
                                         color = Color.White.copy(alpha = 0.78f),
                                         textAlign = TextAlign.Center
                                     )
                                     Spacer(modifier = Modifier.height(12.dp))
-                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        if (hasNextMatch) {
-                                            Button(
-                                                onClick = {
-                                                    view.performHapticFeedback()
-                                                    onTryNextCandidate()
-                                                },
-                                                colors = ButtonDefaults.buttonColors(
-                                                    containerColor = primaryColor,
-                                                    contentColor = surfaceColor
-                                                )
-                                            ) {
-                                                Text(
-                                                    text = stringResource(R.string.music_video_try_next),
-                                                    color = surfaceColor
-                                                )
-                                            }
-                                        }
-                                        OutlinedButton(
+                                    if (isSignInRequired) {
+                                        Button(
                                             onClick = {
                                                 view.performHapticFeedback()
-                                                openInYouTube(activeVideo.videoId)
+                                                showSignInDialog = true
                                             },
-                                            border = BorderStroke(1.5.dp, Color.White.copy(alpha = 0.75f)),
-                                            colors = ButtonDefaults.outlinedButtonColors(
-                                                contentColor = Color.White
+                                            colors = ButtonDefaults.buttonColors(
+                                                containerColor = primaryColor,
+                                                contentColor = surfaceColor
                                             )
                                         ) {
                                             Text(
-                                                text = stringResource(R.string.music_video_open_youtube),
-                                                color = Color.White
+                                                text = stringResource(R.string.music_video_sign_in_action),
+                                                color = surfaceColor
                                             )
+                                        }
+                                        Spacer(modifier = Modifier.height(8.dp))
+                                    }
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        if (hasNextMatch) {
+                                            if (isSignInRequired) {
+                                                OutlinedButton(
+                                                    onClick = {
+                                                        view.performHapticFeedback()
+                                                        onTryNextCandidate()
+                                                    },
+                                                    border = BorderStroke(1.5.dp, Color.White.copy(alpha = 0.75f)),
+                                                    colors = ButtonDefaults.outlinedButtonColors(
+                                                        contentColor = Color.White
+                                                    )
+                                                ) {
+                                                    Text(
+                                                        text = stringResource(R.string.music_video_try_next),
+                                                        color = Color.White
+                                                    )
+                                                }
+                                            } else {
+                                                Button(
+                                                    onClick = {
+                                                        view.performHapticFeedback()
+                                                        onTryNextCandidate()
+                                                    },
+                                                    colors = ButtonDefaults.buttonColors(
+                                                        containerColor = primaryColor,
+                                                        contentColor = surfaceColor
+                                                    )
+                                                ) {
+                                                    Text(
+                                                        text = stringResource(R.string.music_video_try_next),
+                                                        color = surfaceColor
+                                                    )
+                                                }
+                                            }
+                                        }
+                                        if (isLocalVideo) {
+                                            OutlinedButton(
+                                                onClick = {
+                                                    view.performHapticFeedback()
+                                                    onRefresh()
+                                                },
+                                                border = BorderStroke(1.5.dp, Color.White.copy(alpha = 0.75f)),
+                                                colors = ButtonDefaults.outlinedButtonColors(
+                                                    contentColor = Color.White
+                                                )
+                                            ) {
+                                                Text(
+                                                    text = stringResource(R.string.retry_action),
+                                                    color = Color.White
+                                                )
+                                            }
+                                        } else {
+                                            OutlinedButton(
+                                                onClick = {
+                                                    view.performHapticFeedback()
+                                                    openInYouTube(activeVideo.videoId)
+                                                },
+                                                border = BorderStroke(1.5.dp, Color.White.copy(alpha = 0.75f)),
+                                                colors = ButtonDefaults.outlinedButtonColors(
+                                                    contentColor = Color.White
+                                                )
+                                            ) {
+                                                Text(
+                                                    text = stringResource(R.string.music_video_open_youtube),
+                                                    color = Color.White
+                                                )
+                                            }
                                         }
                                     }
                                 }
@@ -405,12 +523,11 @@ fun InlineMusicVideoSlot(
                     // Interactive tap-and-drag seekbar and captions toggle for the embedded music video
                     MusicVideoSeekBar(
                         videoId = activeVideo.videoId,
-                        fallbackDurationMs = activeVideo.durationMs
-                            ?.takeIf { it > 0L }
-                            ?: videoState.songDurationMs.coerceAtLeast(0L),
+                        fallbackDurationMs = fallbackDurationMs,
                         surfaceColor = surfaceColor,
                         primaryColor = primaryColor,
                         captionsEnabled = captionsEnabled,
+                        showCaptionsToggle = !isLocalVideo,
                         onToggleCaptions = { captionsEnabled = !captionsEnabled },
                         onSeekTo = { targetMs, effectiveDurationMs ->
                             if (targetMs == 0L) {
@@ -480,19 +597,36 @@ fun InlineMusicVideoSlot(
                                 modifier = Modifier.size(18.dp)
                             )
                         }
-                        IconButton(
-                            onClick = {
-                                view.performHapticFeedback()
-                                openInYouTube(activeVideo.videoId)
-                            },
-                            modifier = Modifier.size(36.dp)
-                        ) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_open_in_new_24dp),
-                                contentDescription = stringResource(R.string.music_video_open_youtube),
-                                tint = primaryColor,
-                                modifier = Modifier.size(18.dp)
-                            )
+                        if (isLocalVideo) {
+                            IconButton(
+                                onClick = {
+                                    view.performHapticFeedback()
+                                    isLocalFullscreen = true
+                                },
+                                modifier = Modifier.size(36.dp)
+                            ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_fullscreen_24dp),
+                                    contentDescription = stringResource(R.string.music_video_fullscreen_enter),
+                                    tint = primaryColor,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        } else {
+                            IconButton(
+                                onClick = {
+                                    view.performHapticFeedback()
+                                    openInYouTube(activeVideo.videoId)
+                                },
+                                modifier = Modifier.size(36.dp)
+                            ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_open_in_new_24dp),
+                                    contentDescription = stringResource(R.string.music_video_open_youtube),
+                                    tint = primaryColor,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
                         }
                         IconButton(
                             onClick = {
@@ -572,6 +706,48 @@ fun InlineMusicVideoSlot(
             onOpenCloudConsole = { openCloudConsole() }
         )
     }
+
+    if (showSignInDialog) {
+        YouTubeSignInDialog(
+            videoId = videoState.selectedVideo?.videoId.orEmpty(),
+            surfaceColor = surfaceColor,
+            primaryColor = primaryColor,
+            onSignedIn = {
+                showSignInDialog = false
+                watchReloadNonce += 1
+            },
+            onDismiss = { showSignInDialog = false }
+        )
+    }
+}
+
+@Composable
+private fun VideoAspectBox(
+    aspectRatio: Float,
+    modifier: Modifier = Modifier,
+    content: @Composable BoxScope.() -> Unit
+) {
+    BoxWithConstraints(
+        modifier = modifier,
+        contentAlignment = Alignment.Center
+    ) {
+        val safeAspectRatio = aspectRatio.coerceIn(MIN_VIDEO_ASPECT_RATIO, MAX_VIDEO_ASPECT_RATIO)
+        val widthBasedHeight = maxWidth / safeAspectRatio
+        val boxModifier = if (maxHeight != Dp.Infinity && widthBasedHeight > maxHeight) {
+            Modifier
+                .height(maxHeight)
+                .width(maxHeight * safeAspectRatio)
+        } else {
+            Modifier
+                .fillMaxWidth()
+                .height(widthBasedHeight)
+        }
+        Box(
+            modifier = boxModifier,
+            contentAlignment = Alignment.Center,
+            content = content
+        )
+    }
 }
 
 @Composable
@@ -592,6 +768,7 @@ private fun InlineMusicVideoErrorCard(
         MusicVideoErrorType.INVALID_API_KEY -> R.string.music_video_error_invalid_key_title
         MusicVideoErrorType.QUOTA_EXCEEDED -> R.string.music_video_error_quota_title
         MusicVideoErrorType.API_DISABLED -> R.string.music_video_error_disabled_title
+        MusicVideoErrorType.NO_LOCAL_VIDEO -> R.string.music_video_error_no_local_title
         MusicVideoErrorType.NO_RESULTS -> R.string.music_video_error_no_results_title
         MusicVideoErrorType.NETWORK_ERROR -> R.string.music_video_error_generic_title
     }
@@ -600,19 +777,22 @@ private fun InlineMusicVideoErrorCard(
         MusicVideoErrorType.INVALID_API_KEY -> R.string.music_video_error_invalid_key_summary
         MusicVideoErrorType.QUOTA_EXCEEDED -> R.string.music_video_error_quota_summary
         MusicVideoErrorType.API_DISABLED -> R.string.music_video_error_disabled_summary
+        MusicVideoErrorType.NO_LOCAL_VIDEO -> R.string.music_video_error_no_local_summary
         MusicVideoErrorType.NO_RESULTS -> R.string.music_video_error_no_results_summary
         MusicVideoErrorType.NETWORK_ERROR -> R.string.music_video_error_generic_summary
     }
+    val isLocalOnlyError = errorType == MusicVideoErrorType.NO_LOCAL_VIDEO
     val isOfficialKeyIssue = errorType == MusicVideoErrorType.MISSING_API_KEY ||
         errorType == MusicVideoErrorType.INVALID_API_KEY ||
         errorType == MusicVideoErrorType.QUOTA_EXCEEDED ||
         errorType == MusicVideoErrorType.API_DISABLED
-    val canOfferInnerTube = BuildConfig.ENABLE_INNERTUBE &&
-        activeProvider == MusicVideoProvider.Official
+    val canOfferInnerTube = !isLocalOnlyError &&
+        BuildConfig.ENABLE_INNERTUBE &&
+        activeProvider.usesOfficialApi
 
     Box(
         modifier = Modifier
-            .fillMaxSize()
+            .fillMaxWidth()
             .background(surfaceColor.copy(alpha = 0.96f))
     ) {
         IconButton(
@@ -630,7 +810,7 @@ private fun InlineMusicVideoErrorCard(
 
         Column(
             modifier = Modifier
-                .fillMaxSize()
+                .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp, vertical = 24.dp),
             verticalArrangement = Arrangement.Center,
@@ -715,14 +895,16 @@ private fun InlineMusicVideoErrorCard(
                     }
                 }
             }
-            TextButton(
-                onClick = onOpenYouTubeSearch,
-                colors = ButtonDefaults.textButtonColors(contentColor = primaryColor)
-            ) {
-                Text(
-                    text = stringResource(R.string.music_video_open_youtube_search),
-                    color = primaryColor
-                )
+            if (!isLocalOnlyError) {
+                TextButton(
+                    onClick = onOpenYouTubeSearch,
+                    colors = ButtonDefaults.textButtonColors(contentColor = primaryColor)
+                ) {
+                    Text(
+                        text = stringResource(R.string.music_video_open_youtube_search),
+                        color = primaryColor
+                    )
+                }
             }
         }
     }
@@ -787,14 +969,24 @@ private fun InlineMatchesPickerDialog(
                                     .width(84.dp)
                                     .aspectRatio(16f / 9f)
                                     .clip(RoundedCornerShape(8.dp))
-                                    .background(Color.Black)
+                                    .background(Color.Black),
+                                contentAlignment = Alignment.Center
                             ) {
-                                AsyncImage(
-                                    model = candidate.thumbnailUrl,
-                                    contentDescription = candidate.title,
-                                    contentScale = ContentScale.Crop,
-                                    modifier = Modifier.fillMaxSize()
-                                )
+                                if (candidate.thumbnailUrl != null) {
+                                    AsyncImage(
+                                        model = candidate.thumbnailUrl,
+                                        contentDescription = candidate.title,
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier.fillMaxSize()
+                                    )
+                                } else {
+                                    Icon(
+                                        painter = painterResource(R.drawable.ic_music_video_24dp),
+                                        contentDescription = candidate.title,
+                                        tint = Color.White.copy(alpha = 0.72f),
+                                        modifier = Modifier.size(22.dp)
+                                    )
+                                }
                                 candidate.durationMs?.takeIf { it > 0L }?.let { duration ->
                                     Surface(
                                         color = Color.Black.copy(alpha = 0.78f),
@@ -956,7 +1148,7 @@ internal fun computeMusicVideoSeekTargetMs(
 }
 
 @Composable
-private fun MusicVideoSeekBar(
+internal fun MusicVideoSeekBar(
     videoId: String,
     fallbackDurationMs: Long,
     surfaceColor: Color,
@@ -964,7 +1156,8 @@ private fun MusicVideoSeekBar(
     captionsEnabled: Boolean,
     onToggleCaptions: () -> Unit,
     onSeekTo: (targetMs: Long, effectiveDurationMs: Long) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    showCaptionsToggle: Boolean = true
 ) {
     val view = LocalView.current
     val bridgeState by MusicVideoPlaybackBridge.state.collectAsStateWithLifecycle()
@@ -1179,36 +1372,40 @@ private fun MusicVideoSeekBar(
             modifier = Modifier.widthIn(min = 36.dp)
         )
 
-        IconButton(
-            onClick = {
-                view.performHapticFeedback()
-                onToggleCaptions()
-            },
-            modifier = Modifier
-                .size(32.dp)
-                .clip(RoundedCornerShape(8.dp))
-                .background(
-                    if (captionsEnabled) primaryColor.copy(alpha = 0.18f) else Color.Transparent
+        if (showCaptionsToggle) {
+            IconButton(
+                onClick = {
+                    view.performHapticFeedback()
+                    onToggleCaptions()
+                },
+                modifier = Modifier
+                    .size(32.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(
+                        if (captionsEnabled) primaryColor.copy(alpha = 0.18f) else Color.Transparent
+                    )
+            ) {
+                Icon(
+                    painter = painterResource(
+                        if (captionsEnabled) {
+                            R.drawable.ic_closed_caption_24dp
+                        } else {
+                            R.drawable.ic_closed_caption_outline_24dp
+                        }
+                    ),
+                    contentDescription = stringResource(
+                        if (captionsEnabled) {
+                            R.string.music_video_captions_off
+                        } else {
+                            R.string.music_video_captions_on
+                        }
+                    ),
+                    tint = if (captionsEnabled) primaryColor else primaryColor.copy(alpha = 0.72f),
+                    modifier = Modifier.size(20.dp)
                 )
-        ) {
-            Icon(
-                painter = painterResource(
-                    if (captionsEnabled) {
-                        R.drawable.ic_closed_caption_24dp
-                    } else {
-                        R.drawable.ic_closed_caption_outline_24dp
-                    }
-                ),
-                contentDescription = stringResource(
-                    if (captionsEnabled) {
-                        R.string.music_video_captions_off
-                    } else {
-                        R.string.music_video_captions_on
-                    }
-                ),
-                tint = if (captionsEnabled) primaryColor else primaryColor.copy(alpha = 0.72f),
-                modifier = Modifier.size(20.dp)
-            )
+            }
+        } else {
+            Spacer(modifier = Modifier.width(6.dp))
         }
     }
 }

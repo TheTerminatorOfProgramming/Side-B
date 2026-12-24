@@ -187,6 +187,8 @@ class PlaybackService :
     private var pausedByZeroVolume = false
     private var hasSetUnshuffledOrder = false
     private var stopIndex = -1
+    private var stopMediaId: String? = null
+    private var sleepTimerFadeStartedInTransition = false
     private var prefetchGainJob: Job? = null
     private var skipToFirstVocalJob: Job? = null
     private var crossfadeManager: CrossfadeManager? = null
@@ -561,6 +563,7 @@ class PlaybackService :
     }
 
     override fun onDestroy() {
+        updateStopTarget(-1, null)
         if (MusicVideoPlaybackBridge.isActive) {
             MusicVideoPlaybackBridge.updatePlayback(isActive = false, isPlaying = false)
         }
@@ -865,15 +868,20 @@ class PlaybackService :
             Playback.SET_STOP_POSITION -> {
                 val newStopIndex = customCommand.customExtras.getInt("index", -1)
                 val canceled = newStopIndex > -1 && newStopIndex == stopIndex
-                if (canceled) {
-                    player.exoPlayer.pauseAtEndOfMediaItems = false
-                    stopIndex = -1
+                val hasPendingQuit = sleepTimer.waitingFor.value is com.ttop.audiodeck.ui.dialogs.compose.sleeptimer.SleepTimerWaitingFor.PendingQuit
+                if (canceled || newStopIndex !in 0 until player.mediaItemCount) {
+                    if (!hasPendingQuit) {
+                        player.exoPlayer.pauseAtEndOfMediaItems = false
+                    }
+                    updateStopTarget(-1, null)
                 } else if (newStopIndex == player.currentMediaItemIndex) {
                     player.exoPlayer.pauseAtEndOfMediaItems = true
-                    stopIndex = -1
+                    updateStopTarget(newStopIndex, player.getMediaItemAt(newStopIndex).mediaId)
                 } else {
-                    player.exoPlayer.pauseAtEndOfMediaItems = false
-                    stopIndex = newStopIndex
+                    if (!hasPendingQuit) {
+                        player.exoPlayer.pauseAtEndOfMediaItems = false
+                    }
+                    updateStopTarget(newStopIndex, player.getMediaItemAt(newStopIndex).mediaId)
                 }
                 Futures.immediateFuture(
                     SessionResult(SessionResult.RESULT_SUCCESS, Bundle().apply {
@@ -934,9 +942,41 @@ class PlaybackService :
 
     override fun onTimelineChanged(timeline: Timeline, reason: Int) {
         if (reason == Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED) {
+            reconcileStopPosition()
             buildPlayQueue(player) { songs, position ->
                 queueStateHolder.submitQueue(songs, position)
                 persistentStorage.saveState(true)
+            }
+        }
+    }
+
+    private fun updateStopTarget(index: Int, mediaId: String?) {
+        stopIndex = index
+        stopMediaId = mediaId
+        queueStateHolder.setStopTimelineIndex(index)
+    }
+
+    private fun reconcileStopPosition() {
+        val targetMediaId = stopMediaId ?: return
+        val mediaIds = List(player.mediaItemCount) { index -> player.getMediaItemAt(index).mediaId }
+        val resolvedIndex = resolveStopIndexAfterTimelineChange(
+            currentStopIndex = stopIndex,
+            targetMediaId = targetMediaId,
+            mediaIds = mediaIds
+        )
+        val hasPendingQuit = sleepTimer.waitingFor.value is com.ttop.audiodeck.ui.dialogs.compose.sleeptimer.SleepTimerWaitingFor.PendingQuit
+        if (resolvedIndex == -1) {
+            updateStopTarget(-1, null)
+            if (!hasPendingQuit) {
+                player.exoPlayer.pauseAtEndOfMediaItems = false
+            }
+        } else if (resolvedIndex == player.currentMediaItemIndex) {
+            player.exoPlayer.pauseAtEndOfMediaItems = true
+            updateStopTarget(resolvedIndex, targetMediaId)
+        } else {
+            updateStopTarget(resolvedIndex, targetMediaId)
+            if (!hasPendingQuit) {
+                player.exoPlayer.pauseAtEndOfMediaItems = false
             }
         }
     }
@@ -952,7 +992,7 @@ class PlaybackService :
             player.exoPlayer.pauseAtEndOfMediaItems = false
             sleepTimer.consumePendingQuit()
             if (stopIndex == player.currentMediaItemIndex) {
-                stopIndex = -1
+                updateStopTarget(-1, null)
             }
         }
     }
@@ -1014,15 +1054,18 @@ class PlaybackService :
     }
 
     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-        if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO ||
-            reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT
-        ) {
-            sleepTimer.onTrackTransition()
+        val isCrossfading = crossfadeManager?.isCrossfading == true
+        if (shouldCountSongSleepTimerTransition(reason = reason, isCrossfading = isCrossfading)) {
+            val triggered = sleepTimer.onTrackTransition()
+            if (triggered && fadeOutAnimator != null) {
+                sleepTimerFadeStartedInTransition = true
+            }
         }
         requestQuickSettingsTileUpdate()
 
         if (!Preferences.enableCrossfade &&
-            fadeManager?.isFading != true
+            fadeManager?.isFading != true &&
+            fadeOutAnimator == null
         ) {
             player.volume = equalizerManager.soundSettings.value.volume.currentVolume
         }
@@ -1064,7 +1107,6 @@ class PlaybackService :
         }
 
         val isPlaying = player.isPlaying
-        val isCrossfading = crossfadeManager?.isCrossfading == true
         if (replayGainProcessor.mode.isOn) submitReplayGain(mediaItem)
 
         serviceScope.launch(playCountDispatcher) {
@@ -1104,6 +1146,8 @@ class PlaybackService :
 
         if (player.currentMediaItemIndex == stopIndex) {
             player.exoPlayer.pauseAtEndOfMediaItems = true
+        } else if (sleepTimer.waitingFor.value !is com.ttop.audiodeck.ui.dialogs.compose.sleeptimer.SleepTimerWaitingFor.PendingQuit) {
+            player.exoPlayer.pauseAtEndOfMediaItems = false
         }
 
         persistentStorage.saveState()
@@ -1145,10 +1189,17 @@ class PlaybackService :
             events.contains(Player.EVENT_MEDIA_ITEM_TRANSITION) ||
             events.contains(Player.EVENT_TIMELINE_CHANGED)) {
             if (player.isPlaying) errorRecoveryRetryCount = 0
-            cancelSleepTimerFadeOut()
+            if (sleepTimerFadeStartedInTransition) {
+                sleepTimerFadeStartedInTransition = false
+                if (!player.isPlaying) {
+                    cancelSleepTimerFadeOut()
+                }
+            } else {
+                cancelSleepTimerFadeOut()
+            }
         }
         if (events.contains(Player.EVENT_IS_PLAYING_CHANGED) &&
-            !events.contains(Player.EVENT_MEDIA_ITEM_TRANSITION)) {
+            (player.isPlaying || !events.contains(Player.EVENT_MEDIA_ITEM_TRANSITION))) {
             updateEqualizerSessionState(player.isPlaying)
         }
         if (events.contains(Player.EVENT_REPEAT_MODE_CHANGED)) {
@@ -1379,6 +1430,7 @@ class PlaybackService :
 
     private fun launchMusicFadeOut(durationMs: Long = 1000) {
         cancelSleepTimerFadeOut()
+        crossfadeManager?.cancelActiveCrossfade(restoreVolume = false)
 
         var wasCancelled = false
         fadeOutAnimator = ValueAnimator.ofFloat(player.volume, 0f).apply {
@@ -1408,11 +1460,12 @@ class PlaybackService :
     }
 
     private fun cancelSleepTimerFadeOut() {
+        sleepTimerFadeStartedInTransition = false
         val animator = fadeOutAnimator ?: return
         fadeOutAnimator = null
         animator.cancel()
 
-        if (fadeManager?.isFading != true) {
+        if (fadeManager?.isFading != true && crossfadeManager?.isCrossfading != true) {
             restorePlayerVolume()
         }
     }
@@ -1422,16 +1475,26 @@ class PlaybackService :
     }
 
     private fun prepareEqualizerAndSoundSettings() {
+        val currentSessionId = player.exoPlayer.audioSessionId
+        if (currentSessionId != C.AUDIO_SESSION_ID_UNSET && currentSessionId > 0) {
+            equalizerManager.setSessionId(currentSessionId)
+        }
+        if (player.isPlaying) {
+            equalizerManager.setSessionIsActive(true)
+        }
         serviceScope.launch {
             equalizerManager.initializeEqualizer()
         }
         serviceScope.launch {
-            equalizerManager.liveSoundSettings.map { it.volume }.collect { volume ->
-                cancelSleepTimerFadeOut()
-                if (fadeManager?.isFading != true) {
-                    player.volume = volume.currentVolume
+            equalizerManager.liveSoundSettings
+                .map { it.volume.currentVolume }
+                .distinctUntilChanged()
+                .collect { currentVolume ->
+                    cancelSleepTimerFadeOut()
+                    if (fadeManager?.isFading != true && crossfadeManager?.isCrossfading != true) {
+                        player.volume = currentVolume
+                    }
                 }
-            }
         }
         serviceScope.launch {
             // Turning ReplayGain on must also affect the track already playing.
@@ -1564,6 +1627,27 @@ class PlaybackService :
         private const val NOTIFICATION_ID = 1
         private const val CHANNEL_ID = "playing_notification"
         private const val MAX_RETRY_COUNT_AFTER_ERROR = 3
+
+        internal fun shouldCountSongSleepTimerTransition(
+            reason: Int,
+            isCrossfading: Boolean
+        ): Boolean {
+            return reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO ||
+                reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT ||
+                (reason == Player.MEDIA_ITEM_TRANSITION_REASON_SEEK && isCrossfading)
+        }
+
+        internal fun resolveStopIndexAfterTimelineChange(
+            currentStopIndex: Int,
+            targetMediaId: String?,
+            mediaIds: List<String>
+        ): Int {
+            if (targetMediaId == null) return -1
+            if (currentStopIndex in mediaIds.indices && mediaIds[currentStopIndex] == targetMediaId) {
+                return currentStopIndex
+            }
+            return mediaIds.indexOf(targetMediaId)
+        }
         private const val REWIND_INSTEAD_PREVIOUS_MILLIS = 5000L
         private const val FOREGROUND_SERVICE_TIMEOUT = (60 * 1000) * 2L
     }

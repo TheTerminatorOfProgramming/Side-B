@@ -11,7 +11,9 @@ import android.widget.EditText
 import androidx.annotation.OptIn
 import androidx.core.content.getSystemService
 import androidx.core.content.pm.ShortcutManagerCompat
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import com.ttop.audiodeck.data.mapper.toSongEntity
 import com.ttop.audiodeck.data.mapper.toSongs
 import com.ttop.audiodeck.data.model.Folder
@@ -63,9 +65,12 @@ import com.ttop.audiodeck.ui.screen.library.search.SearchFragment
 import com.ttop.audiodeck.ui.screen.notice.AppNoticeCheckResult
 import com.ttop.audiodeck.ui.screen.notice.AppNoticeDialog
 import com.ttop.audiodeck.ui.screen.notice.AppNoticeViewModel
+import com.ttop.audiodeck.ui.screen.update.InstallLaunchResult
 import com.ttop.audiodeck.ui.screen.update.UpdateDialog
+import com.ttop.audiodeck.ui.screen.update.UpdateInstallState
 import com.ttop.audiodeck.ui.screen.update.UpdateSearchResult
 import com.ttop.audiodeck.ui.screen.update.UpdateViewModel
+import com.ttop.audiodeck.ui.screen.update.toMessageRes
 import org.koin.android.ext.android.inject
 import org.koin.androidx.viewmodel.ext.android.viewModel
 import kotlin.getValue
@@ -82,7 +87,9 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
     private val repository: Repository by inject()
 
     private var pendingExpandFromIntent = false
+    private var pendingOpenUpdateDialogFromIntent = false
     private var pendingExpandJob: Job? = null
+    private var lastNotifiedUpdateFailure: UpdateInstallState.Failed? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -90,6 +97,7 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
 
         if (savedInstanceState == null) {
             consumeExpandPlayerExtra(intent)
+            consumeOpenUpdateDialogExtra(intent)
         }
 
         updateTabs()
@@ -130,6 +138,10 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
         if (pendingExpandFromIntent) {
             pendingExpandFromIntent = false
             expandPlayerIfQueueReady()
+        }
+        if (pendingOpenUpdateDialogFromIntent) {
+            pendingOpenUpdateDialogFromIntent = false
+            openUpdateDialogFromNotification()
         }
         requestedOrientation = when(Preferences.rotationLock) {
             "disabled" -> {
@@ -326,9 +338,14 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
         super.onNewIntent(intent)
         setIntent(intent)
         consumeExpandPlayerExtra(intent)
-        if (pendingExpandFromIntent && lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) {
+        consumeOpenUpdateDialogExtra(intent)
+        if (pendingExpandFromIntent && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
             pendingExpandFromIntent = false
             expandPlayerIfQueueReady()
+        }
+        if (pendingOpenUpdateDialogFromIntent && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+            pendingOpenUpdateDialogFromIntent = false
+            openUpdateDialogFromNotification()
         }
         handlePlaybackIntent(intent)
     }
@@ -337,6 +354,22 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
         if (intent?.getBooleanExtra(EXTRA_EXPAND_PLAYER, false) == true) {
             intent.removeExtra(EXTRA_EXPAND_PLAYER)
             pendingExpandFromIntent = true
+        }
+    }
+
+    private fun consumeOpenUpdateDialogExtra(intent: Intent?) {
+        if (intent?.getBooleanExtra(EXTRA_OPEN_UPDATE_DIALOG, false) == true) {
+            intent.removeExtra(EXTRA_OPEN_UPDATE_DIALOG)
+            pendingOpenUpdateDialogFromIntent = true
+        }
+    }
+
+    private fun openUpdateDialogFromNotification() {
+        if (updateViewModel.latestRelease != null) {
+            showUpdateDialogIfNeeded()
+        }
+        if (updateViewModel.downloadState.value is UpdateInstallState.ReadyToInstall) {
+            updateViewModel.installDownloadedUpdate(this)
         }
     }
 
@@ -602,21 +635,30 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
         }
     }
 
+    private fun showUpdateDialogIfNeeded() {
+        if (!supportFragmentManager.isStateSaved &&
+            supportFragmentManager.findFragmentByTag(UpdateDialog.TAG) == null
+        ) {
+            UpdateDialog().show(supportFragmentManager, UpdateDialog.TAG)
+        }
+    }
+
     private fun prepareUpdateViewModel() {
         updateViewModel.run {
+            cleanupOutdatedCachedUpdates()
+
             updateEventObservable.observe(this@MainActivity) { event ->
                 event.getContentIfNotConsumed()?.let { result ->
                     when (result.state) {
                         UpdateSearchResult.State.Completed -> {
                             val release = result.data ?: return@let
-                            if (result.wasFromUser || release.isDownloadable(this@MainActivity)) {
-                                if (release.isNewer(this@MainActivity)) {
-                                    if (!supportFragmentManager.isStateSaved &&
-                                        supportFragmentManager.findFragmentByTag("UPDATE_FOUND") == null
-                                    ) {
-                                        UpdateDialog().show(supportFragmentManager, "UPDATE_FOUND")
-                                    }
-                                } else if (result.wasFromUser) {
+                            if (release.isNewer(this@MainActivity)) {
+                                if (result.wasFromUser || release.isDownloadable(this@MainActivity)) {
+                                    showUpdateDialogIfNeeded()
+                                }
+                            } else {
+                                cleanupCachedUpdates()
+                                if (result.wasFromUser) {
                                     showToast(R.string.the_app_is_up_to_date)
                                 }
                             }
@@ -630,6 +672,46 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
                     }
                 }
             }
+
+            lifecycleScope.launch {
+                repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                    downloadState.collect { installState ->
+                        when (installState) {
+                            is UpdateInstallState.ReadyToInstall -> {
+                                lastNotifiedUpdateFailure = null
+                                if (!installState.installerLaunched && !installState.wasCancelledByUser) {
+                                    val launchResult = installDownloadedUpdate(this@MainActivity)
+                                    if (launchResult == InstallLaunchResult.PERMISSION_REQUIRED) {
+                                        showUpdateDialogIfNeeded()
+                                    }
+                                }
+                            }
+                            is UpdateInstallState.PermissionRequired -> {
+                                onUnknownSourcesPermissionResult(this@MainActivity)
+                            }
+                            is UpdateInstallState.Failed -> {
+                                if (supportFragmentManager.findFragmentByTag(UpdateDialog.TAG) == null &&
+                                    lastNotifiedUpdateFailure !== installState
+                                ) {
+                                    lastNotifiedUpdateFailure = installState
+                                    showToast(installState.reason.toMessageRes())
+                                }
+                            }
+                            is UpdateInstallState.Installed -> {
+                                lastNotifiedUpdateFailure = null
+                                (supportFragmentManager.findFragmentByTag(UpdateDialog.TAG) as? UpdateDialog)
+                                    ?.dismissAllowingStateLoss()
+                            }
+                            is UpdateInstallState.Idle,
+                            is UpdateInstallState.Downloading,
+                            is UpdateInstallState.Installing -> {
+                                lastNotifiedUpdateFailure = null
+                            }
+                        }
+                    }
+                }
+            }
+
             updateEvent?.peekContent().let { updateState ->
                 if (updateState == null || updateState.state == UpdateSearchResult.State.Idle) {
                     if (NetworkFeature.Updater.isAvailable) {
@@ -685,6 +767,7 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
         const val ACTION_SHOW_CONTENT = "com.ttop.audiodeck.action.SHOW_CONTENT"
         const val EXTRA_CONTENT_TYPE = "com.ttop.audiodeck.extra.CONTENT_TYPE"
         const val EXTRA_EXPAND_PLAYER = "com.ttop.audiodeck.extra.EXPAND_PLAYER"
+        const val EXTRA_OPEN_UPDATE_DIALOG = "com.ttop.audiodeck.extra.OPEN_UPDATE_DIALOG"
         private const val STATE_SELECTED_NAV_DESTINATION = "state_selected_nav_destination"
         private const val APP_SHORTCUT_LAST_ADDED = "com.ttop.audiodeck.shortcut.LAST_ADDED"
         private const val APP_SHORTCUT_TOP_TRACKS = "com.ttop.audiodeck.shortcut.TOP_TRACKS"

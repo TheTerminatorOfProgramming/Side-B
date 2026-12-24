@@ -21,15 +21,50 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.util.Log
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import com.ttop.audiodeck.BuildConfig
+import com.ttop.audiodeck.data.remote.about.TelegramLink
+import com.ttop.audiodeck.data.remote.about.TelegramLinksParser
+import com.ttop.audiodeck.data.remote.about.TelegramLinksService
+import com.ttop.audiodeck.util.Preferences
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-class AboutViewModel : ViewModel() {
+class AboutViewModel(
+    private val telegramLinksService: TelegramLinksService
+) : ViewModel() {
+
+    private val _telegramLinks = MutableStateFlow(
+        TelegramLinksParser.parsePayload(Preferences.cachedTelegramLinksJson)
+    )
+    val telegramLinks: StateFlow<List<TelegramLink>> = _telegramLinks.asStateFlow()
+
+    init {
+        refreshTelegramLinks()
+    }
 
     val appVersion: String
         get() = BuildConfig.VERSION_NAME.replace("DEBUG", "ALPHA")
+
+    fun refreshTelegramLinks() {
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching {
+                val payload = telegramLinksService.fetchLinks()
+                TelegramLinksParser.sanitizeLinks(payload.links)
+            }.onSuccess { links ->
+                _telegramLinks.value = links
+                Preferences.cachedTelegramLinksJson = TelegramLinksParser.encodePayload(links)
+            }.onFailure { error ->
+                Log.w(TAG, "Failed to refresh dynamic Telegram links", error)
+            }
+        }
+    }
 
     fun getInstallDate(context: Context): String {
         var date = "Updated on: "
@@ -46,5 +81,9 @@ class AboutViewModel : ViewModel() {
             e.printStackTrace()
         }
         return date
+    }
+
+    companion object {
+        private const val TAG = "AboutViewModel"
     }
 }

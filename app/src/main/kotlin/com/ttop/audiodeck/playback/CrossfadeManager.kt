@@ -64,8 +64,11 @@ class CrossfadeManager(
 
     private val playerListener = object : Player.Listener {
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-            // Reset crossfade tracker when current track changes
+            // Reset crossfade tracker and abort any active crossfade on external track changes
             lastCrossfadedFromIndex = -1
+            if (!isInternalCrossfadeSeek && isCrossfading) {
+                cancelActiveCrossfade()
+            }
         }
 
         override fun onPositionDiscontinuity(
@@ -73,16 +76,16 @@ class CrossfadeManager(
             newPosition: Player.PositionInfo,
             reason: Int
         ) {
-            // Reset crossfade tracker and abort any active crossfade on manual seeks
+            // Reset crossfade tracker and abort any active crossfade on manual seeks or queue changes
             lastCrossfadedFromIndex = -1
             if (!isInternalCrossfadeSeek &&
                 isCrossfading &&
                 (reason == Player.DISCONTINUITY_REASON_SEEK ||
-                    reason == Player.DISCONTINUITY_REASON_SEEK_ADJUSTMENT)
+                    reason == Player.DISCONTINUITY_REASON_SEEK_ADJUSTMENT ||
+                    reason == Player.DISCONTINUITY_REASON_REMOVE ||
+                    reason == Player.DISCONTINUITY_REASON_SKIP)
             ) {
-                isCrossfading = false
-                crossfadeJob?.cancel()
-                crossfadeJob = null
+                cancelActiveCrossfade()
             }
         }
 
@@ -258,15 +261,35 @@ class CrossfadeManager(
                     delay(interval.milliseconds)
                 }
             } finally {
-                // Cleanup: Always restore primary volume and release secondary player even on cancellation/error.
-                primaryPlayer.volume = equalizerManager.soundSettings.value.volume.currentVolume
+                // Cleanup: release this job's secondary player; only reset shared state if still active.
                 secondary?.stop()
                 secondary?.release()
                 if (secondaryExoPlayer === secondary) {
                     secondaryExoPlayer = null
                 }
-                isCrossfading = false
+                val isCurrentJob = crossfadeJob === coroutineContext[Job]
+                if (isCurrentJob) {
+                    crossfadeJob = null
+                    isCrossfading = false
+                    primaryPlayer.volume = equalizerManager.soundSettings.value.volume.currentVolume
+                }
             }
+        }
+    }
+
+    /**
+     * Immediately aborts any in-progress crossfade and releases the outgoing secondary player.
+     */
+    fun cancelActiveCrossfade(restoreVolume: Boolean = true) {
+        val wasCrossfading = isCrossfading || crossfadeJob != null || secondaryExoPlayer != null
+        isCrossfading = false
+        crossfadeJob?.cancel()
+        crossfadeJob = null
+        secondaryExoPlayer?.stop()
+        secondaryExoPlayer?.release()
+        secondaryExoPlayer = null
+        if (wasCrossfading && restoreVolume) {
+            primaryPlayer.volume = equalizerManager.soundSettings.value.volume.currentVolume
         }
     }
 
@@ -277,10 +300,6 @@ class CrossfadeManager(
         primaryPlayer.removeListener(playerListener)
         monitorJob?.cancel()
         monitorJob = null
-        crossfadeJob?.cancel()
-        crossfadeJob = null
-        isCrossfading = false
-        secondaryExoPlayer?.release()
-        secondaryExoPlayer = null
+        cancelActiveCrossfade(restoreVolume = false)
     }
 }

@@ -17,6 +17,7 @@
 
 package com.ttop.audiodeck.data.mapper
 
+import com.ttop.audiodeck.data.local.library.AudioFormatSupport
 import com.ttop.audiodeck.data.local.library.LibraryContentUriCache
 import com.ttop.audiodeck.data.local.room.HistoryEntity
 import com.ttop.audiodeck.data.local.room.IndexedSongEntity
@@ -24,6 +25,11 @@ import com.ttop.audiodeck.data.local.room.PlayCountEntity
 import com.ttop.audiodeck.data.local.room.PlaylistEntity
 import com.ttop.audiodeck.data.local.room.SongEntity
 import com.ttop.audiodeck.data.model.Song
+
+fun IndexedSongEntity.isSupportedAudioFile(): Boolean {
+    val nameOrPath = fileName.ifBlank { data }
+    return AudioFormatSupport.isAudioFile(nameOrPath, mimeType)
+}
 
 fun IndexedSongEntity.toSong(resolvedFromFile: Boolean = false): Song {
     LibraryContentUriCache.put(this)
@@ -49,11 +55,11 @@ fun IndexedSongEntity.toSong(resolvedFromFile: Boolean = false): Song {
 }
 
 fun List<IndexedSongEntity>.toIndexedSongs(): List<Song> {
-    return map { it.toSong() }
+    return filter { it.isSupportedAudioFile() }.map { it.toSong() }
 }
 
 fun List<SongEntity>.toSongs(): List<Song> {
-    return map { it.toSong() }
+    return filterNot { AudioFormatSupport.isNonAudioFile(it.data, null) }.map { it.toSong() }
 }
 
 fun List<Song>.toSongsEntity(playlistEntity: PlaylistEntity): List<SongEntity> {

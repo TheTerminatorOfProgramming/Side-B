@@ -1,5 +1,7 @@
 package com.ttop.audiodeck.playback
 
+import com.ttop.audiodeck.data.model.replaygain.ReplayGain
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -111,11 +113,40 @@ class ReplayGainScannerTest {
                 mimeType = "audio/opus"
             )
         )
-        org.junit.Assert.assertFalse(
+        assertFalse(
             ReplayGainScanner.resolveIsOpus(
                 fileName = "/storage/emulated/0/Music/Track.flac",
                 uriLastSegmentOrPath = "12345",
                 mimeType = "audio/flac"
+            )
+        )
+    }
+
+    @Test
+    fun `isUntaggedForReplayGain treats empty as untagged and explicit 0 dB or album gain as tagged`() {
+        assertTrue(ReplayGainScanManager.isUntaggedForReplayGain(ReplayGain.Empty))
+        assertFalse(
+            ReplayGainScanManager.isUntaggedForReplayGain(
+                ReplayGain(
+                    albumGain = 0f,
+                    trackGain = 0f,
+                    albumPeak = 1f,
+                    trackPeak = 1f,
+                    hasAlbumGain = false,
+                    hasTrackGain = true
+                )
+            )
+        )
+        assertFalse(
+            ReplayGainScanManager.isUntaggedForReplayGain(
+                ReplayGain(
+                    albumGain = -4.2f,
+                    trackGain = 0f,
+                    albumPeak = 1f,
+                    trackPeak = 1f,
+                    hasAlbumGain = true,
+                    hasTrackGain = false
+                )
             )
         )
     }

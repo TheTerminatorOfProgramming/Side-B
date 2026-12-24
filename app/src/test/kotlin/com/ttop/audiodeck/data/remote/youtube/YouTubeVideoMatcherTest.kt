@@ -108,9 +108,11 @@ class YouTubeVideoMatcherTest {
             candidates = candidates
         )
 
-        assertEquals(3, ranked.size) // Non-embeddable video filtered out
+        assertEquals(4, ranked.size) // Restricted official video retained for watch-page fallback
         assertEquals("official1", ranked.first().videoId)
+        assertEquals("blocked1", ranked[1].videoId)
         assertTrue(ranked.first().score > ranked[1].score)
+        assertTrue(ranked[1].score > ranked[2].score)
     }
 
     @Test
@@ -222,6 +224,18 @@ class YouTubeVideoMatcherTest {
     @Test
     fun `musicVideoProvider maps preference values with fallback`() {
         assertEquals(
+            MusicVideoProvider.LocalOnly,
+            MusicVideoProvider.fromPrefValue("local_only", default = MusicVideoProvider.InnerTube)
+        )
+        assertEquals(
+            MusicVideoProvider.LocalOrInnerTube,
+            MusicVideoProvider.fromPrefValue("local_or_innertube", default = MusicVideoProvider.Official)
+        )
+        assertEquals(
+            MusicVideoProvider.LocalOrOfficial,
+            MusicVideoProvider.fromPrefValue("local_or_official", default = MusicVideoProvider.InnerTube)
+        )
+        assertEquals(
             MusicVideoProvider.Official,
             MusicVideoProvider.fromPrefValue("official", default = MusicVideoProvider.InnerTube)
         )
@@ -236,6 +250,33 @@ class YouTubeVideoMatcherTest {
         assertEquals(
             MusicVideoProvider.InnerTube,
             MusicVideoProvider.fromPrefValue(null, default = MusicVideoProvider.InnerTube)
+        )
+    }
+
+    @Test
+    fun `musicVideoProvider coerces InnerTube modes and preserves local fallback`() {
+        assertEquals(MusicVideoProvider.LocalOnly, MusicVideoProvider.LocalOnly.coerceForBuild(enableInnerTube = false))
+        assertEquals(MusicVideoProvider.LocalOrOfficial, MusicVideoProvider.LocalOrInnerTube.coerceForBuild(enableInnerTube = false))
+        assertEquals(MusicVideoProvider.Official, MusicVideoProvider.InnerTube.coerceForBuild(enableInnerTube = false))
+        assertEquals(MusicVideoProvider.LocalOrInnerTube, MusicVideoProvider.LocalOrOfficial.withInnerTubeFallback())
+        assertEquals(MusicVideoProvider.InnerTube, MusicVideoProvider.Official.withInnerTubeFallback())
+        assertEquals(
+            listOf(
+                MusicVideoProvider.LocalOnly,
+                MusicVideoProvider.LocalOrOfficial,
+                MusicVideoProvider.Official
+            ),
+            MusicVideoProvider.availableProviders(enableInnerTube = false)
+        )
+        assertEquals(
+            listOf(
+                MusicVideoProvider.LocalOnly,
+                MusicVideoProvider.LocalOrInnerTube,
+                MusicVideoProvider.LocalOrOfficial,
+                MusicVideoProvider.InnerTube,
+                MusicVideoProvider.Official
+            ),
+            MusicVideoProvider.availableProviders(enableInnerTube = true)
         )
     }
 }
