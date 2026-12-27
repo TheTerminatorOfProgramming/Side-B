@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="icons/icon/release/static/drawable-hdpi/icon_web.webp" width="160" height="160" alt="AudioDeck icon">
+<img src="icons/icon/release/static/drawable-hdpi/icon_web.webp" width="160" height="160" alt="Side-B icon">
 
-# AudioDeck
+# Side-B
 
 ### Clean & fast Android music player with powerful features. Successor to Apex Music
 
@@ -149,4 +149,4 @@ This project was developed with the assistance of generative AI tools.
 
 All AI-generated code and content were thoroughly reviewed, tested, and edited by the author to ensure quality, security, and correctness.
 
-<p align="center"><a href="#audiodeck">Back to top</a></p>
+<p align="center"><a href="#side-b">Back to top</a></p>

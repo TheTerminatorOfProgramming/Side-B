@@ -93,7 +93,7 @@ private fun headerInterceptor(context: Context): Interceptor {
         val original = it.request()
         val builder = original.newBuilder()
         if (original.header("User-Agent") == null) {
-            builder.header("User-Agent", "AudioDeck/${BuildConfig.VERSION_NAME} (${context.packageName})")
+            builder.header("User-Agent", "Side-B/${BuildConfig.VERSION_NAME} (${context.packageName})")
         }
         if (original.url.host.contains("audioscrobbler.com", ignoreCase = true)) {
             builder.header("LastFmUser-Agent", context.packageName)

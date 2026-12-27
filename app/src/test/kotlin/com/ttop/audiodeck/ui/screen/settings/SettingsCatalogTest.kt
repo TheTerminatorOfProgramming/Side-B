@@ -362,19 +362,19 @@ class SettingsCatalogTest {
     }
 
     @Test
-    fun `album art to custom theme action carries preview swatches and matches search queries`() {
+    fun `action item carries preview swatches and matches search queries`() {
         val action = SettingsItem.Action(
-            key = KEY_USE_ALBUM_ART_COLORS_FOR_CUSTOM_THEME,
+            key = "custom_theme_preview",
             iconRes = 1,
-            title = "Use Album Art Theme Colors",
-            summary = "Apply the current Album Art theme colors to your Custom Theme",
+            title = "Custom Theme Colors",
+            summary = "Preview theme color swatches",
             enabled = true,
             previewColors = listOf(0xFF102030.toInt(), 0xFFF5F5F5.toInt(), 0xFFF0C040.toInt())
         )
 
         assertEquals(3, action.previewColors.size)
-        assertTrue(action.matchesQuery("album art"))
         assertTrue(action.matchesQuery("custom theme"))
+        assertTrue(action.matchesQuery("swatches"))
         assertFalse(action.matchesQuery("bluetooth"))
     }
 

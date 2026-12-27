@@ -353,5 +353,18 @@ class ExpandablePlayerLayoutTest {
                 tabCount = 5
             )
         )
+        // After already switching tabs live during a drag, returning to the start tab does not
+        // falsely trigger flick fallback even if net drag delta exceeds the flick threshold.
+        assertEquals(
+            2,
+            resolveSwipeTargetTabIndex(
+                touchStartIndex = 2,
+                currentFraction = 2.35f,
+                totalDragDeltaPx = 90f,
+                flickThresholdPx = 72f,
+                tabCount = 5,
+                allowFlickFallback = false
+            )
+        )
     }
 }

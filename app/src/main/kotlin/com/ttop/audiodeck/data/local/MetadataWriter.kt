@@ -94,7 +94,7 @@ class MetadataWriter : KoinComponent {
         }
         return Picture(
             data = byteArray,
-            description = "Embedded Front Cover - AudioDeck",
+            description = "Embedded Front Cover - Side-B",
             pictureType = "Front Cover",
             mimeType = "image/jpeg"
         )

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-	<string name="app_name" translatable="false">AudioDeck: Play Edition</string>
-	<string name="app_name_short" translatable="false">AudioDeck: Play Edition</string>
-	<string name="app_name_launcher" translatable="false">AudioDeck: PE</string>
+	<string name="app_name" translatable="false">Side-B: Play Edition</string>
+	<string name="app_name_short" translatable="false">Side-B: Play Edition</string>
+	<string name="app_name_launcher" translatable="false">Side-B: PE</string>
 </resources>

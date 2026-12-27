@@ -41,7 +41,7 @@ object WhatsNewChangelog {
                 ),
                 ChangelogItem(
                     title = "In-App Update Installer",
-                    description = "Download, verify, and install GitHub updates directly inside AudioDeck with live progress, notifications, and retry controls.",
+                    description = "Download, verify, and install GitHub updates directly inside Side-B with live progress, notifications, and retry controls.",
                     category = ChangeCategory.NEW,
                 ),
                 ChangelogItem(

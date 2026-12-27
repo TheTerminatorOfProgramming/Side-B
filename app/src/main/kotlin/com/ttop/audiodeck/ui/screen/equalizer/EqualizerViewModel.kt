@@ -17,8 +17,6 @@ package com.ttop.audiodeck.ui.screen.equalizer
  */
 
 import android.content.Context
-import android.content.Intent
-import android.media.audiofx.AudioEffect
 import android.net.Uri
 import android.util.Log
 import androidx.lifecycle.ViewModel
@@ -38,10 +36,13 @@ import com.ttop.audiodeck.data.local.room.AutoEqEntity
 import com.ttop.audiodeck.data.model.replaygain.ReplayGainMode
 import com.ttop.audiodeck.extensions.MIME_TYPE_APPLICATION
 import com.ttop.audiodeck.extensions.files.getFileProviderUri
-import com.ttop.audiodeck.extensions.resolveActivity
 import com.ttop.audiodeck.playback.ReplayGainScanManager
 import com.ttop.audiodeck.playback.ReplayGainScanState
 import com.ttop.audiodeck.playback.equalizer.EqualizerManager
+import com.ttop.audiodeck.playback.equalizer.ExternalEqualizerApp
+import com.ttop.audiodeck.playback.equalizer.ExternalEqualizerLaunchResult
+import com.ttop.audiodeck.playback.equalizer.ExternalEqualizerResolver
+import com.ttop.audiodeck.util.Preferences
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
@@ -604,17 +605,27 @@ class EqualizerViewModel(
     }
 
     fun hasSystemEqualizer(context: Context): Boolean {
-        val intent = Intent(AudioEffect.ACTION_DISPLAY_AUDIO_EFFECT_CONTROL_PANEL)
-        return context.packageManager.resolveActivity(intent) != null
+        return ExternalEqualizerResolver.hasExternalEqualizer(context)
     }
 
-    fun createSystemEqualizerIntent(): Intent? {
-        val sessionId = this.equalizerManager.eqSession.id
-        if (sessionId == AudioEffect.ERROR_BAD_VALUE) return null
-        return Intent(AudioEffect.ACTION_DISPLAY_AUDIO_EFFECT_CONTROL_PANEL).apply {
-            putExtra(AudioEffect.EXTRA_AUDIO_SESSION, sessionId)
-            putExtra(AudioEffect.EXTRA_CONTENT_TYPE, AudioEffect.CONTENT_TYPE_MUSIC)
-        }
+    fun getAvailableExternalEqualizers(context: Context): List<ExternalEqualizerApp> {
+        return ExternalEqualizerResolver.discoverExternalEqualizers(context)
+    }
+
+    fun getSelectedExternalEqualizerPackage(): String {
+        return Preferences.externalEqualizerPackage
+    }
+
+    fun setSelectedExternalEqualizerPackage(packageName: String) {
+        Preferences.externalEqualizerPackage = packageName
+    }
+
+    fun resolveExternalEqualizerLaunch(context: Context): ExternalEqualizerLaunchResult {
+        return ExternalEqualizerResolver.resolveLaunch(
+            context = context,
+            audioSessionId = this.equalizerManager.eqSession.id,
+            selectedPackage = Preferences.externalEqualizerPackage
+        )
     }
 
     companion object {

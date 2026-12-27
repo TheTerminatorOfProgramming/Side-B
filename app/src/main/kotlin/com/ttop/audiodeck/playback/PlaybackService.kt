@@ -63,6 +63,8 @@ import com.ttop.audiodeck.core.appwidgets.WidgetDataSource
 import com.ttop.audiodeck.core.appwidgets.WidgetPresenter
 import com.ttop.audiodeck.core.appwidgets.state.PlaybackState
 import com.ttop.audiodeck.core.audio.AudioOutputObserver
+import com.ttop.audiodeck.core.model.audiodevice.AudioDevice
+import com.ttop.audiodeck.core.model.equalizer.VolumeState
 import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.core.model.queue.QueuePosition
 import com.ttop.audiodeck.data.local.library.CustomLibraryScanner
@@ -184,7 +186,7 @@ class PlaybackService :
     private var eqStateHandler: Handler = Handler(Looper.getMainLooper())
 
     private var errorRecoveryRetryCount = 0
-    private var pausedByZeroVolume = false
+    private val zeroVolumePauseController = ZeroVolumePauseController()
     private var hasSetUnshuffledOrder = false
     private var stopIndex = -1
     private var stopMediaId: String? = null
@@ -257,7 +259,8 @@ class PlaybackService :
 
     override fun onPostConnect(session: MediaSession, controller: MediaSession.ControllerInfo) {
         super.onPostConnect(session, controller)
-        if (sourceArbiter.onControllerConnected(
+        if (!player.currentTimeline.isEmpty &&
+            sourceArbiter.onControllerConnected(
                 source = sourceOf(controller),
                 isPlaying = player.isPlaying,
                 autoPlayEnabled = Preferences.playOnBluetoothConnect
@@ -283,6 +286,7 @@ class PlaybackService :
     }
 
     private fun onBluetoothConnected() {
+        if (player.isPlaying || player.currentTimeline.isEmpty) return
         if (sourceArbiter.onBluetoothConnected(Preferences.playOnBluetoothConnect)) {
             player.play()
         }
@@ -503,6 +507,7 @@ class PlaybackService :
         preferences.registerOnSharedPreferenceChangeListener(this)
         audioOutputObserver.startObserver()
         audioOutputObserver.onBluetoothA2dpConnected = { device ->
+            zeroVolumePauseController.onAudioRouteChanged()
             val preferredDevice = Preferences.preferredBluetoothDevice
             val matches = preferredDevice.isBlank() || try {
                 (device?.name?.contains(preferredDevice, ignoreCase = true) == true) ||
@@ -530,10 +535,12 @@ class PlaybackService :
             }
         }
         audioOutputObserver.onBluetoothA2dpDisconnected = {
+            zeroVolumePauseController.onAudioRouteChanged()
             uiHandler.removeCallbacks(bluetoothResumeRunnable)
             onBluetoothDisconnected()
         }
         audioOutputObserver.onHeadsetPlugged = {
+            zeroVolumePauseController.onAudioRouteChanged()
             if (Preferences.playOnHeadsetPlug && !player.isPlaying && !player.currentTimeline.isEmpty) {
                 resumePlayback()
             }
@@ -932,6 +939,7 @@ class PlaybackService :
         if (playbackState == Player.STATE_ENDED ||
             (playbackState == Player.STATE_IDLE && !player.playWhenReady)) {
             sourceArbiter.releaseOwnership()
+            zeroVolumePauseController.reset()
         }
         if (player.playbackState == Player.STATE_ENDED &&
             preferences.getBoolean(CLEAR_QUEUE_ON_COMPLETION, false)) {
@@ -988,6 +996,10 @@ class PlaybackService :
             player.play()
             return
         }
+        if (!playWhenReady) {
+            uiHandler.removeCallbacks(bluetoothResumeRunnable)
+        }
+        zeroVolumePauseController.onPlayWhenReadyChanged(playWhenReady, reason)
         if (reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM) {
             player.exoPlayer.pauseAtEndOfMediaItems = false
             sleepTimer.consumePendingQuit()
@@ -1542,19 +1554,24 @@ class PlaybackService :
         }
         serviceScope.launch {
             audioOutputObserver.systemVolumeState.collect { systemVolume ->
-                if (!Preferences.pauseOnZeroVolume || isCasting) {
-                    pausedByZeroVolume = false
-                    return@collect
-                }
-                if (persistentStorage.restorationState.isRestored) {
-                    // don't handle volume changes until our player is fully restored
-                    if (isPlaying && systemVolume.currentVolume <= 0f) {
-                        player.pause()
-                        pausedByZeroVolume = true
-                    } else if (pausedByZeroVolume && systemVolume.currentVolume >= 0.1f) {
-                        player.play()
-                        pausedByZeroVolume = false
-                    }
+                val action = zeroVolumePauseController.onVolumeChanged(
+                    enabled = Preferences.pauseOnZeroVolume,
+                    isCasting = isCasting,
+                    isRestored = persistentStorage.restorationState.isRestored,
+                    isUnspecifiedOrFixed = systemVolume == VolumeState.Unspecified || systemVolume.isFixed,
+                    currentVolume = systemVolume.currentVolume,
+                    currentDevice = audioOutputObserver.audioDevice.value,
+                    isPlaying = isPlaying,
+                    isPlayWhenReady = player.playWhenReady,
+                    isFadingOut = fadeManager?.isFadingOut == true,
+                    hasMediaItems = !player.currentTimeline.isEmpty,
+                    isOtherAudioActive = audioOutputObserver.audioManager?.isMusicActive == true,
+                    isMusicVideoActive = MusicVideoPlaybackBridge.isActive
+                )
+                when (action) {
+                    ZeroVolumePauseController.Action.PAUSE -> player.pause()
+                    ZeroVolumePauseController.Action.RESUME -> player.play()
+                    ZeroVolumePauseController.Action.NONE -> Unit
                 }
             }
         }
@@ -1650,5 +1667,80 @@ class PlaybackService :
         }
         private const val REWIND_INSTEAD_PREVIOUS_MILLIS = 5000L
         private const val FOREGROUND_SERVICE_TIMEOUT = (60 * 1000) * 2L
+    }
+}
+
+internal class ZeroVolumePauseController {
+    enum class Action { NONE, PAUSE, RESUME }
+
+    var isPausedByZeroVolume: Boolean = false
+        private set
+
+    private var pauseRequestInFlight: Boolean = false
+    private var pausedOnDevice: AudioDevice? = null
+
+    fun reset() {
+        isPausedByZeroVolume = false
+        pauseRequestInFlight = false
+        pausedOnDevice = null
+    }
+
+    fun onAudioRouteChanged() {
+        reset()
+    }
+
+    fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+        if (playWhenReady) {
+            reset()
+        } else if (pauseRequestInFlight && reason == Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST) {
+            pauseRequestInFlight = false
+        } else {
+            reset()
+        }
+    }
+
+    fun onVolumeChanged(
+        enabled: Boolean,
+        isCasting: Boolean,
+        isRestored: Boolean,
+        isUnspecifiedOrFixed: Boolean,
+        currentVolume: Float,
+        currentDevice: AudioDevice,
+        isPlaying: Boolean,
+        isPlayWhenReady: Boolean,
+        isFadingOut: Boolean,
+        hasMediaItems: Boolean,
+        isOtherAudioActive: Boolean,
+        isMusicVideoActive: Boolean
+    ): Action {
+        if (!enabled || isCasting) {
+            reset()
+            return Action.NONE
+        }
+        if (!isRestored || isUnspecifiedOrFixed) {
+            return Action.NONE
+        }
+        if (isPlaying && !isFadingOut && currentVolume <= 0f) {
+            isPausedByZeroVolume = true
+            pauseRequestInFlight = true
+            pausedOnDevice = currentDevice
+            return Action.PAUSE
+        }
+        if (isPausedByZeroVolume && currentVolume >= 0.1f) {
+            val sameDevice = pausedOnDevice == currentDevice
+            reset()
+            return if (sameDevice &&
+                !isPlaying &&
+                !isPlayWhenReady &&
+                hasMediaItems &&
+                !isOtherAudioActive &&
+                !isMusicVideoActive
+            ) {
+                Action.RESUME
+            } else {
+                Action.NONE
+            }
+        }
+        return Action.NONE
     }
 }

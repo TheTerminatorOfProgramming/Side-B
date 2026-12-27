@@ -197,7 +197,7 @@ androidComponents {
                     variant.name.equals("playRelease", ignoreCase = true) -> "$versionName PLAY"
                     else -> versionName
                 }
-                output.outputFileName = "AudioDeck-$resolvedName-$abi.apk"
+                output.outputFileName = "Side-B-$resolvedName-$abi.apk"
             }
         }
 

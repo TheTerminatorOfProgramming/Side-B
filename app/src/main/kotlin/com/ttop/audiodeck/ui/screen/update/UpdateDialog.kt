@@ -690,7 +690,7 @@ private fun UpdateStatusCard(
 }
 
 private val previewRelease = GitHubRelease(
-    name = "AudioDeck v3.4.0",
+    name = "Side-B v3.4.0",
     tag = "3.4.0",
     url = "https://github.com/TheTerminatorOfProgramming/AudioDeckReleases",
     date = "2026-12-21T00:00:00Z",
@@ -731,7 +731,7 @@ private fun UpdateDialogDownloadingPreview() {
             primaryColor = MaterialTheme.colorScheme.primary,
             installState = UpdateInstallState.Downloading(
                 release = previewRelease,
-                assetName = "AudioDeck-3.4.0-arm64-v8a.apk",
+                assetName = "Side-B-3.4.0-arm64-v8a.apk",
                 downloadedBytes = 14L * 1024 * 1024,
                 totalBytes = 28L * 1024 * 1024
             ),
@@ -757,7 +757,7 @@ private fun UpdateDialogInstallingPreview() {
             primaryColor = MaterialTheme.colorScheme.primary,
             installState = UpdateInstallState.Installing(
                 release = previewRelease,
-                apkFile = File("AudioDeck-3.4.0-arm64-v8a.apk"),
+                apkFile = File("Side-B-3.4.0-arm64-v8a.apk"),
                 awaitingUserConfirmation = false
             ),
             onMoreInfoClick = {},

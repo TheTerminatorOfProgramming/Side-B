@@ -390,6 +390,21 @@
         <intent>
             <action android:name="android.intent.action.OPEN_DOCUMENT_TREE"/>
         </intent>
+        <package android:name="com.pittvandewitt.wavelet" />
+        <package android:name="com.maxmpz.equalizer" />
+        <package android:name="me.timschneeberger.rootlessjamesdsp" />
+        <package android:name="james.dsp" />
+        <package android:name="com.pittvandewitt.viperfx" />
+        <package android:name="com.devdnua.equalizer.free" />
+        <package android:name="com.devdnua.equalizer" />
+        <package android:name="com.jazibkhan.equalizer" />
+        <package android:name="com.wisescheme.reeq01" />
+        <package android:name="com.wisescheme.reeq02" />
+        <package android:name="com.phascinate.precisevolume" />
+        <package android:name="com.samsung.android.soundassistant" />
+        <package android:name="com.motorola.dolby.dolbyui" />
+        <package android:name="com.dolby.daxappui" />
+        <package android:name="com.dolby.daxappui2" />
     </queries>
 
 </manifest>

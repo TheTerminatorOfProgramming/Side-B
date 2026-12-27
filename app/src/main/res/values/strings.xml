@@ -91,6 +91,10 @@
 
     <!-- Equalizer -->
     <string name="action_external_eq">External EQ</string>
+    <string name="action_select_external_eq">Select External EQ</string>
+    <string name="external_equalizer_title">External Equalizer</string>
+    <string name="external_equalizer_default">Device default</string>
+    <string name="external_equalizer_default_summary">Open the default equalizer available on this device</string>
     <string name="advanced_settings">Advanced settings</string>
     <string name="an_unexpected_error_occurred">An unexpected error occurred</string>
     <string name="are_you_sure_you_want_to_reset_the_equalizer">Are you sure you want to reset the equalizer? \n\nThis will clear all your profiles</string>
@@ -170,7 +174,7 @@
     <string name="rg_without_tag">Without tag</string>
     <string name="save_profile_label">Save profile</string>
     <string name="search_autoeq_placeholder">Search headphone model</string>
-    <string name="select_a_file_containing_audiodeck_eq_profiles">Select a file containing AudioDeck EQ Profiles</string>
+    <string name="select_a_file_containing_audiodeck_eq_profiles">Select a file containing Side-B EQ Profiles</string>
     <string name="select_a_file_containing_autoeq_params">Select a file with AutoEq (GraphicEq) parameters</string>
     <string name="select_a_file_to_save_the_exported_profiles">Select a file to save the exported profiles</string>
     <string name="select_profile">Select profile</string>
@@ -239,7 +243,7 @@
     <string name="view_profile_on_github">Profile</string>
 
     <!-- SAF -->
-    <string name="saf_access_required_message">AudioDeck requires permission to access these files. Please select the root folder where your music files are stored</string>
+    <string name="saf_access_required_message">Side-B requires permission to access these files. Please select the root folder where your music files are stored</string>
     <string name="saf_access_required_title">Storage Access Required</string>
     <string name="saf_show_files_button">Show files</string>
 
@@ -270,8 +274,6 @@
     <string name="ignore_articles_when_sorting_title">Ignore Articles When Sorting</string>
     <string name="library_categories_summary">Configure visibility &amp; order of library categories</string>
     <string name="library_categories_title">Library Categories</string>
-    <string name="use_album_art_colors_for_custom_theme_summary">Copy the current Album Art colors to Custom Theme and switch to it</string>
-    <string name="use_album_art_colors_for_custom_theme_title">Use Colors for Custom Theme</string>
     <string name="use_album_art_colors_menu_title">Use Art Colors</string>
     <string name="use_album_art_colors_unavailable_summary">Play a song with album art to extract colors first</string>
 
@@ -280,7 +282,7 @@
     <string name="remove_library_folder">Do you want to remove this folder from your library folders?</string>
 
     <!-- Network preferences -->
-    <string name="delete_downloaded_lyrics_summary">Only lyrics downloaded by AudioDeck. Does not affect lyrics embedded in ID3v2 tags or LRC files</string>
+    <string name="delete_downloaded_lyrics_summary">Only lyrics downloaded by Side-B. Does not affect lyrics embedded in ID3v2 tags or LRC files</string>
     <string name="delete_downloaded_lyrics_title">Delete Downloaded Lyrics</string>
     <string name="lastfm_login_summary">Authenticate with your Last.fm account to enable scrobbling &amp; now playing updates</string>
     <string name="lastfm_login_title">Sign In To Last.fm</string>
@@ -394,12 +396,12 @@
 
     <!-- Update preferences -->
     <string name="auto_update_title">Auto Update Search</string>
-    <string name="rerun_onboard_summary">Re-run the onboard after updates to quickly reconfigure AudioDeck</string>
+    <string name="rerun_onboard_summary">Re-run the onboard after updates to quickly reconfigure Side-B</string>
     <string name="rerun_onboard_title">Re-run Onboard</string>
 
     <!--About preferences -->
-    <string name="about_summary">AudioDeck %s, touch for details</string>
-    <string name="about_title">About AudioDeck</string>
+    <string name="about_summary">Side-B %s, touch for details</string>
+    <string name="about_title">About Side-B</string>
     <string name="about_telegram_section_title">Telegram</string>
     <string name="backup_restore_summary">Manage app data backup &amp; restore</string>
     <string name="backup_restore_title">Backup/Restore</string>
@@ -413,7 +415,7 @@
     <string name="ignore_update_action">Ignore this version</string>
     <string name="update_apk_universal">Universal</string>
     <string name="update_asset_metadata">%1$s • %2$s</string>
-    <string name="downloading_update">Downloading AudioDeck update</string>
+    <string name="downloading_update">Downloading Side-B update</string>
     <string name="update_downloading_progress">Downloading update (%1$d%%)</string>
     <string name="update_downloading_bytes">%1$s / %2$s</string>
     <string name="update_installing_status">Preparing installation…</string>
@@ -422,21 +424,21 @@
     <string name="update_installed_status">Update installed</string>
     <string name="update_ready_to_install">Update downloaded and ready to install</string>
     <string name="update_installer_opened">Installer opened. Tap Install if you need to open it again.</string>
-    <string name="update_install_permission_message">Allow AudioDeck to install unknown apps so this update can be installed automatically.</string>
+    <string name="update_install_permission_message">Allow Side-B to install unknown apps so this update can be installed automatically.</string>
     <string name="update_settings_ready_to_install">Update ready to install</string>
     <string name="update_settings_installing">Installing update…</string>
     <string name="update_settings_permission_required">Permission required to install update</string>
     <string name="update_notification_channel_name">App Updates</string>
-    <string name="update_notification_ready_title">AudioDeck %1$s ready to install</string>
+    <string name="update_notification_ready_title">Side-B %1$s ready to install</string>
     <string name="update_notification_ready_text">Tap to install the downloaded update</string>
     <string name="update_notification_permission_text">Tap to allow unknown apps and finish installing</string>
-    <string name="update_notification_installing_text">Installing AudioDeck %1$s…</string>
+    <string name="update_notification_installing_text">Installing Side-B %1$s…</string>
     <string name="update_error_no_apk">No compatible APK package was found for this release.</string>
     <string name="update_error_untrusted_url">Update download was blocked because the asset URL is not from a trusted GitHub host.</string>
     <string name="update_error_network">Could not download the update. Check your connection and try again.</string>
     <string name="update_error_insufficient_storage">Not enough free storage space to download or install this update.</string>
     <string name="update_error_checksum_mismatch">Update verification failed because the file checksum did not match.</string>
-    <string name="update_error_package_mismatch">Downloaded APK does not match this AudioDeck build variant.</string>
+    <string name="update_error_package_mismatch">Downloaded APK does not match this Side-B build variant.</string>
     <string name="update_error_invalid_package">The downloaded update file is missing or incomplete. Try downloading again.</string>
     <string name="update_error_installer_unavailable">Could not open the Android package installer.</string>
     <string name="update_error_install_conflict">Cannot install update because it conflicts with the installed app signature.</string>
@@ -481,7 +483,7 @@
     <string name="app_widget_library">Library</string>
     <string name="app_widget_library_desc">A grid of covers from a list you choose</string>
     <string name="app_widget_nothing_playing">Nothing playing</string>
-    <string name="app_widget_tap_to_play">Tap to open AudioDeck</string>
+    <string name="app_widget_tap_to_play">Tap to open Side-B</string>
     <string name="app_widget_tracklist">Tracklist</string>
     <string name="app_widget_tracklist_desc">Player card on top, scrollable tracklist in the middle</string>
     <string name="bottom_buttons_on_top_summary">Position detail screen navigation and menu buttons at the top</string>
@@ -612,17 +614,17 @@
     <string name="backup_folder_selected_successfully">Backup folder selected successfully</string>
     <string name="backup_recent_list">Recent backups</string>
     <string name="backup_successful">Backup successful!</string>
-    <string name="backup_warning_app_ver_newer">This backup was created in a newer version of AudioDeck. Restoring it in this version may result in errors or incomplete data restoration</string>
+    <string name="backup_warning_app_ver_newer">This backup was created in a newer version of Side-B. Restoring it in this version may result in errors or incomplete data restoration</string>
     <string name="backup_warning_database_ver">Some data from this backup, such as playlists &amp; lyrics, is not compatible &amp; may not be restored</string>
     <string name="backup_warning_legacy_format">This backup format is considered legacy. For now, you can restore it, but we may stop supporting it in the future</string>
-    <string name="backup_warning_ver_newer">The backup format is newer than what this version of AudioDeck can handle</string>
+    <string name="backup_warning_ver_newer">The backup format is newer than what this version of Side-B can handle</string>
     <string name="bento">Bento</string>
     <string name="bit_perfect_description">Enable direct audio output to USB DAC without system resampling. Requires compatible hardware.\n\nSome features such as the Equalizer, ReplayGain &amp; speed/pitch adjustment will not be available during a Bit-Perfect session</string>
     <string name="bit_perfect_info">Bit-Perfect: %1$s | %2$s</string>
     <string name="bit_perfect_is_active">Bit-perfect is active</string>
     <string name="bit_perfect_title">Bit-Perfect Audio</string>
-    <string name="cannot_download_lyrics">AudioDeck couldn\'t find the lyrics for this track. Do you want to search manually?</string>
-    <string name="cannot_edit_lyrics_file">You cannot edit the file content directly from AudioDeck</string>
+    <string name="cannot_download_lyrics">Side-B couldn\'t find the lyrics for this track. Do you want to search manually?</string>
+    <string name="cannot_edit_lyrics_file">You cannot edit the file content directly from Side-B</string>
     <string name="cannot_share_this_backup">Cannot share this backup</string>
     <string name="card">Card</string>
     <string name="carousel">Carousel</string>
@@ -654,7 +656,7 @@
     <string name="configure_action">Configure</string>
     <string name="confirm_delete_backup">Delete this backup?</string>
     <string name="connection_unavailable">Connection unavailable</string>
-    <string name="controls_guide_subtitle">Learn how to navigate and control AudioDeck</string>
+    <string name="controls_guide_subtitle">Learn how to navigate and control Side-B</string>
     <string name="controls_guide_title">Basic Controls &amp; Features</string>
     <string name="could_not_delete_backup">Could not delete backup</string>
     <string name="could_not_download_album_cover">Couldn’t download a matching album cover</string>
@@ -720,7 +722,7 @@
     <string name="guide_item_bit_perfect_title">Bit-Perfect USB DAC</string>
     <string name="guide_item_cast_desc">Stream local tracks directly from the player to Chromecast and Cast-enabled speakers.</string>
     <string name="guide_item_cast_title">Google Cast</string>
-    <string name="guide_item_custom_colors_desc">Dynamically theme AudioDeck from the playing track\'s artwork, or copy those colors into Custom Theme.</string>
+    <string name="guide_item_custom_colors_desc">Dynamically theme Side-B from the playing track\'s artwork, or copy those colors into Custom Theme.</string>
     <string name="guide_item_custom_colors_title">Album Art Theme</string>
     <string name="guide_item_dashboard_desc">Dedicated driving and desk layouts with synced lyrics, night dim, and Bluetooth or power triggers.</string>
     <string name="guide_item_dashboard_title">Car &amp; Desk Dashboard</string>
@@ -764,7 +766,7 @@
     <string name="guide_item_two_pane_title">Two-Pane Layout</string>
     <string name="guide_item_ui_effects_desc">Try Frosted Glass, Liquid Glass, Ambient Glow, Soft Depth, and Brushed Metal across the interface.</string>
     <string name="guide_item_ui_effects_title">UI Effects</string>
-    <string name="guide_item_updates_desc">Check for GitHub releases and download, verify, and install updates right inside AudioDeck.</string>
+    <string name="guide_item_updates_desc">Check for GitHub releases and download, verify, and install updates right inside Side-B.</string>
     <string name="guide_item_updates_title">In-App Updates</string>
     <string name="guide_item_waveform_seekbar_desc">Interactive cached audio waveform with scrubbing playhead highlights and haptic feedback.</string>
     <string name="guide_item_waveform_seekbar_title">Waveform Seekbar</string>
@@ -789,7 +791,7 @@
     <string name="import_action">Import</string>
     <string name="imported_playlist_x">Imported playlist \"%1$s\"</string>
     <string name="initial_configuration_note">You can always change these settings later</string>
-    <string name="initial_configuration_subtitle">Customize AudioDeck to your liking before you start</string>
+    <string name="initial_configuration_subtitle">Customize Side-B to your liking before you start</string>
     <string name="initial_configuration_title">Initial Configuration</string>
     <string name="invalid_search_params">The search params could not be processed</string>
     <string name="label_bit_rate">Bitrate</string>
@@ -857,7 +859,7 @@
     <string name="permission_external_storage_title">Storage Access</string>
     <string name="permission_music_folders_description">Your internal storage Music folder is added automatically. Optionally add more folders if you store music elsewhere.</string>
     <string name="permission_music_folders_title">Music Folders</string>
-    <string name="permission_notifications_summary">This permission lets AudioDeck show playback controls in your notification shade and on the lock screen.</string>
+    <string name="permission_notifications_summary">This permission lets Side-B show playback controls in your notification shade and on the lock screen.</string>
     <string name="permission_notifications_title">Notifications</string>
     <string name="permission_read_images_denied">You must grant permission to read images from this device</string>
     <string name="permissions_denied">Permissions denied</string>
@@ -1020,8 +1022,8 @@
     <string name="media_route_menu_title">Cast</string>
 
     <!-- Sleep Timer & Quick Settings Polish -->
-    <string name="qs_tile_car_mode_label">AudioDeck Car Mode</string>
-    <string name="qs_tile_playback_label">AudioDeck Playback</string>
+    <string name="qs_tile_car_mode_label">Side-B Car Mode</string>
+    <string name="qs_tile_playback_label">Side-B Playback</string>
     <string name="qs_tile_playing">Playing</string>
     <string name="qs_tile_tap_to_play">Tap to play</string>
     <string name="sleep_timer_extend_10_mins">+10 min</string>
@@ -1037,7 +1039,7 @@
     <string name="sleep_timer_x_songs_remaining">%d songs remaining</string>
 
     <!-- AppFunctions -->
-    <string name="appfunctions_display_description">Search your local music library, inspect listening stats, switch equalizer profiles, manage the sleep timer, and open AudioDeck screens.</string>
+    <string name="appfunctions_display_description">Search your local music library, inspect listening stats, switch equalizer profiles, manage the sleep timer, and open Side-B screens.</string>
 
     <!-- Multi-Artist Support -->
     <string name="artist_separators_summary">Choose delimiters used to split multi-artist tags</string>
@@ -1192,7 +1194,7 @@
     <string name="whats_new_category_fixed">Fixed</string>
     <string name="whats_new_category_improved">Improved</string>
     <string name="whats_new_category_new">New</string>
-    <string name="whats_new_description">See what\'s new and improved in AudioDeck %s</string>
+    <string name="whats_new_description">See what\'s new and improved in Side-B %s</string>
     <string name="whats_new_experimental_badge">Experimental</string>
     <string name="whats_new_latest_badge">Latest</string>
     <string name="whats_new_previous_versions">Previous versions</string>
@@ -1280,7 +1282,7 @@
     <string name="music_video_switch_match">Switch video match</string>
     <string name="music_video_try_next">Try next match</string>
     <string name="music_video_use_innertube">Use InnerTube</string>
-    <string name="onboard_experience_description">Pick how you want AudioDeck to look and feel. You can always change this later in Settings → Advanced.</string>
+    <string name="onboard_experience_description">Pick how you want Side-B to look and feel. You can always change this later in Settings → Advanced.</string>
     <string name="onboard_experience_title">Choose Your Experience</string>
     <string name="open_app">Open app</string>
     <string name="player_mode_song">Song</string>
@@ -1310,9 +1312,9 @@
     <string name="youtube_api_key_cleared">Custom YouTube API key cleared</string>
     <string name="youtube_api_key_get_key">Get API key</string>
     <string name="youtube_api_key_label">YouTube Data API v3 key</string>
-    <string name="youtube_api_key_override_hint">AudioDeck has a built-in YouTube API key. You can optionally enter your own key below to use your own daily quota.</string>
+    <string name="youtube_api_key_override_hint">Side-B has a built-in YouTube API key. You can optionally enter your own key below to use your own daily quota.</string>
     <string name="youtube_api_key_saved">YouTube API key saved</string>
-    <string name="youtube_api_key_setup_summary">Enter a free YouTube Data API v3 key from Google Cloud Console to automatically find and play music videos inside AudioDeck.</string>
+    <string name="youtube_api_key_setup_summary">Enter a free YouTube Data API v3 key from Google Cloud Console to automatically find and play music videos inside Side-B.</string>
     <string name="youtube_api_key_setup_title">Set up YouTube Music Videos</string>
     <string name="youtube_api_key_summary_builtin">Using built-in YouTube API key (tap to customize or clear cache)</string>
     <string name="youtube_api_key_summary_custom">Custom YouTube Data API v3 key configured</string>

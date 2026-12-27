@@ -1,6 +1,6 @@
 # Requested permissions
 
-AudioDeck requests the following permissions:
+Side-B requests the following permissions:
 
 | Permission                               | Description                                                                                 | Android version |
 |------------------------------------------|---------------------------------------------------------------------------------------------|-----------------|

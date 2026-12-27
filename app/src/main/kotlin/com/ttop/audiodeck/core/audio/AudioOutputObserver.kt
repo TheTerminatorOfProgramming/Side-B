@@ -121,7 +121,7 @@ class AudioOutputObserver(private val context: Context) : BroadcastReceiver() {
             */
             Intent.ACTION_HEADSET_PLUG -> {
                 val state = intent.getIntExtra("state", -1)
-                if (state == 1) {
+                if (shouldTriggerHeadsetPlugged(state, isInitialStickyBroadcast)) {
                     onHeadsetPlugged?.invoke()
                 }
                 requestVolume()
@@ -131,10 +131,14 @@ class AudioOutputObserver(private val context: Context) : BroadcastReceiver() {
             }
             BluetoothA2dp.ACTION_CONNECTION_STATE_CHANGED -> {
                 val state = intent.getIntExtra(BluetoothProfile.EXTRA_STATE, BluetoothProfile.STATE_DISCONNECTED)
-                if (state == BluetoothProfile.STATE_CONNECTED) {
+                val previousState = intent.getIntExtra(
+                    BluetoothProfile.EXTRA_PREVIOUS_STATE,
+                    BluetoothProfile.STATE_DISCONNECTED
+                )
+                if (shouldTriggerBluetoothConnected(state, previousState, isInitialStickyBroadcast)) {
                     val device = IntentCompat.getParcelableExtra(intent, BluetoothDevice.EXTRA_DEVICE, BluetoothDevice::class.java)
                     onBluetoothA2dpConnected?.invoke(device)
-                } else if (state == BluetoothProfile.STATE_DISCONNECTED) {
+                } else if (shouldTriggerBluetoothDisconnected(state, previousState, isInitialStickyBroadcast)) {
                     onBluetoothA2dpDisconnected?.invoke()
                 }
             }
@@ -462,6 +466,27 @@ class AudioOutputObserver(private val context: Context) : BroadcastReceiver() {
     companion object {
         private const val TAG = "AudioOutputObserver"
         private const val VOLUME_CHANGED_ACTION = "android.media.VOLUME_CHANGED_ACTION"
+
+        internal fun shouldTriggerHeadsetPlugged(
+            state: Int,
+            isInitialSticky: Boolean
+        ): Boolean = !isInitialSticky && state == 1
+
+        internal fun shouldTriggerBluetoothConnected(
+            state: Int,
+            previousState: Int,
+            isInitialSticky: Boolean
+        ): Boolean = !isInitialSticky &&
+            state == BluetoothProfile.STATE_CONNECTED &&
+            previousState != BluetoothProfile.STATE_CONNECTED
+
+        internal fun shouldTriggerBluetoothDisconnected(
+            state: Int,
+            previousState: Int,
+            isInitialSticky: Boolean
+        ): Boolean = !isInitialSticky &&
+            state == BluetoothProfile.STATE_DISCONNECTED &&
+            previousState != BluetoothProfile.STATE_DISCONNECTED
 
         private fun encodingPriority(encoding: Int): Int = when (encoding) {
             AudioFormat.ENCODING_PCM_32BIT -> 4

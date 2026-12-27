@@ -95,6 +95,7 @@ import com.ttop.audiodeck.core.model.equalizer.autoeq.AutoEqSyncState
 import com.ttop.audiodeck.core.model.player.PlayerColorScheme
 import com.ttop.audiodeck.data.local.room.AutoEqEntity
 import com.ttop.audiodeck.extensions.isTablet
+import com.ttop.audiodeck.playback.equalizer.ExternalEqualizerApp
 import com.ttop.audiodeck.ui.component.compose.ButtonGroup
 import com.ttop.audiodeck.ui.component.compose.ConfirmDialog
 import com.ttop.audiodeck.ui.component.compose.DialogCheckBox
@@ -128,6 +129,7 @@ internal sealed interface EqualizerDialog {
     data object ExportProfiles : EqualizerDialog
     data object ShareProfiles : EqualizerDialog
     data object SetEngine : EqualizerDialog
+    data object SelectExternalEqualizer : EqualizerDialog
     data object ResetEqualizer : EqualizerDialog
     data class ChangeBandCount(val bandCount: Int) : EqualizerDialog
     data class ImportProfiles(val profiles: List<EqProfile>) : EqualizerDialog
@@ -146,6 +148,7 @@ internal sealed interface EqualizerDialog {
                     ExportProfiles -> "export"
                     ShareProfiles -> "share"
                     SetEngine -> "set_engine"
+                    SelectExternalEqualizer -> "select_external_eq"
                     ResetEqualizer -> "reset"
                     is ChangeBandCount -> "$PREFIX_CHANGE_BAND_COUNT${dialog.bandCount}"
                     null, is ImportProfiles, is ImportAutoEqProfile, is DeleteProfile -> ""
@@ -159,6 +162,7 @@ internal sealed interface EqualizerDialog {
                     saved == "export" -> ExportProfiles
                     saved == "share" -> ShareProfiles
                     saved == "set_engine" -> SetEngine
+                    saved == "select_external_eq" -> SelectExternalEqualizer
                     saved == "reset" -> ResetEqualizer
                     saved.startsWith(PREFIX_CHANGE_BAND_COUNT) -> {
                         saved.removePrefix(PREFIX_CHANGE_BAND_COUNT).toIntOrNull()
@@ -398,6 +402,22 @@ internal fun EqualizerDialogHost(
             )
         }
 
+        EqualizerDialog.SelectExternalEqualizer -> {
+            val availableApps = remember(context) {
+                eqViewModel.getAvailableExternalEqualizers(context)
+            }
+            ExternalEqualizerSelectorDialog(
+                playerColorScheme = playerColorScheme,
+                availableApps = availableApps,
+                currentPackage = eqViewModel.getSelectedExternalEqualizerPackage(),
+                onConfirm = { selectedPkg ->
+                    eqViewModel.setSelectedExternalEqualizerPackage(selectedPkg)
+                    onDialogChange(null)
+                },
+                onDismiss = { onDialogChange(null) }
+            )
+        }
+
         EqualizerDialog.ResetEqualizer -> {
             ConfirmDialog(
                 icon = painterResource(R.drawable.ic_restart_alt_24dp),
@@ -489,6 +509,14 @@ internal fun EqualizerDialogHost(
                             iconRes = R.drawable.ic_equalizer_24dp,
                             enabled = true,
                             onClick = onOpenSystemEqualizer
+                        )
+                    )
+                    add(
+                        EqualizerMenuAction(
+                            title = stringResource(R.string.action_select_external_eq),
+                            iconRes = R.drawable.ic_tune_24dp,
+                            enabled = true,
+                            onClick = { onDialogChange(EqualizerDialog.SelectExternalEqualizer) }
                         )
                     )
                 }
@@ -1262,6 +1290,87 @@ private fun EngineSelectorDialog(
         confirmButton = {
             Button(
                 onClick = { onConfirm(selectedMode) },
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = playerColorScheme.primary,
+                    contentColor = playerColorScheme.surface
+                )
+            ) {
+                Text(stringResource(android.R.string.ok))
+            }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss,
+                colors = ButtonDefaults.textButtonColors(
+                    contentColor = playerColorScheme.primary
+                )
+            ) {
+                Text(stringResource(android.R.string.cancel))
+            }
+        },
+        onDismissRequest = onDismiss
+    )
+}
+
+@Composable
+private fun ExternalEqualizerSelectorDialog(
+    playerColorScheme: PlayerColorScheme,
+    availableApps: List<ExternalEqualizerApp>,
+    currentPackage: String,
+    onConfirm: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val initialSelection = remember(availableApps, currentPackage) {
+        if (availableApps.any { it.packageName.equals(currentPackage, ignoreCase = true) }) {
+            currentPackage
+        } else {
+            ""
+        }
+    }
+    var selectedPackage by rememberSaveable(initialSelection) { mutableStateOf(initialSelection) }
+
+    AlertDialog(
+        containerColor = playerColorScheme.surface,
+        icon = {
+            Icon(
+                painter = painterResource(R.drawable.ic_tune_24dp),
+                tint = playerColorScheme.primary,
+                contentDescription = null
+            )
+        },
+        title = {
+            Text(
+                text = stringResource(R.string.external_equalizer_title),
+                color = playerColorScheme.primary
+            )
+        },
+        text = {
+            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                DialogListItemWithRadio(
+                    color = playerColorScheme.primary,
+                    onClick = { selectedPackage = "" },
+                    isSelected = selectedPackage.isEmpty(),
+                    title = stringResource(R.string.external_equalizer_default),
+                    subtitle = stringResource(R.string.external_equalizer_default_summary),
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 12.dp),
+                    modifier = Modifier.clip(RoundedCornerShape(8.dp))
+                )
+                availableApps.forEach { app ->
+                    DialogListItemWithRadio(
+                        color = playerColorScheme.primary,
+                        onClick = { selectedPackage = app.packageName },
+                        isSelected = selectedPackage.equals(app.packageName, ignoreCase = true),
+                        title = app.label,
+                        subtitle = app.packageName,
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 12.dp),
+                        modifier = Modifier.clip(RoundedCornerShape(8.dp))
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { onConfirm(selectedPackage) },
                 colors = ButtonDefaults.buttonColors(
                     containerColor = playerColorScheme.primary,
                     contentColor = playerColorScheme.surface

@@ -287,7 +287,7 @@ class EqualizerManager(
         return equalizerSettings.value.autoEqProfiles.none { it.name.equals(profileName, ignoreCase = true) }
     }
 
-    fun getNewExportName(): String = getFormattedFileName("AudioDeckEQ", "json")
+    fun getNewExportName(): String = getFormattedFileName("Side-B_EQ", "json")
 
     fun getEmptyCustomProfile(bandCount: Int): EqProfile {
         return EqProfile(EqProfile.CUSTOM_PROFILE_NAME, FloatArray(bandCount), isCustom = true)

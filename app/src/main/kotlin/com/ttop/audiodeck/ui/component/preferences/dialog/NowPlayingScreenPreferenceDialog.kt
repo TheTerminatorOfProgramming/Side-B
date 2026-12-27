@@ -497,7 +497,7 @@ private fun NowPlayingStyleLivePreview(
     val songTitle = currentSong.title.takeIf { currentSong != Song.emptySong && it.isNotBlank() }
         ?: "Midnight Echoes"
     val songArtist = currentSong.artistName.takeIf { currentSong != Song.emptySong && it.isNotBlank() }
-        ?: "AudioDeck"
+        ?: "Side-B"
     val nextTrackLabel = nextSong.title.takeIf { nextSong != Song.emptySong && it.isNotBlank() }
         ?.let { "Next: $it" }
         ?: "Next: Up Next"

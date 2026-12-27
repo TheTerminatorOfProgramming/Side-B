@@ -91,6 +91,7 @@ import com.ttop.audiodeck.util.CHOOSE_LIBRARY_FOLDERS
 import com.ttop.audiodeck.util.CUSTOM_HIGHLIGHT
 import com.ttop.audiodeck.util.CUSTOM_PRIMARY
 import com.ttop.audiodeck.playback.MusicVideoPlaybackBridge
+import com.ttop.audiodeck.playback.equalizer.ExternalEqualizerResolver
 import com.ttop.audiodeck.util.CUSTOM_SURFACE
 import com.ttop.audiodeck.util.ENABLE_EXPERIMENTAL
 import com.ttop.audiodeck.util.ENABLE_MUSIC_VIDEO
@@ -112,9 +113,6 @@ import com.ttop.audiodeck.core.model.CategoryInfo
 import com.ttop.audiodeck.core.model.player.LocalMusicVideoLocation
 import com.ttop.audiodeck.core.model.player.MusicVideoProvider
 import com.ttop.audiodeck.core.model.theme.AppExperienceMode
-import com.ttop.audiodeck.core.model.theme.CustomThemeColorOverlay
-import com.ttop.audiodeck.util.GENERAL_THEME
-import com.ttop.audiodeck.util.GeneralTheme
 import com.ttop.audiodeck.util.PREFERRED_IMAGE_SIZE
 import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.util.ROTATION_LOCK
@@ -282,14 +280,12 @@ class SettingsFragment : AbsMainActivityFragment() {
                     val isCheckingAppNotices =
                         noticeEvent?.peekContent()?.state == AppNoticeCheckResult.State.Checking
 
-                    val currentMiniPlayerPalette by playerViewModel.miniPlayerPaletteFlow.collectAsStateWithLifecycle()
-                    val activeAlbumArtColors = remember(currentMiniPlayerPalette, prefsRevision) {
-                        (currentMiniPlayerPalette ?: Preferences.lastCachedPalette)
-                            ?.let(CustomThemeColorOverlay::resolveAlbumArtThemeColors)
-                    }
-
                     val bluetoothDevices = remember(prefsRevision) {
                         loadBondedAudioBluetoothDevices(context)
+                    }
+
+                    val externalEqualizerOptions = remember(prefsRevision) {
+                        loadExternalEqualizerOptions(context)
                     }
 
                     val snapshot = remember(
@@ -298,11 +294,11 @@ class SettingsFragment : AbsMainActivityFragment() {
                         isTablet,
                         isFoldable,
                         bluetoothDevices,
+                        externalEqualizerOptions,
                         isSearchingForUpdate,
                         lastUpdateSearchMillis,
                         updateInstallState,
-                        isCheckingAppNotices,
-                        activeAlbumArtColors
+                        isCheckingAppNotices
                     ) {
                         readSettingsSnapshot(
                             context = context,
@@ -310,11 +306,11 @@ class SettingsFragment : AbsMainActivityFragment() {
                             isTablet = isTablet,
                             isFoldable = isFoldable,
                             bluetoothDevices = bluetoothDevices,
+                            externalEqualizerOptions = externalEqualizerOptions,
                             isSearchingForUpdate = isSearchingForUpdate,
                             lastUpdateSearchMillis = lastUpdateSearchMillis,
                             updateInstallState = updateInstallState,
-                            isCheckingAppNotices = isCheckingAppNotices,
-                            albumArtThemeColors = activeAlbumArtColors
+                            isCheckingAppNotices = isCheckingAppNotices
                         )
                     }
 
@@ -534,9 +530,6 @@ class SettingsFragment : AbsMainActivityFragment() {
 
     private fun handleActionClick(key: String) {
         when (key) {
-            KEY_USE_ALBUM_ART_COLORS_FOR_CUSTOM_THEME -> {
-                handleUseAlbumArtColorsForCustomTheme()
-            }
             LIBRARY_CATEGORIES -> {
                 CategoriesPreferenceDialog().show(childFragmentManager, "LIBRARY_CATEGORIES")
             }
@@ -642,34 +635,6 @@ class SettingsFragment : AbsMainActivityFragment() {
         }
     }
 
-    private fun handleUseAlbumArtColorsForCustomTheme() {
-        val activePalette = playerViewModel.miniPlayerPaletteFlow.value ?: Preferences.lastCachedPalette
-        if (activePalette == null) {
-            showToast(R.string.use_album_art_colors_unavailable_summary)
-            return
-        }
-        val colors = CustomThemeColorOverlay.resolveAlbumArtThemeColors(activePalette)
-        val applyChange = {
-            preferences.edit {
-                putInt(CUSTOM_SURFACE, colors.surfaceColor)
-                putInt(CUSTOM_PRIMARY, colors.primaryColor)
-                putInt(CUSTOM_HIGHLIGHT, colors.highlightColor)
-                putString(GENERAL_THEME, GeneralTheme.CUSTOM)
-            }
-            if (AppCompatDelegate.getDefaultNightMode() != AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM) {
-                setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
-            }
-        }
-        context?.applicationContext?.showToast(R.string.album_art_colors_applied_to_custom_theme)
-        val themeActivity = activity as? AbsThemeActivity
-        if (themeActivity != null) {
-            themeActivity.recreateWithFade(applyChange)
-        } else {
-            applyChange()
-            activity?.recreate()
-        }
-    }
-
     private fun handleTwoButtonPrimaryClick(key: String) {
         if (key == CHOOSE_LIBRARY_FOLDERS) {
             LibraryFoldersDialog().show(childFragmentManager, "LIBRARY_PATHS_PREFERENCE")
@@ -757,5 +722,28 @@ class SettingsFragment : AbsMainActivityFragment() {
             Log.e("SettingsFragment", "Error loading bluetooth devices", e)
         }
         return options
+    }
+
+    private fun loadExternalEqualizerOptions(context: Context): List<SettingsChoiceOption> {
+        if (!ExternalEqualizerResolver.hasExternalEqualizer(context)) {
+            return emptyList()
+        }
+        val apps = ExternalEqualizerResolver.discoverExternalEqualizers(context)
+        return buildList {
+            add(
+                SettingsChoiceOption(
+                    label = context.getString(R.string.external_equalizer_default),
+                    value = ""
+                )
+            )
+            apps.forEach { app ->
+                add(
+                    SettingsChoiceOption(
+                        label = app.label,
+                        value = app.packageName
+                    )
+                )
+            }
+        }
     }
 }

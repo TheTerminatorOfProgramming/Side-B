@@ -400,22 +400,18 @@ object Preferences : KoinComponent {
 
     var musicVideoProvider: MusicVideoProvider
         get() {
-            val defaultProvider = if (BuildConfig.ENABLE_INNERTUBE) {
-                MusicVideoProvider.InnerTube
-            } else {
-                MusicVideoProvider.Official
-            }
+            val defaultProvider = MusicVideoProvider.defaultForBuild(BuildConfig.ENABLE_INNERTUBE)
             val stored = MusicVideoProvider.fromPrefValue(
                 preferences.getString(MUSIC_VIDEO_PROVIDER, null),
                 default = defaultProvider
             )
             // Migrate legacy separate local-video switches if present
-            val resolved = if (!stored.usesLocalVideos &&
-                preferences.getBoolean(USE_LOCAL_MUSIC_VIDEOS, false)
-            ) {
+            val resolved = if (preferences.getBoolean(USE_LOCAL_MUSIC_VIDEOS, false)) {
                 when {
                     preferences.getBoolean(LOCAL_MUSIC_VIDEOS_ONLY, false) ->
                         MusicVideoProvider.LocalOnly
+                    stored.usesLocalVideos ->
+                        stored
                     stored.usesInnerTube ->
                         MusicVideoProvider.LocalOrInnerTube
                     else ->
@@ -766,6 +762,10 @@ object Preferences : KoinComponent {
         get() = preferences.getString(CACHED_TELEGRAM_LINKS_JSON, "").orEmpty()
         set(value) = preferences.edit { putString(CACHED_TELEGRAM_LINKS_JSON, value) }
 
+    var externalEqualizerPackage: String
+        get() = preferences.getString(EXTERNAL_EQUALIZER_PACKAGE, "").orEmpty()
+        set(value) = preferences.edit { putString(EXTERNAL_EQUALIZER_PACKAGE, value.trim()) }
+
     var navRailExpanded: Boolean
         get() = preferences.getBoolean(NAV_RAIL_EXPANDED, false)
         set(value) = preferences.edit { putBoolean(NAV_RAIL_EXPANDED, value) }
@@ -971,6 +971,7 @@ const val LAST_UPDATE_SEARCH = "last_update_search"
 const val LAST_APP_NOTICE_CHECK = "last_app_notice_check"
 const val DISMISSED_APP_NOTICES = "dismissed_app_notices"
 const val CACHED_TELEGRAM_LINKS_JSON = "cached_telegram_links_json"
+const val EXTERNAL_EQUALIZER_PACKAGE = "external_equalizer_package"
 const val NAV_RAIL_EXPANDED = "nav_rail_expanded"
 const val LAST_UPDATE_VERSION_MAJOR = "last_update_version_major"
 const val LAST_UPDATE_VERSION_MINOR = "last_update_version_minor"

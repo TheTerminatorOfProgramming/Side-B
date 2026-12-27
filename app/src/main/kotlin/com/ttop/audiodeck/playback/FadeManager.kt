@@ -59,6 +59,7 @@ class FadeManager(
 
     private var fadeInJob: Job? = null
     private var fadeOutJob: Job? = null
+    private var pendingPauseAction: (() -> Unit)? = null
     private var pendingResumeFadeIn = false
     private var lastPlayWhenReady = player.playWhenReady
 
@@ -70,13 +71,19 @@ class FadeManager(
             pendingResumeFadeIn ||
             fadeInJob?.isActive == true ||
             fadeOutJob?.isActive == true
+        val pauseAction = pendingPauseAction
+        pendingPauseAction = null
         fadeInJob?.cancel()
         fadeOutJob?.cancel()
         fadeInJob = null
         fadeOutJob = null
         pendingResumeFadeIn = false
         isFading = false
-        if (hadActiveFade || restoreAlways) {
+        if (pauseAction != null) {
+            lastPlayWhenReady = false
+            pauseAction()
+        }
+        if (hadActiveFade || restoreAlways || pauseAction != null) {
             player.volume = targetVolume
         }
     }
@@ -162,6 +169,7 @@ class FadeManager(
 
         val wasFadingOut = fadeOutJob?.isActive == true
         val currentVol = player.volume.coerceIn(0f, targetVolume)
+        pendingPauseAction = null
         fadeInJob?.cancel()
         fadeOutJob?.cancel()
         fadeInJob = null
@@ -181,9 +189,11 @@ class FadeManager(
 
     fun triggerPauseFadeIn(startVolume: Float = 0f) {
         if (!isPauseFadeEnabled()) {
+            pendingPauseAction = null
             cancelFadesAndRestoreVolume()
             return
         }
+        pendingPauseAction = null
         fadeInJob?.cancel()
         fadeOutJob?.cancel()
         fadeOutJob = null
@@ -236,6 +246,7 @@ class FadeManager(
         fadeInJob?.cancel()
         fadeInJob = null
         pendingResumeFadeIn = false
+        pendingPauseAction = onComplete
 
         val initialVolume = player.volume.coerceIn(0f, targetVolume).let { current ->
             if (current <= 0.01f) targetVolume else current
@@ -271,8 +282,12 @@ class FadeManager(
                     }
                 }
                 if (completed) {
-                    lastPlayWhenReady = false
-                    onComplete()
+                    val pauseAction = pendingPauseAction
+                    pendingPauseAction = null
+                    if (pauseAction != null) {
+                        lastPlayWhenReady = false
+                        pauseAction()
+                    }
                     // Restore volume once paused so playback never resumes muted if pause-fade
                     // is later disabled, unless a resume fade-in has already been armed.
                     if (!pendingResumeFadeIn && !isFading) {
@@ -285,6 +300,7 @@ class FadeManager(
 
     fun release() {
         player.removeListener(playerListener)
+        pendingPauseAction = null
         fadeInJob?.cancel()
         fadeOutJob?.cancel()
         fadeInJob = null
