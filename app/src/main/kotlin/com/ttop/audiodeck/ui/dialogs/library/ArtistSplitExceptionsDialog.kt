@@ -59,7 +59,7 @@ import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.ui.component.compose.ShuffleBottomSheetDialogSurface
 import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
 import com.ttop.audiodeck.ui.screen.library.ReloadType
-import com.ttop.audiodeck.ui.theme.AudioDeckTheme
+import com.ttop.audiodeck.ui.theme.SideBTheme
 import com.ttop.audiodeck.util.Preferences
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
 
@@ -75,7 +75,7 @@ class ArtistSplitExceptionsDialog : BottomSheetDialogFragment() {
                 ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed
             )
             setContent {
-                AudioDeckTheme {
+                SideBTheme {
                     ShuffleBottomSheetDialogSurface {
                         ArtistSplitExceptionsContent(
                             initialText = initialText,

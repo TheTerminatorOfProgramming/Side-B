@@ -3,7 +3,7 @@ package com.ttop.audiodeck.core.model.theme
 import com.ttop.audiodeck.core.model.player.PlayerColorSchemeMode
 
 /**
- * Controls whether AudioDeck presents the streamlined essential experience ([Limited]) or the
+ * Controls whether Side-B presents the streamlined essential experience ([Limited]) or the
  * complete power-user feature set ([Full]).
  *
  * In [Limited] mode:

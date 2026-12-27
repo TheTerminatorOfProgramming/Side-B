@@ -79,7 +79,7 @@ import com.ttop.audiodeck.ui.component.compose.MediaImage
 import com.ttop.audiodeck.ui.component.compose.player.NowPlayingSlider
 import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
-import com.ttop.audiodeck.ui.theme.AudioDeckTheme
+import com.ttop.audiodeck.ui.theme.SideBTheme
 import org.koin.androidx.viewmodel.ext.android.viewModel
 import android.graphics.Color as AndroidColor
 
@@ -103,7 +103,7 @@ class AudioPreviewActivity : ComponentActivity(), MediaController.Listener {
         )
         super.onCreate(savedInstanceState)
         setContent {
-            AudioDeckTheme {
+            SideBTheme {
                 PlayerContent(
                     onDismiss = { dismiss() },
                     onOpenFullPlayer = { startActivity(Intent(this, MainActivity::class.java)) },

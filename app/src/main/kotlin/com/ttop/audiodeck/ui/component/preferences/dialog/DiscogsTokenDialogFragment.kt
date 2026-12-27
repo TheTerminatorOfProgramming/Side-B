@@ -58,7 +58,7 @@ import com.ttop.audiodeck.extensions.openUrl
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.ui.component.compose.BottomSheetDialogSurface
-import com.ttop.audiodeck.ui.theme.AudioDeckTheme
+import com.ttop.audiodeck.ui.theme.SideBTheme
 import com.ttop.audiodeck.util.Preferences
 
 class DiscogsTokenDialogFragment : BottomSheetDialogFragment() {
@@ -71,7 +71,7 @@ class DiscogsTokenDialogFragment : BottomSheetDialogFragment() {
         return ComposeView(requireContext()).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
             setContent {
-                AudioDeckTheme {
+                SideBTheme {
                     val context = LocalContext.current
                     val view = LocalView.current
                     val primaryColor = MaterialTheme.colorScheme.primary

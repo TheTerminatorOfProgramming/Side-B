@@ -10,7 +10,7 @@ import android.view.ViewGroup
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
-import com.ttop.audiodeck.ui.theme.AudioDeckTheme
+import com.ttop.audiodeck.ui.theme.SideBTheme
 import org.koin.androidx.viewmodel.ext.android.viewModel
 import kotlin.getValue
 
@@ -28,7 +28,7 @@ class SleepTimerFragment: BottomSheetDialogFragment() {
                 ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed
             )
             setContent {
-                AudioDeckTheme {
+                SideBTheme {
                     SleepTimerBottomSheet(
                         viewModel = viewModel
                     )

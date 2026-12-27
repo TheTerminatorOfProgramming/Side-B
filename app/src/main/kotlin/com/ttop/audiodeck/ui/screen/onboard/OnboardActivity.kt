@@ -17,7 +17,7 @@ import com.ttop.audiodeck.playback.equalizer.EqualizerManager
 import com.ttop.audiodeck.ui.component.base.AbsBaseActivity
 import com.ttop.audiodeck.ui.screen.MainActivity
 import com.ttop.audiodeck.ui.screen.equalizer.EqualizerViewModel
-import com.ttop.audiodeck.ui.theme.AudioDeckTheme
+import com.ttop.audiodeck.ui.theme.SideBTheme
 import com.ttop.audiodeck.util.Preferences
 import kotlinx.coroutines.Dispatchers.IO
 import kotlinx.coroutines.launch
@@ -67,7 +67,7 @@ class OnboardActivity : AbsBaseActivity() {
         val patch = versionNumbers?.get(2) ?: -1
 
         setContent {
-            AudioDeckTheme {
+            SideBTheme {
                 OnboardScreen(
                     onFinish = {
                         Preferences.onboardShown = true

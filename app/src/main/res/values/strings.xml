@@ -174,7 +174,7 @@
     <string name="rg_without_tag">Without tag</string>
     <string name="save_profile_label">Save profile</string>
     <string name="search_autoeq_placeholder">Search headphone model</string>
-    <string name="select_a_file_containing_audiodeck_eq_profiles">Select a file containing Side-B EQ Profiles</string>
+    <string name="select_a_file_containing_side_b_eq_profiles">Select a file containing Side-B EQ Profiles</string>
     <string name="select_a_file_containing_autoeq_params">Select a file with AutoEq (GraphicEq) parameters</string>
     <string name="select_a_file_to_save_the_exported_profiles">Select a file to save the exported profiles</string>
     <string name="select_profile">Select profile</string>

@@ -13,7 +13,7 @@ class ExternalEqualizerResolverTest {
             ExternalEqualizerApp(
                 packageName = "com.ttop.audiodeck",
                 activityName = "com.ttop.audiodeck.EqActivity",
-                label = "AudioDeck",
+                label = "Side-B",
                 supportsAudioEffectPanel = true
             ),
             ExternalEqualizerApp(

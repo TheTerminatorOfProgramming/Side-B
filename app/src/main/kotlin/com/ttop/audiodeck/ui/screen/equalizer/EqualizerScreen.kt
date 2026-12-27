@@ -112,7 +112,7 @@ fun EqualizerScreen(
                 context.showToast(R.string.select_a_file_containing_autoeq_params)
             } else {
                 importProfileLauncher.launch(arrayOf(MIME_TYPE_APPLICATION))
-                context.showToast(R.string.select_a_file_containing_audiodeck_eq_profiles)
+                context.showToast(R.string.select_a_file_containing_side_b_eq_profiles)
             }
         } catch (_: ActivityNotFoundException) {
             context.showToast(R.string.file_picker_not_found)

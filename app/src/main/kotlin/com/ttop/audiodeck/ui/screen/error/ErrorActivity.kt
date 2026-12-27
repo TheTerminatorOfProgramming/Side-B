@@ -16,7 +16,7 @@ import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.extensions.toChooser
 import com.ttop.audiodeck.ui.component.base.AbsThemeActivity
 import com.ttop.audiodeck.ui.screen.about.ISSUE_TRACKER_LINK
-import com.ttop.audiodeck.ui.theme.AudioDeckTheme
+import com.ttop.audiodeck.ui.theme.SideBTheme
 import java.io.File
 
 /**
@@ -40,7 +40,7 @@ class ErrorActivity : AbsThemeActivity() {
         }
 
         setContent {
-            AudioDeckTheme {
+            SideBTheme {
                 ErrorScreen(
                     errorReport = errorReport,
                     onOpenGithub = { openGithub(errorReport) },

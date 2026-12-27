@@ -118,7 +118,7 @@ import com.ttop.audiodeck.ui.component.compose.EmptyView
 import com.ttop.audiodeck.ui.component.compose.EmptyViewColors
 import com.ttop.audiodeck.ui.component.compose.EmptyViewDefaults
 import com.ttop.audiodeck.ui.component.compose.ObserveAsEvent
-import com.ttop.audiodeck.ui.theme.AudioDeckTheme
+import com.ttop.audiodeck.ui.theme.SideBTheme
 import com.ttop.audiodeck.util.Preferences
 import org.koin.android.ext.android.inject
 import org.koin.androidx.viewmodel.ext.android.viewModel
@@ -145,7 +145,7 @@ class BackupActivity : AbsThemeActivity() {
         super.onCreate(savedInstanceState)
 
         setContent {
-            AudioDeckTheme {
+            SideBTheme {
                 BackupScreen(
                     onBack = { finish() }
                 )

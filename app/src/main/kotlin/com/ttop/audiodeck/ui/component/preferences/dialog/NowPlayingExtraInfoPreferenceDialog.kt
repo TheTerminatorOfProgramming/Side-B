@@ -47,7 +47,7 @@ import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.ui.component.compose.ShuffleBottomSheetDialogSurface
-import com.ttop.audiodeck.ui.theme.AudioDeckTheme
+import com.ttop.audiodeck.ui.theme.SideBTheme
 import com.ttop.audiodeck.util.Preferences
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
@@ -66,7 +66,7 @@ class NowPlayingExtraInfoPreferenceDialog : BottomSheetDialogFragment() {
             setContent {
                 val context = LocalContext.current
                 val view = LocalView.current
-                AudioDeckTheme {
+                SideBTheme {
                     ShuffleBottomSheetDialogSurface {
                         var fields by remember { mutableStateOf(extraInfoList) }
                         val lazyListState = rememberLazyListState()

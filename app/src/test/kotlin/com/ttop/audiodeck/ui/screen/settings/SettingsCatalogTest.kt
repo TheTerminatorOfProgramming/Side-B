@@ -131,7 +131,7 @@ class SettingsCatalogTest {
                         SettingsItem.Action(
                             key = "about",
                             iconRes = 12,
-                            title = "About AudioDeck",
+                            title = "About Side-B",
                             summary = "Version 1.0"
                         )
                     )
@@ -381,14 +381,14 @@ class SettingsCatalogTest {
     @Test
     fun `hasActiveUpdateDialogState identifies active download and install states`() {
         val release = GitHubRelease(
-            name = "AudioDeck 3.4.0",
+            name = "Side-B 3.4.0",
             tag = "3.4.0",
-            url = "https://github.com/TheTerminatorOfProgramming/AudioDeckReleases/releases/tag/3.4.0",
+            url = "https://github.com/TheTerminatorOfProgramming/Side-BReleases/releases/tag/3.4.0",
             date = "2026-12-22T00:00:00Z",
             body = "Notes",
             downloads = emptyList()
         )
-        val apk = File("AudioDeck-3.4.0.apk")
+        val apk = File("Side-B-3.4.0.apk")
 
         assertFalse(hasActiveUpdateDialogState(UpdateInstallState.Idle))
         assertFalse(hasActiveUpdateDialogState(UpdateInstallState.Installed(release)))

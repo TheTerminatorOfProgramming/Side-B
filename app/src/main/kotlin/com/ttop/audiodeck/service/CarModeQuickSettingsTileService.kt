@@ -9,7 +9,7 @@ import com.ttop.audiodeck.R
 import com.ttop.audiodeck.ui.screen.dashboard.DashboardActivity
 
 /**
- * Android Quick Settings tile that launches AudioDeck's fullscreen Car Mode ([DashboardActivity]).
+ * Android Quick Settings tile that launches Side-B's fullscreen Car Mode ([DashboardActivity]).
  */
 class CarModeQuickSettingsTileService : TileService() {
 

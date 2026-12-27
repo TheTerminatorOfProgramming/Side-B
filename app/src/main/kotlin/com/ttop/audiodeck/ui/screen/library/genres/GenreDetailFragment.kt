@@ -60,7 +60,7 @@ import com.ttop.audiodeck.ui.component.compose.showDetailOverflowMenu
 import com.ttop.audiodeck.ui.component.compose.showDetailSongMenu
 import com.ttop.audiodeck.ui.component.compose.showDetailSongsSelectionMenu
 import com.ttop.audiodeck.ui.component.menu.onSongsMenu
-import com.ttop.audiodeck.ui.theme.AudioDeckTheme
+import com.ttop.audiodeck.ui.theme.SideBTheme
 import org.koin.androidx.viewmodel.ext.android.viewModel
 import org.koin.core.parameter.parametersOf
 
@@ -99,7 +99,7 @@ class GenreDetailFragment : AbsMainActivityFragment(), EmbeddedDetailMenuProvide
                 ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed
             )
             setContent {
-                AudioDeckTheme {
+                SideBTheme {
                     val context = LocalContext.current
                     val songsState by detailViewModel.getSongs().observeAsState()
                     val queue by playerViewModel.queueFlow.collectAsStateWithLifecycle(

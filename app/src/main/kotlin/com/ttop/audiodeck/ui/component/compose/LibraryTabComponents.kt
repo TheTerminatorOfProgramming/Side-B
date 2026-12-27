@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2026 AudioDeck
+ * Copyright (c) 2026 Side-B
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by

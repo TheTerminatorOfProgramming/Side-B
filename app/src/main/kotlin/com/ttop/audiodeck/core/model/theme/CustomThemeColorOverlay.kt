@@ -109,7 +109,7 @@ object CustomThemeColorOverlay {
 
     /**
      * Applies the user's current custom Primary, Surface, and Highlight colors to [context]'s
-     * [Resources] table so `Theme.AudioDeck.Custom` and all style attributes resolve them natively.
+     * [Resources] table so `Theme.SideB.Custom` and all style attributes resolve them natively.
      */
     fun applyTo(context: Context, palette: PaletteColor? = null): Boolean {
         if (Preferences.generalTheme == GeneralTheme.ALBUM_ART) {

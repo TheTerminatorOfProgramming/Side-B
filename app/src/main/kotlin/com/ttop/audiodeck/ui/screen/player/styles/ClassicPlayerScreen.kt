@@ -84,7 +84,7 @@ internal fun resolveClassicArtworkSizeFraction(isLargeDevice: Boolean): Float =
     if (isLargeDevice) CLASSIC_LARGE_SCREEN_ARTWORK_SIZE_FRACTION else 1f
 
 /**
- * Balanced classic AudioDeck player with framed artwork, centered playback controls, and a full
+ * Balanced classic Side-B player with framed artwork, centered playback controls, and a full
  * bottom action bar pairing Favorite and Menu buttons with the Up Next / Queue capsule (or quick
  * actions when the side queue is pinned). Adapts cleanly to portrait and landscape/tablet layouts.
  */

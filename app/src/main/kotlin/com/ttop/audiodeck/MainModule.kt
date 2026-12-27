@@ -21,7 +21,7 @@ import androidx.preference.PreferenceManager
 import androidx.room.Room
 import com.ttop.audiodeck.coil.CustomArtistImageManager
 import com.ttop.audiodeck.coil.CustomPlaylistImageManager
-import com.ttop.audiodeck.core.AudioDeckDatabase
+import com.ttop.audiodeck.core.SideBDatabase
 import com.ttop.audiodeck.core.MediaEventBus
 import com.ttop.audiodeck.core.audio.AudioOutputObserver
 import com.ttop.audiodeck.data.local.EditTarget
@@ -175,47 +175,47 @@ private val mainModule = module {
 
 private val roomModule = module {
     single {
-        Room.databaseBuilder(androidContext(), AudioDeckDatabase::class.java, "music_database.db")
+        Room.databaseBuilder(androidContext(), SideBDatabase::class.java, "music_database.db")
             .addMigrations(
-                AudioDeckDatabase.MIGRATION_1_2,
-                AudioDeckDatabase.MIGRATION_2_3,
-                AudioDeckDatabase.MIGRATION_3_4,
-                AudioDeckDatabase.MIGRATION_4_5,
-                AudioDeckDatabase.MIGRATION_5_6,
-                AudioDeckDatabase.MIGRATION_6_7
+                SideBDatabase.MIGRATION_1_2,
+                SideBDatabase.MIGRATION_2_3,
+                SideBDatabase.MIGRATION_3_4,
+                SideBDatabase.MIGRATION_4_5,
+                SideBDatabase.MIGRATION_5_6,
+                SideBDatabase.MIGRATION_6_7
             )
             .build()
     }
 
     factory {
-        get<AudioDeckDatabase>().libraryDao()
+        get<SideBDatabase>().libraryDao()
     }
 
     factory {
-        get<AudioDeckDatabase>().playlistDao()
+        get<SideBDatabase>().playlistDao()
     }
 
     factory {
-        get<AudioDeckDatabase>().playCountDao()
+        get<SideBDatabase>().playCountDao()
     }
 
     factory {
-        get<AudioDeckDatabase>().historyDao()
+        get<SideBDatabase>().historyDao()
     }
 
     factory {
-        get<AudioDeckDatabase>().queueDao()
+        get<SideBDatabase>().queueDao()
     }
 
     factory {
-        get<AudioDeckDatabase>().inclExclDao()
+        get<SideBDatabase>().inclExclDao()
     }
 
     factory {
-        get<AudioDeckDatabase>().lyricsDao()
+        get<SideBDatabase>().lyricsDao()
     }
     factory {
-        get<AudioDeckDatabase>().autoEqDao()
+        get<SideBDatabase>().autoEqDao()
     }
 }
 

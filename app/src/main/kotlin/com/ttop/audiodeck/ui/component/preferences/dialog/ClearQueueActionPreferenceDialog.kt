@@ -50,7 +50,7 @@ import com.ttop.audiodeck.core.model.action.QueueClearingBehavior
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.ui.component.compose.DialogListItemWithRadio
 import com.ttop.audiodeck.ui.component.compose.ShuffleBottomSheetDialogSurface
-import com.ttop.audiodeck.ui.theme.AudioDeckTheme
+import com.ttop.audiodeck.ui.theme.SideBTheme
 import com.ttop.audiodeck.util.Preferences
 
 /**
@@ -64,7 +64,7 @@ class ClearQueueActionPreferenceDialog : BottomSheetDialogFragment() {
                 ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed
             )
             setContent {
-                AudioDeckTheme {
+                SideBTheme {
                     var selectedAction by remember {
                         mutableStateOf(Preferences.clearQueueAction)
                     }

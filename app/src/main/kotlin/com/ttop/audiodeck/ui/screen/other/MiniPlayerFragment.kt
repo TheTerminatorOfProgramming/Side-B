@@ -113,7 +113,7 @@ import com.ttop.audiodeck.ui.screen.MainActivity
 import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.ui.screen.queue.QueueFragmentArgs
-import com.ttop.audiodeck.ui.theme.AudioDeckTheme
+import com.ttop.audiodeck.ui.theme.SideBTheme
 import com.ttop.audiodeck.util.EXPERIENCE_MODE
 import com.ttop.audiodeck.util.MINI_PLAYER_ALBUM_COLORS
 import com.ttop.audiodeck.util.NOW_PLAYING_SCREEN
@@ -156,7 +156,7 @@ open class MiniPlayerFragment : Fragment(),
                 ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed
             )
             setContent {
-                AudioDeckTheme {
+                SideBTheme {
                     val currentSong by playerViewModel.currentSongFlow.collectAsStateWithLifecycle()
                     val queue by playerViewModel.queueFlow.collectAsStateWithLifecycle()
                     val isPlaying by playerViewModel.isPlayingFlow.collectAsStateWithLifecycle()

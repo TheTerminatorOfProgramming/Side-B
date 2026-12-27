@@ -12,7 +12,7 @@ import com.ttop.audiodeck.R
 import com.ttop.audiodeck.extensions.dip
 import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
-import com.ttop.audiodeck.ui.theme.AudioDeckTheme
+import com.ttop.audiodeck.ui.theme.SideBTheme
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
 
 class ShuffleModeFragment : BottomSheetDialogFragment() {
@@ -41,7 +41,7 @@ class ShuffleModeFragment : BottomSheetDialogFragment() {
                 ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed
             )
             setContent {
-                AudioDeckTheme {
+                SideBTheme {
                     ShuffleModeBottomSheet(
                         libraryViewModel = libraryViewModel,
                         playerViewModel = playerViewModel

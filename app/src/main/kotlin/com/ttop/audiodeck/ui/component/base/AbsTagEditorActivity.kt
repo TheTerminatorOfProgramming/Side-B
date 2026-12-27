@@ -89,7 +89,7 @@ import com.ttop.audiodeck.ui.component.compose.rememberMediaPlaceholderPainter
 import com.ttop.audiodeck.ui.screen.tageditor.TagEditorGenreDialog
 import com.ttop.audiodeck.ui.screen.tageditor.TagEditorImageBottomSheet
 import com.ttop.audiodeck.ui.screen.tageditor.TagEditorViewModel
-import com.ttop.audiodeck.ui.theme.AudioDeckTheme
+import com.ttop.audiodeck.ui.theme.SideBTheme
 import org.jaudiotagger.tag.reference.GenreTypes
 
 /**
@@ -155,7 +155,7 @@ abstract class AbsTagEditorActivity : AbsBaseActivity() {
         }
 
         setContent {
-            AudioDeckTheme {
+            SideBTheme {
                 TagEditorScreen()
             }
         }

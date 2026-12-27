@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2026 AudioDeck
+ * Copyright (c) 2026 Side-B
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -68,7 +68,7 @@ import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.ui.component.compose.BottomSheetDialogSurface
 import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
-import com.ttop.audiodeck.ui.theme.AudioDeckTheme
+import com.ttop.audiodeck.ui.theme.SideBTheme
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
 
 private data class SmartPlaylistEntry(
@@ -142,7 +142,7 @@ class SmartPlaylistsBottomSheet : BottomSheetDialogFragment() {
                 )
                 val counts by libraryViewModel.smartPlaylistCounts().observeAsState(emptyMap())
 
-                AudioDeckTheme {
+                SideBTheme {
                     SmartPlaylistsSheetContent(
                         playerColorScheme = playerColorScheme,
                         counts = counts,

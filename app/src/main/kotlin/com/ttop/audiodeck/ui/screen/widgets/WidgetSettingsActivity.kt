@@ -42,7 +42,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.lifecycle.lifecycleScope
-import com.ttop.audiodeck.core.appwidgets.AudioDeckWidget
+import com.ttop.audiodeck.core.appwidgets.SideBWidget
 import com.ttop.audiodeck.core.appwidgets.WidgetUpdater
 import com.ttop.audiodeck.core.appwidgets.config.WidgetConfig
 import com.ttop.audiodeck.core.appwidgets.config.WidgetConfigStore
@@ -52,7 +52,7 @@ import com.ttop.audiodeck.core.appwidgets.widgetsByReceiver
 import com.ttop.audiodeck.ui.component.base.AbsThemeActivity
 import com.ttop.audiodeck.ui.component.compose.DetailFloatingBottomControls
 import com.ttop.audiodeck.ui.component.compose.DialogListItemWithRadio
-import com.ttop.audiodeck.ui.theme.AudioDeckTheme
+import com.ttop.audiodeck.ui.theme.SideBTheme
 import com.ttop.audiodeck.util.Preferences
 import kotlinx.coroutines.launch
 import kotlin.collections.get
@@ -78,7 +78,7 @@ class WidgetSettingsActivity : AbsThemeActivity() {
         val stored = WidgetConfigStore.read(this, appWidgetId, widget.settings)
 
         setContent {
-            AudioDeckTheme {
+            SideBTheme {
                 val buttonsOnTop = Preferences.bottomButtonsOnTop
                 val effectiveTopPadding = if (buttonsOnTop) 88.dp else 16.dp
                 val effectiveBottomPadding = if (buttonsOnTop) 16.dp else 88.dp
@@ -137,7 +137,7 @@ class WidgetSettingsActivity : AbsThemeActivity() {
         }
     }
 
-    private fun apply(widget: AudioDeckWidget, appWidgetId: Int, config: WidgetConfig) {
+    private fun apply(widget: SideBWidget, appWidgetId: Int, config: WidgetConfig) {
         WidgetConfigStore.write(this, appWidgetId, widget.settings, config)
         lifecycleScope.launch {
             WidgetUpdater.refresh(this@WidgetSettingsActivity)

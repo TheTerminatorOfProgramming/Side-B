@@ -231,7 +231,7 @@ interface ApkInstaller {
 }
 
 object AndroidApkInstaller : ApkInstaller {
-    private const val SESSION_ENTRY_NAME = "audiodeck_update.apk"
+    private const val SESSION_ENTRY_NAME = "side-b_update.apk"
     private const val COPY_BUFFER_SIZE = 32 * 1024
 
     override fun canRequestPackageInstalls(context: Context): Boolean {

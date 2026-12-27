@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2026 AudioDeck
+ * Copyright (c) 2026 Side-B
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -53,7 +53,7 @@ import com.ttop.audiodeck.ui.component.base.AbsMainActivityFragment
 import com.ttop.audiodeck.ui.component.compose.openDetailSong
 import com.ttop.audiodeck.ui.component.compose.showDetailSongMenu
 import com.ttop.audiodeck.ui.screen.library.ReloadType
-import com.ttop.audiodeck.ui.theme.AudioDeckTheme
+import com.ttop.audiodeck.ui.theme.SideBTheme
 import com.ttop.audiodeck.util.EXPERIENCE_MODE
 import com.ttop.audiodeck.util.Preferences
 
@@ -74,7 +74,7 @@ class HomeFragment : AbsMainActivityFragment(), IScrollHelper {
                 ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed
             )
             setContent {
-                AudioDeckTheme {
+                SideBTheme {
                     val isTablet = LocalResources.current.isTablet
                     val refreshKey = refreshTrigger.intValue
                     val preferences = remember {

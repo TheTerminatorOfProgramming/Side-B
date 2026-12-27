@@ -14,7 +14,7 @@ import com.ttop.audiodeck.core.appwidgets.config.WidgetSetting
 import com.ttop.audiodeck.core.appwidgets.state.PlaybackState
 import com.ttop.audiodeck.core.appwidgets.state.PlaybackStateDefinition
 
-abstract class AudioDeckWidget : GlanceAppWidget() {
+abstract class SideBWidget : GlanceAppWidget() {
 
     abstract val settings: List<WidgetSetting>
 

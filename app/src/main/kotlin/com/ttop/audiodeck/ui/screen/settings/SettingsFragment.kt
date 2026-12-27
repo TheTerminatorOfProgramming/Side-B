@@ -83,7 +83,7 @@ import com.ttop.audiodeck.ui.screen.update.UpdateDialog
 import com.ttop.audiodeck.ui.screen.update.UpdateSearchResult
 import com.ttop.audiodeck.ui.screen.update.UpdateViewModel
 import com.ttop.audiodeck.ui.screen.whatsnew.WhatsNewActivity
-import com.ttop.audiodeck.ui.theme.AudioDeckTheme
+import com.ttop.audiodeck.ui.theme.SideBTheme
 import com.ttop.audiodeck.util.ALWAYS_SHOW_LYRICS
 import com.ttop.audiodeck.util.BOTTOM_SHEET_CORNER_RADIUS
 import com.ttop.audiodeck.util.BOTTOM_SHEET_CORNER_RADIUS_FOLDABLE
@@ -231,7 +231,7 @@ class SettingsFragment : AbsMainActivityFragment() {
                 ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed
             )
             setContent {
-                AudioDeckTheme {
+                SideBTheme {
                     val context = LocalContext.current
                     val hostView = LocalView.current
                     val isTablet = LocalResources.current.isTablet

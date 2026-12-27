@@ -242,7 +242,7 @@ data class SkipAvailability(
 
 /**
  * Pure helper computing whether Previous and Next controls should be enabled.
- * Matches AudioDeck playback rules: when repeat is off, Next is disabled on the last track,
+ * Matches Side-B playback rules: when repeat is off, Next is disabled on the last track,
  * and Previous is disabled on the first track for the first 5 seconds (then enabled to restart).
  */
 fun computeSkipButtonAvailability(
@@ -1244,7 +1244,7 @@ fun PlayerActionCircleButton(
 }
 
 /**
- * Standard 5-button AudioDeck transport row: Repeat, Previous, Play/Pause, Next, Shuffle.
+ * Standard 5-button Side-B transport row: Repeat, Previous, Play/Pause, Next, Shuffle.
  */
 @Composable
 fun PlayerTransportRow(

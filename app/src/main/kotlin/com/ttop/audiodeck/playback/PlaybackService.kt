@@ -80,13 +80,13 @@ import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.playback.cast.LocalCastMediaItemConverter
 import com.ttop.audiodeck.playback.cast.LocalCastMediaServer
 import com.ttop.audiodeck.playback.equalizer.EqualizerManager
-import com.ttop.audiodeck.playback.extractor.AudioDeckExtractorsFactory
+import com.ttop.audiodeck.playback.extractor.SideBExtractorsFactory
 import com.ttop.audiodeck.playback.library.LibraryProvider
 import com.ttop.audiodeck.playback.library.MediaIDs
 import com.ttop.audiodeck.playback.processor.BalanceAudioProcessor
 import com.ttop.audiodeck.playback.processor.ReplayGainAudioProcessor
 import com.ttop.audiodeck.playback.renderer.AlacWorkaroundCodecSelector
-import com.ttop.audiodeck.playback.renderer.AudioDeckRenderersFactory
+import com.ttop.audiodeck.playback.renderer.SideBRenderersFactory
 import com.ttop.audiodeck.service.PlaybackQuickSettingsTileService
 import com.ttop.audiodeck.ui.screen.MainActivity
 import com.ttop.audiodeck.ui.screen.dashboard.DashboardMode
@@ -168,7 +168,7 @@ class PlaybackService :
         override suspend fun snapshot(needs: Set<WidgetData>) = buildPlaybackState(needs)
     })
 
-    private val playerThread = HandlerThread("AudioDeck-ExoPlayer", Process.THREAD_PRIORITY_AUDIO)
+    private val playerThread = HandlerThread("Side-B-ExoPlayer", Process.THREAD_PRIORITY_AUDIO)
     private val balanceProcessor: BalanceAudioProcessor by inject()
     private val replayGainProcessor: ReplayGainAudioProcessor by inject()
 
@@ -374,7 +374,7 @@ class PlaybackService :
                         .build(), true
                 )
                 .setRenderersFactory(
-                    AudioDeckRenderersFactory(this, balanceProcessor, replayGainProcessor)
+                    SideBRenderersFactory(this, balanceProcessor, replayGainProcessor)
                         .setEnableAudioFloatOutput(equalizerManager.soundSettings.value.audioFloatOutput)
                         .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
                         .setMediaCodecSelector(AlacWorkaroundCodecSelector())
@@ -383,7 +383,7 @@ class PlaybackService :
                 .setMediaSourceFactory(
                     DefaultMediaSourceFactory(
                         this,
-                        AudioDeckExtractorsFactory(
+                        SideBExtractorsFactory(
                             enableMp3IndexSeeking = preferences.getBoolean(MP3_INDEX_SEEKING, false)
                         )
                     )
@@ -1621,7 +1621,7 @@ class PlaybackService :
         val pm = getSystemService<PowerManager>() ?: return
         val wakeLock = current ?: pm.newWakeLock(
             PowerManager.PARTIAL_WAKE_LOCK,
-            "AudioDeck:MusicVideoWakeLock"
+            "Side-B:MusicVideoWakeLock"
         ).apply {
             setReferenceCounted(false)
             musicVideoWakeLock = this

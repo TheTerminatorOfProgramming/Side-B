@@ -19,10 +19,10 @@ import com.ttop.audiodeck.data.local.room.*
         LibraryFolderEntity::class,
         IndexedSongEntity::class
     ],
-    version = AudioDeckDatabase.VERSION,
+    version = SideBDatabase.VERSION,
     exportSchema = false
 )
-abstract class AudioDeckDatabase : RoomDatabase() {
+abstract class SideBDatabase : RoomDatabase() {
     abstract fun playlistDao(): PlaylistDao
     abstract fun playCountDao(): PlayCountDao
     abstract fun historyDao(): HistoryDao

@@ -11,7 +11,7 @@ import com.ttop.audiodeck.core.appwidgets.widget.LibraryWidget
 import com.ttop.audiodeck.core.appwidgets.widget.TracklistWidget
 
 /** Refresh ony any change so Widgets dont go stale */
-abstract class AudioDeckWidgetReceiver : GlanceAppWidgetReceiver() {
+abstract class SideBWidgetReceiver : GlanceAppWidgetReceiver() {
 
     final override val glanceAppWidget get() = widgetFor(this)
 
@@ -31,20 +31,20 @@ abstract class AudioDeckWidgetReceiver : GlanceAppWidgetReceiver() {
     }
 }
 
-class CardWidgetReceiver : AudioDeckWidgetReceiver()
+class CardWidgetReceiver : SideBWidgetReceiver()
 
-class GridWidgetReceiver : AudioDeckWidgetReceiver()
+class GridWidgetReceiver : SideBWidgetReceiver()
 
-class LibraryWidgetReceiver : AudioDeckWidgetReceiver()
+class LibraryWidgetReceiver : SideBWidgetReceiver()
 
-class TracklistWidgetReceiver : AudioDeckWidgetReceiver()
+class TracklistWidgetReceiver : SideBWidgetReceiver()
 
-internal val widgetsByReceiver: Map<String, AudioDeckWidget> = mapOf(
+internal val widgetsByReceiver: Map<String, SideBWidget> = mapOf(
     CardWidgetReceiver::class.java.name to CardWidget(),
     GridWidgetReceiver::class.java.name to GridWidget(),
     LibraryWidgetReceiver::class.java.name to LibraryWidget(),
     TracklistWidgetReceiver::class.java.name to TracklistWidget()
 )
 
-internal fun widgetFor(receiver: AudioDeckWidgetReceiver): GlanceAppWidget =
+internal fun widgetFor(receiver: SideBWidgetReceiver): GlanceAppWidget =
     widgetsByReceiver.getValue(receiver.javaClass.name)

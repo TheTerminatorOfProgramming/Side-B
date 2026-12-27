@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2026 AudioDeck
+ * Copyright (c) 2026 Side-B
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -32,7 +32,7 @@ import com.ttop.audiodeck.data.local.library.AudioFormatSupport
  * [AiffExtractor] support for AIFF/AIFF-C audio files.
  */
 @OptIn(UnstableApi::class)
-class AudioDeckExtractorsFactory(
+class SideBExtractorsFactory(
     enableMp3IndexSeeking: Boolean = false
 ) : ExtractorsFactory {
 

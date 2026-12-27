@@ -65,6 +65,6 @@ class GitHubService(private val client: HttpClient, private val authToken: Strin
         private const val GITHUB_CONTENT_URL = "https://raw.githubusercontent.com/"
 
         private const val DEFAULT_USER = "TheTerminatorOfProgramming"
-        private const val DEFAULT_REPO = "AudioDeckReleases"
+        private const val DEFAULT_REPO = "Side-BReleases"
     }
 }

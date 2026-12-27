@@ -29,10 +29,10 @@ import org.koin.android.ext.android.inject
 
 @RequiresApi(36)
 @AppFunctionServiceEntryPoint(
-    serviceName = "AudioDeckAppFunctionService",
-    appFunctionXmlFileName = "audiodeck_app_function_service",
+    serviceName = "SideBAppFunctionService",
+    appFunctionXmlFileName = "side_b_app_function_service",
 )
-abstract class BaseAudioDeckAppFunctionService : AppFunctionService() {
+abstract class BaseSideBAppFunctionService : AppFunctionService() {
 
     private val repository: Repository by inject()
     private val equalizerManager: EqualizerManager by inject()
@@ -230,7 +230,7 @@ abstract class BaseAudioDeckAppFunctionService : AppFunctionService() {
     }
 
     /**
-     * Creates a launch intent to open a screen in AudioDeck.
+     * Creates a launch intent to open a screen in Side-B.
      *
      * @param screen Target screen identifier: "home", "equalizer", "sleep_timer", or "car_mode".
      * @return Normalized screen identifier and an immutable PendingIntent for launching it.
@@ -331,7 +331,7 @@ abstract class BaseAudioDeckAppFunctionService : AppFunctionService() {
         )
     }
 
-    private fun Song.toTrackSummary(): AudioDeckTrackSummary = AudioDeckTrackSummary(
+    private fun Song.toTrackSummary(): SideBTrackSummary = SideBTrackSummary(
         id = id,
         title = title,
         artist = artistName,

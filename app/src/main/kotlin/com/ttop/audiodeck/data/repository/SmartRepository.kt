@@ -19,7 +19,7 @@ package com.ttop.audiodeck.data.repository
 
 import android.content.Context
 import androidx.room.withTransaction
-import com.ttop.audiodeck.core.AudioDeckDatabase
+import com.ttop.audiodeck.core.SideBDatabase
 import com.ttop.audiodeck.data.local.library.AudioFormatSupport
 import com.ttop.audiodeck.data.local.library.CustomLibraryScanner
 import com.ttop.audiodeck.data.local.room.HistoryDao
@@ -79,7 +79,7 @@ class RealSmartRepository(
     private val libraryScanner: CustomLibraryScanner,
     private val historyDao: HistoryDao,
     private val playCountDao: PlayCountDao,
-    private val database: AudioDeckDatabase,
+    private val database: SideBDatabase,
 ) : SmartRepository {
 
     override suspend fun topAlbums(): List<Album> =

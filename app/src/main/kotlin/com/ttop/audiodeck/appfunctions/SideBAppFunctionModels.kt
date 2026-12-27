@@ -3,9 +3,9 @@ package com.ttop.audiodeck.appfunctions
 import android.app.PendingIntent
 import androidx.appfunctions.AppFunctionSerializable
 
-/** Summary of a local audio track in the AudioDeck library. */
+/** Summary of a local audio track in the Side-B library. */
 @AppFunctionSerializable(isDescribedByKDoc = true)
-data class AudioDeckTrackSummary(
+data class SideBTrackSummary(
     /** Unique MediaStore identifier of the track. */
     val id: Long,
     /** Title of the track. */
@@ -18,7 +18,7 @@ data class AudioDeckTrackSummary(
     val durationMs: Long,
 )
 
-/** Result of searching the local AudioDeck audio library. */
+/** Result of searching the local Side-B audio library. */
 @AppFunctionSerializable(isDescribedByKDoc = true)
 data class SearchLibraryResult(
     /** Query string that was searched. */
@@ -26,7 +26,7 @@ data class SearchLibraryResult(
     /** Total number of matching tracks found in the library. */
     val totalMatches: Int,
     /** Matching tracks up to the requested limit. */
-    val tracks: List<AudioDeckTrackSummary>,
+    val tracks: List<SideBTrackSummary>,
 )
 
 /** Summary of local library totals and listening activity. */
@@ -43,9 +43,9 @@ data class ListeningStatsSummary(
     /** Total number of favorite tracks. */
     val favoriteTrackCount: Int,
     /** Most frequently played tracks ordered by play count. */
-    val topPlayedTracks: List<AudioDeckTrackSummary>,
+    val topPlayedTracks: List<SideBTrackSummary>,
     /** Most recently played tracks ordered by recency. */
-    val recentlyPlayedTracks: List<AudioDeckTrackSummary>,
+    val recentlyPlayedTracks: List<SideBTrackSummary>,
 )
 
 /** Summary of a saved or built-in equalizer profile. */
@@ -78,7 +78,7 @@ data class EqProfilesResult(
     val profiles: List<EqProfileSummary>,
 )
 
-/** Current state of the AudioDeck sleep timer. */
+/** Current state of the Side-B sleep timer. */
 @AppFunctionSerializable(isDescribedByKDoc = true)
 data class SleepTimerStatusResult(
     /** Whether a sleep timer is currently active. */
@@ -93,11 +93,11 @@ data class SleepTimerStatusResult(
     val shakeToExtendEnabled: Boolean,
 )
 
-/** Launch intent for opening a specific AudioDeck screen. */
+/** Launch intent for opening a specific Side-B screen. */
 @AppFunctionSerializable(isDescribedByKDoc = true)
 data class LaunchScreenResult(
     /** Normalized identifier of the target screen. */
     val screen: String,
-    /** Immutable PendingIntent that opens the requested screen in AudioDeck. */
+    /** Immutable PendingIntent that opens the requested screen in Side-B. */
     val launchIntent: PendingIntent,
 )

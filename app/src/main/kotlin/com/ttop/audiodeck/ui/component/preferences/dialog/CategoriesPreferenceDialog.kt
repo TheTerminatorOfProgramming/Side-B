@@ -46,7 +46,7 @@ import com.ttop.audiodeck.core.model.CategoryInfo
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.ui.component.compose.ShuffleBottomSheetDialogSurface
-import com.ttop.audiodeck.ui.theme.AudioDeckTheme
+import com.ttop.audiodeck.ui.theme.SideBTheme
 import com.ttop.audiodeck.util.LIBRARY_CATEGORIES
 import com.ttop.audiodeck.util.Preferences
 import sh.calvin.reorderable.ReorderableItem
@@ -67,7 +67,7 @@ class CategoriesPreferenceDialog : BottomSheetDialogFragment() {
             setContent {
                 val context = LocalContext.current
                 val view = LocalView.current
-                AudioDeckTheme {
+                SideBTheme {
                     ShuffleBottomSheetDialogSurface {
                         var categories by remember { mutableStateOf(categoryInfos) }
                         val lazyListState = rememberLazyListState()

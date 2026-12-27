@@ -16,7 +16,7 @@ import com.ttop.audiodeck.playback.PlaybackService
 import com.ttop.audiodeck.ui.screen.MainActivity
 
 /**
- * Android Quick Settings tile for toggling AudioDeck playback directly from the notification shade.
+ * Android Quick Settings tile for toggling Side-B playback directly from the notification shade.
  */
 class PlaybackQuickSettingsTileService : TileService() {
 

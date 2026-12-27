@@ -30,7 +30,7 @@ class AppNoticeFilterTest {
                   "expiresAt": "2026-12-20",
                   "dismissible": true,
                   "actionLabel": "Status Page",
-                  "actionUrl": "https://github.com/TheTerminatorOfProgramming/AudioDeck/issues",
+                  "actionUrl": "https://github.com/TheTerminatorOfProgramming/Side-B/issues",
                   "extraUnknownKey": 123
                 }
               ]
@@ -137,7 +137,7 @@ class AppNoticeFilterTest {
 
     @Test
     fun validatesActionUrlsStrictlyToHttps() {
-        assertTrue(AppNoticeFilter.isSafeActionUrl("https://github.com/TheTerminatorOfProgramming/AudioDeck/issues"))
+        assertTrue(AppNoticeFilter.isSafeActionUrl("https://github.com/TheTerminatorOfProgramming/Side-B/issues"))
         assertTrue(AppNoticeFilter.isSafeActionUrl("  HTTPS://example.com/status  "))
         assertFalse(AppNoticeFilter.isSafeActionUrl("http://example.com/status"))
         assertFalse(AppNoticeFilter.isSafeActionUrl("javascript:alert(1)"))

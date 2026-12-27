@@ -14,7 +14,7 @@ import com.ttop.audiodeck.data.local.library.AudioFormatSupport
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * [MediaItemConverter] that seamlessly bridges AudioDeck's local `content://` / `file://`
+ * [MediaItemConverter] that seamlessly bridges Side-B's local `content://` / `file://`
  * [MediaItem]s to HTTP URLs served by [LocalCastMediaServer] so Cast receivers can stream
  * local audio tracks and display album artwork, while preserving the original local [MediaItem]
  * when transferring playback back to the phone.

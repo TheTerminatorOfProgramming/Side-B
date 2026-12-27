@@ -26,7 +26,7 @@ import androidx.media3.exoplayer.audio.DefaultAudioSink
 import com.ttop.audiodeck.playback.processor.BalanceAudioProcessor
 import com.ttop.audiodeck.playback.processor.ReplayGainAudioProcessor
 @OptIn(UnstableApi::class)
-class AudioDeckRenderersFactory(
+class SideBRenderersFactory(
     context: Context,
     private val balanceProcessor: BalanceAudioProcessor,
     private val replayGainProcessor: ReplayGainAudioProcessor

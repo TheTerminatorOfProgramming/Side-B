@@ -27,7 +27,7 @@
         android:largeHeap="true"
         android:restoreAnyVersion="true"
         android:roundIcon="@mipmap/ic_launcher_round"
-        android:theme="@style/Theme.AudioDeck.FollowSystem"
+        android:theme="@style/Theme.SideB.FollowSystem"
         tools:ignore="UnusedAttribute">
 
         <activity
@@ -78,7 +78,7 @@
             android:exported="true"
             android:excludeFromRecents="true"
             android:noHistory="true"
-            android:theme="@style/Theme.AudioDeck.AudioPreview">
+            android:theme="@style/Theme.SideB.AudioPreview">
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -196,7 +196,7 @@
             android:label="@string/dashboard_title"
             android:exported="false"
             android:launchMode="singleTop"
-            android:theme="@style/Theme.AudioDeck.Fullscreen"
+            android:theme="@style/Theme.SideB.Fullscreen"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"/>
 
         <service
@@ -342,7 +342,7 @@
 
         <!-- Android AppFunctions -->
         <service
-            android:name="com.ttop.audiodeck.appfunctions.AudioDeckAppFunctionService"
+            android:name="com.ttop.audiodeck.appfunctions.SideBAppFunctionService"
             android:exported="true"
             android:permission="android.permission.BIND_APP_FUNCTION_SERVICE"
             tools:targetApi="36">
@@ -351,7 +351,7 @@
                 android:value="app_functions_schema.xsd" />
             <property
                 android:name="android.app.appfunctions.v2"
-                android:value="audiodeck_app_function_service.xml" />
+                android:value="side_b_app_function_service.xml" />
             <intent-filter>
                 <action android:name="android.app.appfunctions.AppFunctionService" />
             </intent-filter>

@@ -1,4 +1,10 @@
 {
   "schemaVersion": 1,
-  "links": []
+  "links": [
+    {
+      "label": "Side-B",
+      "url": "https://t.me/sidebmusicandroid",
+      "active": true
+    }
+  ]
 }
