@@ -791,8 +791,12 @@ private fun LibraryIndexLane(
             shape = CircleShape,
             baseColor = capsuleBase,
             accentColor = primaryColor,
-            defaultBorder = BorderStroke(1.dp, primaryColor.copy(alpha = NAVIGATION_CHROME_BORDER_ALPHA)),
+            defaultBorder = BorderStroke(
+                FLOATING_CHROME_BORDER_WIDTH,
+                primaryColor.copy(alpha = FLOATING_CHROME_BORDER_ALPHA)
+            ),
             cornerRadiusHintDp = laneWidth / 2,
+            isFloatingChrome = true,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(capsuleHeight)
@@ -813,7 +817,7 @@ private fun LibraryIndexLane(
                             .padding(horizontal = 8.dp)
                             .fillMaxWidth()
                             .height(dividerHeight)
-                            .background(primaryColor.copy(alpha = NAVIGATION_CHROME_BORDER_ALPHA))
+                            .background(primaryColor.copy(alpha = FLOATING_CHROME_BORDER_ALPHA))
                     )
                 }
 
@@ -839,7 +843,7 @@ private fun LibraryIndexLane(
                             .padding(horizontal = 8.dp)
                             .fillMaxWidth()
                             .height(dividerHeight)
-                            .background(primaryColor.copy(alpha = NAVIGATION_CHROME_BORDER_ALPHA))
+                            .background(primaryColor.copy(alpha = FLOATING_CHROME_BORDER_ALPHA))
                     )
                     AlphabetIndexMenuCap(
                         size = laneWidth,
@@ -952,7 +956,7 @@ internal data class AlphabetIndexBarMetrics(
 )
 
 internal const val ALPHABET_INDEX_VERTICAL_INNER_PADDING_DP = 6f
-internal const val ALPHABET_INDEX_DIVIDER_HEIGHT_DP = 1f
+internal const val ALPHABET_INDEX_DIVIDER_HEIGHT_DP = 2f
 
 internal fun resolveAlphabetIndexCapsuleAlignment(): Alignment = Alignment.TopCenter
 
@@ -1514,8 +1518,12 @@ fun ComposeAlphabetIndexBar(
                 shape = RoundedCornerShape(barCornerRadius),
                 baseColor = containerBase,
                 accentColor = primaryColor,
-                defaultBorder = BorderStroke(1.dp, primaryColor.copy(alpha = NAVIGATION_CHROME_BORDER_ALPHA)),
+                defaultBorder = BorderStroke(
+                    FLOATING_CHROME_BORDER_WIDTH,
+                    primaryColor.copy(alpha = FLOATING_CHROME_BORDER_ALPHA)
+                ),
                 cornerRadiusHintDp = barCornerRadius,
+                isFloatingChrome = true,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(capsuleHeightDp)

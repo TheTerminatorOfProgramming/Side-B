@@ -251,7 +251,8 @@ internal fun resolveSwipeTargetTabIndex(
     }
 }
 
-internal const val NAVIGATION_CHROME_BORDER_ALPHA = 0.16f
+internal val FLOATING_CHROME_BORDER_WIDTH = 2.dp
+internal const val FLOATING_CHROME_BORDER_ALPHA = 0.42f
 
 internal fun resolveNavigationChromeContainerColor(
     surfaceColor: Color,
@@ -439,8 +440,12 @@ fun FloatingBottomNavigationBar(
             shape = CircleShape,
             baseColor = containerBase,
             accentColor = primaryColor,
-            defaultBorder = BorderStroke(1.dp, primaryColor.copy(alpha = NAVIGATION_CHROME_BORDER_ALPHA)),
+            defaultBorder = BorderStroke(
+                FLOATING_CHROME_BORDER_WIDTH,
+                primaryColor.copy(alpha = FLOATING_CHROME_BORDER_ALPHA)
+            ),
             cornerRadiusHintDp = barCornerRadius,
+            isFloatingChrome = true,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(effectiveBarHeight)
@@ -960,8 +965,12 @@ fun SideBNavigationRail(
             shape = pillShape,
             baseColor = railBase,
             accentColor = primaryColor,
-            defaultBorder = BorderStroke(1.dp, primaryColor.copy(alpha = NAVIGATION_CHROME_BORDER_ALPHA)),
+            defaultBorder = BorderStroke(
+                FLOATING_CHROME_BORDER_WIDTH,
+                primaryColor.copy(alpha = FLOATING_CHROME_BORDER_ALPHA)
+            ),
             cornerRadiusHintDp = railCornerRadius,
+            isFloatingChrome = true,
             modifier = Modifier.width(targetWidth)
         ) {
             val currentItemHeightPx by rememberUpdatedState(with(density) { itemHeight.toPx() })

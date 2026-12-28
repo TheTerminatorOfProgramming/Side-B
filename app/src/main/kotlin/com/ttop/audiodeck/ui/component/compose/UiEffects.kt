@@ -228,7 +228,8 @@ internal fun resolveSurfaceVisualSpec(
     accentColor: Color,
     hasBackdrop: Boolean,
     isBottomSheet: Boolean = false,
-    isAccentFilled: Boolean = false
+    isAccentFilled: Boolean = false,
+    isFloatingChrome: Boolean = false
 ): UiEffectVisualSpec {
     val isLight = baseColor.luminance() > 0.5f
     if (isAccentFilled) {
@@ -308,33 +309,69 @@ internal fun resolveSurfaceVisualSpec(
         UiEffect.FrostedGlass -> {
             val frostBase = lerp(baseColor, if (isLight) Color.White else accentColor, if (isLight) 0.18f else 0.08f)
             val alpha = when {
+                isFloatingChrome && hasBackdrop -> if (isLight) 0.86f else 0.82f
+                isFloatingChrome -> if (isLight) 0.93f else 0.90f
                 isBottomSheet -> if (isLight) 0.80f else 0.76f
                 hasBackdrop -> if (isLight) 0.68f else 0.62f
                 else -> if (isLight) 0.84f else 0.78f
             }
-            val rimTop = if (isLight) Color.White.copy(alpha = 0.85f) else Color.White.copy(alpha = 0.34f)
-            val rimBottom = accentColor.copy(alpha = if (isLight) 0.30f else 0.28f)
+            val rimTop = when {
+                isFloatingChrome -> Color.White.copy(alpha = if (isLight) 0.94f else 0.52f)
+                isLight -> Color.White.copy(alpha = 0.85f)
+                else -> Color.White.copy(alpha = 0.34f)
+            }
+            val rimBottom = accentColor.copy(
+                alpha = when {
+                    isFloatingChrome -> if (isLight) 0.52f else 0.50f
+                    isLight -> 0.30f
+                    else -> 0.28f
+                }
+            )
             UiEffectVisualSpec(
                 containerColor = frostBase.copy(alpha = alpha),
                 borderBrush = Brush.linearGradient(listOf(rimTop, rimBottom)),
-                borderWidth = if (isBottomSheet) 1.5.dp else 1.25.dp
+                borderWidth = when {
+                    isFloatingChrome -> 2.dp
+                    isBottomSheet -> 1.5.dp
+                    else -> 1.25.dp
+                }
             )
         }
 
         UiEffect.LiquidGlass -> {
             val liquidBase = lerp(baseColor, accentColor, 0.06f)
             val alpha = when {
+                isFloatingChrome && hasBackdrop -> if (isLight) 0.78f else 0.74f
+                isFloatingChrome -> if (isLight) 0.88f else 0.84f
                 isBottomSheet -> if (isLight) 0.72f else 0.66f
                 hasBackdrop -> if (isLight) 0.48f else 0.42f
                 else -> if (isLight) 0.76f else 0.70f
             }
-            val rimStart = if (isLight) Color.White.copy(alpha = 0.96f) else Color.White.copy(alpha = 0.62f)
-            val rimMid = accentColor.copy(alpha = if (isLight) 0.42f else 0.46f)
-            val rimEnd = if (isLight) Color.White.copy(alpha = 0.55f) else Color.White.copy(alpha = 0.24f)
+            val rimStart = when {
+                isFloatingChrome -> Color.White.copy(alpha = if (isLight) 0.98f else 0.76f)
+                isLight -> Color.White.copy(alpha = 0.96f)
+                else -> Color.White.copy(alpha = 0.62f)
+            }
+            val rimMid = accentColor.copy(
+                alpha = when {
+                    isFloatingChrome -> if (isLight) 0.62f else 0.64f
+                    isLight -> 0.42f
+                    else -> 0.46f
+                }
+            )
+            val rimEnd = when {
+                isFloatingChrome -> Color.White.copy(alpha = if (isLight) 0.70f else 0.44f)
+                isLight -> Color.White.copy(alpha = 0.55f)
+                else -> Color.White.copy(alpha = 0.24f)
+            }
             UiEffectVisualSpec(
                 containerColor = liquidBase.copy(alpha = alpha),
                 borderBrush = Brush.linearGradient(listOf(rimStart, rimMid, rimEnd)),
-                borderWidth = if (isBottomSheet) 1.75.dp else 1.5.dp
+                borderWidth = when {
+                    isFloatingChrome -> 2.25.dp
+                    isBottomSheet -> 1.75.dp
+                    else -> 1.5.dp
+                }
             )
         }
 
@@ -342,15 +379,25 @@ internal fun resolveSurfaceVisualSpec(
             val glowSurface = lerp(baseColor, accentColor, if (isLight) 0.09f else 0.13f)
             val rimBrush = Brush.linearGradient(
                 listOf(
-                    accentColor.copy(alpha = if (isBottomSheet) 0.82f else 0.70f),
-                    lerp(accentColor, Color.White, 0.35f).copy(alpha = 0.45f),
-                    accentColor.copy(alpha = 0.28f)
+                    accentColor.copy(
+                        alpha = when {
+                            isFloatingChrome -> 0.90f
+                            isBottomSheet -> 0.82f
+                            else -> 0.70f
+                        }
+                    ),
+                    lerp(accentColor, Color.White, 0.35f).copy(alpha = if (isFloatingChrome) 0.60f else 0.45f),
+                    accentColor.copy(alpha = if (isFloatingChrome) 0.45f else 0.28f)
                 )
             )
             UiEffectVisualSpec(
                 containerColor = glowSurface,
                 borderBrush = rimBrush,
-                borderWidth = if (isBottomSheet) 2.dp else 1.25.dp
+                borderWidth = when {
+                    isFloatingChrome -> 2.25.dp
+                    isBottomSheet -> 2.dp
+                    else -> 1.25.dp
+                }
             )
         }
 
@@ -360,12 +407,24 @@ internal fun resolveSurfaceVisualSpec(
                 if (isLight) Color.White else accentColor,
                 if (isLight) 0.06f else 0.05f
             )
-            val topLight = if (isLight) Color.White.copy(alpha = 0.92f) else Color.White.copy(alpha = 0.16f)
-            val bottomShadow = if (isLight) Color.Black.copy(alpha = 0.16f) else Color.Black.copy(alpha = 0.60f)
+            val topLight = when {
+                isFloatingChrome -> Color.White.copy(alpha = if (isLight) 0.96f else 0.30f)
+                isLight -> Color.White.copy(alpha = 0.92f)
+                else -> Color.White.copy(alpha = 0.16f)
+            }
+            val bottomShadow = when {
+                isFloatingChrome -> Color.Black.copy(alpha = if (isLight) 0.28f else 0.75f)
+                isLight -> Color.Black.copy(alpha = 0.16f)
+                else -> Color.Black.copy(alpha = 0.60f)
+            }
             UiEffectVisualSpec(
                 containerColor = sculptedBase,
                 borderBrush = Brush.linearGradient(listOf(topLight, bottomShadow)),
-                borderWidth = if (isBottomSheet) 2.dp else 1.5.dp
+                borderWidth = when {
+                    isFloatingChrome -> 2.25.dp
+                    isBottomSheet -> 2.dp
+                    else -> 1.5.dp
+                }
             )
         }
 
@@ -375,13 +434,25 @@ internal fun resolveSurfaceVisualSpec(
                 if (isLight) Color(0xFFD8DEE6) else Color(0xFF23272E),
                 if (isLight) 0.22f else 0.28f
             )
-            val bezelLight = if (isLight) Color.White.copy(alpha = 0.86f) else Color.White.copy(alpha = 0.32f)
-            val bezelMid = accentColor.copy(alpha = 0.36f)
-            val bezelDark = if (isLight) Color.Black.copy(alpha = 0.20f) else Color.Black.copy(alpha = 0.55f)
+            val bezelLight = when {
+                isFloatingChrome -> Color.White.copy(alpha = if (isLight) 0.94f else 0.48f)
+                isLight -> Color.White.copy(alpha = 0.86f)
+                else -> Color.White.copy(alpha = 0.32f)
+            }
+            val bezelMid = accentColor.copy(alpha = if (isFloatingChrome) 0.52f else 0.36f)
+            val bezelDark = when {
+                isFloatingChrome -> Color.Black.copy(alpha = if (isLight) 0.32f else 0.68f)
+                isLight -> Color.Black.copy(alpha = 0.20f)
+                else -> Color.Black.copy(alpha = 0.55f)
+            }
             UiEffectVisualSpec(
                 containerColor = metalBase,
                 borderBrush = Brush.linearGradient(listOf(bezelLight, bezelMid, bezelDark)),
-                borderWidth = if (isBottomSheet) 1.75.dp else 1.25.dp
+                borderWidth = when {
+                    isFloatingChrome -> 2.dp
+                    isBottomSheet -> 1.75.dp
+                    else -> 1.25.dp
+                }
             )
         }
     }
@@ -647,6 +718,7 @@ fun UiEffectSurface(
     useBackdrop: Boolean = false,
     isBottomSheet: Boolean = false,
     isAccentFilled: Boolean = false,
+    isFloatingChrome: Boolean = false,
     effect: UiEffect = LocalUiEffect.current,
     onClick: (() -> Unit)? = null,
     content: @Composable BoxScope.() -> Unit
@@ -684,14 +756,15 @@ fun UiEffectSurface(
     var targetPositionInRoot by remember { mutableStateOf(Offset.Zero) }
     var targetSize by remember { mutableStateOf(IntSize.Zero) }
 
-    val spec = remember(effect, baseColor, accentColor, hasBackdrop, isBottomSheet, isAccentFilled) {
+    val spec = remember(effect, baseColor, accentColor, hasBackdrop, isBottomSheet, isAccentFilled, isFloatingChrome) {
         resolveSurfaceVisualSpec(
             effect = effect,
             baseColor = baseColor,
             accentColor = accentColor,
             hasBackdrop = hasBackdrop,
             isBottomSheet = isBottomSheet,
-            isAccentFilled = isAccentFilled
+            isAccentFilled = isAccentFilled,
+            isFloatingChrome = isFloatingChrome
         )
     }
 
