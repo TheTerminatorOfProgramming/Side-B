@@ -403,9 +403,9 @@ class LibraryTabHelpersTest {
             0.01f
         )
 
-        // Constrained tablet landscape: clamps to available height minus menu cap (44) and divider (1)
+        // Constrained tablet landscape: clamps to available height minus menu cap (44) and divider (2)
         assertEquals(
-            355f,
+            354f,
             computeDockedAlphabetIndexBarHeightDp(
                 availableLaneHeightDp = 400f,
                 menuCapSizeDp = 44f,

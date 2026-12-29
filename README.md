@@ -1,17 +1,17 @@
 <div align="center">
 
-<img src="icons/icon/release/static/drawable-hdpi/icon_web.webp" width="160" height="160" alt="AudioDeck icon">
+<img src="icons/icon/release/static/drawable-hdpi/icon_web.webp" width="160" height="160" alt="Side-B icon">
 
-# AudioDeck
+# Side-B
 
 ### Clean & fast Android music player with powerful features. Successor to Apex Music
 
 [![Platform](https://img.shields.io/badge/Platform-Android-green.svg?style=for-the-badge&logo=android)](https://android.com/)
 [![API](https://img.shields.io/badge/API-36%2B-green.svg?style=for-the-badge&logo=android)](https://developer.android.com/tools/releases/platforms)
-[![Version](https://img.shields.io/badge/Version-3.2.0-blue.svg?style=for-the-badge)](https://github.com/TheTerminatorOfProgramming/AudioDeck/releases)
+[![Version](https://img.shields.io/badge/Version-3.2.0-blue.svg?style=for-the-badge)](https://github.com/TheTerminatorOfProgramming/Side-B/releases)
 [![License](https://img.shields.io/badge/License-GPLv3-orange.svg?style=for-the-badge)](LICENSE.txt)
 
-<a href="https://github.com/TheTerminatorOfProgramming/AudioDeck/releases"><img src="assets/badge-github.png" height="60" alt="GitHub Releases"></a>
+<a href="https://github.com/TheTerminatorOfProgramming/Side-B/releases"><img src="assets/badge-github.png" height="60" alt="GitHub Releases"></a>
 
 </div>
 
@@ -149,4 +149,4 @@ This project was developed with the assistance of generative AI tools.
 
 All AI-generated code and content were thoroughly reviewed, tested, and edited by the author to ensure quality, security, and correctness.
 
-<p align="center"><a href="#audiodeck">Back to top</a></p>
+<p align="center"><a href="#side-b">Back to top</a></p>

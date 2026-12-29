@@ -261,7 +261,7 @@ fun YouTubeIFramePlayer(
         modifier = modifier,
         factory = { context ->
             val sanitizedInitialId = sanitizeVideoId(videoId)
-            val bridge = AudioDeckYouTubeBridge(
+            val bridge = SideBYouTubeBridge(
                 mainHandler = mainHandler,
                 onReady = {
                     controllerState.isPlayerReady = true
@@ -599,7 +599,7 @@ internal enum class WatchPageNavDecision {
     OPEN_EXTERNAL
 }
 
-internal class AudioDeckYouTubeBridge(
+internal class SideBYouTubeBridge(
     private val mainHandler: Handler,
     private val onReady: () -> Unit,
     private val onStateChange: (Int) -> Unit,
@@ -634,7 +634,7 @@ internal class AudioDeckYouTubeBridge(
     }
 }
 
-private const val JS_BRIDGE_NAME = "AudioDeckYouTube"
+private const val JS_BRIDGE_NAME = "SideBYouTube"
 private const val YT_STATE_ENDED = 0
 private const val YT_STATE_PLAYING = 1
 private const val YT_STATE_PAUSED = 2
@@ -790,7 +790,7 @@ internal fun buildWatchPageControllerScript(
                 return;
             }
 
-            var STYLE_ID = 'audiodeck-watch-style';
+            var STYLE_ID = 'side-b-watch-style';
             var CSS_TEXT = '' +
                 'html, body { margin: 0 !important; padding: 0 !important; width: 100% !important; height: 100% !important; overflow: hidden !important; background: #000000 !important; overscroll-behavior: none !important; }' +
                 'ytm-mobile-topbar-renderer, #header-bar, .mobile-topbar-header, .watch-below-the-player, ytm-single-column-watch-next-results-renderer, ytm-item-section-renderer, ytm-pivot-bar-renderer, ytm-mealbar-promo-renderer, ytm-app-banner-renderer, ytm-promoted-sparkles-web-renderer, ytm-engagement-panel-section-list-renderer, .ytm-autonav-bar, .ytp-pause-overlay, .ytp-ce-element, .ytp-watermark, .ytp-youtube-button, .player-controls-top, .slim-video-information-renderer, .related-chips-slot-wrapper, c3-overlay, tp-yt-iron-overlay-backdrop, ytm-dialog-container, ytm-bottom-sheet-renderer, .ytp-caption-window-container, .caption-window { display: none !important; visibility: hidden !important; opacity: 0 !important; pointer-events: none !important; }' +

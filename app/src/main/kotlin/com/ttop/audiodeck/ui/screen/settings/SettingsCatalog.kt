@@ -59,6 +59,7 @@ import com.ttop.audiodeck.util.ENABLE_SONG_TRIVIA
 import com.ttop.audiodeck.util.ENABLE_PAUSE_FADE
 import com.ttop.audiodeck.util.ENABLE_SCROLLING_TEXT
 import com.ttop.audiodeck.util.EXPERIENCE_MODE
+import com.ttop.audiodeck.util.EXTERNAL_EQUALIZER_PACKAGE
 import com.ttop.audiodeck.util.EXTRA_INFO
 import com.ttop.audiodeck.util.GENERAL_THEME
 import com.ttop.audiodeck.util.GeneralTheme
@@ -89,7 +90,6 @@ import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.util.QUEUE_NEXT_MODE
 import com.ttop.audiodeck.util.RERUN_ONBOARD_AFTER_UPDATE
 import com.ttop.audiodeck.core.model.theme.AppExperienceMode
-import com.ttop.audiodeck.core.model.theme.CustomThemeColorOverlay
 import com.ttop.audiodeck.core.model.theme.UiEffect
 import com.ttop.audiodeck.util.ROTATION_LOCK
 import com.ttop.audiodeck.util.STARTUP_PAGE
@@ -100,7 +100,6 @@ import com.ttop.audiodeck.util.USE_CUSTOM_FONT
 import com.ttop.audiodeck.util.USE_FOLDER_ART
 import com.ttop.audiodeck.util.VOICE_SEARCH_DEFAULT
 
-internal const val KEY_USE_ALBUM_ART_COLORS_FOR_CUSTOM_THEME = "use_album_art_colors_for_custom_theme"
 internal const val KEY_FORCE_UTF8_LYRICS = "force_utf8_encoding_for_lyrics"
 internal const val KEY_CLEAR_LYRICS = "clear_lyrics"
 internal const val KEY_BACKUP_AND_RESTORE = "backup_and_restore"
@@ -244,7 +243,6 @@ data class SettingsSnapshot(
     val customSurface: Int,
     val customPrimary: Int,
     val customHighlight: Int,
-    val albumArtThemeColors: CustomThemeColorOverlay.ThemeColors? = null,
     val useFolderArt: Boolean,
     val hideSearchBar: Boolean,
     val bottomButtonsOnTop: Boolean = false,
@@ -274,6 +272,8 @@ data class SettingsSnapshot(
     val autoLaunchCarBtDevice: String,
     val autoLaunchDeskMode: Boolean,
     val bluetoothDevices: List<SettingsChoiceOption>,
+    val externalEqualizerPackage: String = "",
+    val externalEqualizerOptions: List<SettingsChoiceOption> = emptyList(),
     val lyricsGestureDoubleTap: Boolean,
     val alwaysShowLyrics: Boolean,
     val lyricsPinchToZoom: Boolean = false,
@@ -348,11 +348,11 @@ fun readSettingsSnapshot(
     isTablet: Boolean,
     isFoldable: Boolean,
     bluetoothDevices: List<SettingsChoiceOption>,
+    externalEqualizerOptions: List<SettingsChoiceOption> = emptyList(),
     isSearchingForUpdate: Boolean,
     lastUpdateSearchMillis: Long,
     updateInstallState: UpdateInstallState = UpdateInstallState.Idle,
-    isCheckingAppNotices: Boolean = false,
-    albumArtThemeColors: CustomThemeColorOverlay.ThemeColors? = null
+    isCheckingAppNotices: Boolean = false
 ): SettingsSnapshot {
     val crossfadeSeconds = (Preferences.crossfadeDuration / 1000L).toInt().coerceIn(1, 10)
     val experienceMode = Preferences.experienceMode
@@ -365,7 +365,6 @@ fun readSettingsSnapshot(
         customSurface = Preferences.customColorSurface,
         customPrimary = Preferences.customColorPrimary,
         customHighlight = Preferences.customColorHighlight,
-        albumArtThemeColors = albumArtThemeColors,
         useFolderArt = preferences.getBoolean(USE_FOLDER_ART, false),
         hideSearchBar = preferences.getBoolean(HIDE_SEARCH_BAR, false),
         bottomButtonsOnTop = preferences.getBoolean(BOTTOM_BUTTONS_ON_TOP, false),
@@ -396,6 +395,8 @@ fun readSettingsSnapshot(
         autoLaunchCarBtDevice = preferences.getString(AUTO_LAUNCH_CAR_BT_DEVICE, "").orEmpty(),
         autoLaunchDeskMode = preferences.getBoolean(AUTO_LAUNCH_DESK_MODE, false),
         bluetoothDevices = bluetoothDevices,
+        externalEqualizerPackage = Preferences.externalEqualizerPackage,
+        externalEqualizerOptions = externalEqualizerOptions,
         lyricsGestureDoubleTap = preferences.getBoolean(LYRICS_GESTURE_DOUBLE_TAP, false),
         alwaysShowLyrics = preferences.getBoolean(ALWAYS_SHOW_LYRICS, false),
         lyricsPinchToZoom = preferences.getBoolean(LYRICS_PINCH_TO_ZOOM, false),
@@ -503,10 +504,6 @@ fun buildSettingsCategories(
                         title = context.getString(R.string.library_title),
                         items = buildList {
                             add(SettingsItem.ThemeSelector(GENERAL_THEME, snapshot.generalTheme))
-                            val albumArtColors = snapshot.albumArtThemeColors
-                            val albumArtSwatches = albumArtColors?.let {
-                                listOf(it.surfaceColor, it.primaryColor, it.highlightColor)
-                            }.orEmpty()
                             if (snapshot.generalTheme == GeneralTheme.CUSTOM) {
                                 add(
                                     SettingsItem.ColorPicker(
@@ -545,26 +542,6 @@ fun buildSettingsCategories(
                                             ColorPalette.colorChoices,
                                             ColorPalette.colorNames
                                         )
-                                    )
-                                )
-                            }
-                            if (snapshot.generalTheme == GeneralTheme.CUSTOM ||
-                                snapshot.generalTheme == GeneralTheme.ALBUM_ART
-                            ) {
-                                add(
-                                    SettingsItem.Action(
-                                        key = KEY_USE_ALBUM_ART_COLORS_FOR_CUSTOM_THEME,
-                                        iconRes = R.drawable.ic_colorize_24dp,
-                                        title = context.getString(R.string.use_album_art_colors_for_custom_theme_title),
-                                        summary = context.getString(
-                                            if (albumArtColors != null) {
-                                                R.string.use_album_art_colors_for_custom_theme_summary
-                                            } else {
-                                                R.string.use_album_art_colors_unavailable_summary
-                                            }
-                                        ),
-                                        enabled = albumArtColors != null,
-                                        previewColors = albumArtSwatches
                                     )
                                 )
                             }
@@ -868,6 +845,29 @@ fun buildSettingsCategories(
                                         summary = selectedLabel(artistShuffleOptions, snapshot.artistShuffleMode),
                                         selectedValue = snapshot.artistShuffleMode,
                                         options = artistShuffleOptions
+                                    )
+                                )
+                            }
+                            if (snapshot.externalEqualizerOptions.isNotEmpty()) {
+                                val effectiveExternalEq = snapshot.externalEqualizerOptions
+                                    .firstOrNull {
+                                        it.value.equals(snapshot.externalEqualizerPackage, ignoreCase = true)
+                                    }
+                                    ?.value
+                                    .orEmpty()
+                                add(
+                                    SettingsItem.Choice(
+                                        key = EXTERNAL_EQUALIZER_PACKAGE,
+                                        iconRes = R.drawable.ic_equalizer_24dp,
+                                        title = context.getString(R.string.external_equalizer_title),
+                                        dialogTitle = context.getString(R.string.external_equalizer_title),
+                                        summary = selectedLabel(
+                                            snapshot.externalEqualizerOptions,
+                                            effectiveExternalEq,
+                                            context.getString(R.string.external_equalizer_default)
+                                        ),
+                                        selectedValue = effectiveExternalEq,
+                                        options = snapshot.externalEqualizerOptions
                                     )
                                 )
                             }
@@ -1363,11 +1363,7 @@ fun buildSettingsCategories(
                 }
             val selectedMusicVideoProvider = MusicVideoProvider.fromPrefValue(
                 snapshot.musicVideoProvider,
-                default = if (BuildConfig.ENABLE_INNERTUBE) {
-                    MusicVideoProvider.InnerTube
-                } else {
-                    MusicVideoProvider.Official
-                }
+                default = MusicVideoProvider.defaultForBuild(BuildConfig.ENABLE_INNERTUBE)
             ).coerceForBuild(BuildConfig.ENABLE_INNERTUBE)
             val localVideoLocationOptions = LocalMusicVideoLocation.entries.map { location ->
                 SettingsChoiceOption(

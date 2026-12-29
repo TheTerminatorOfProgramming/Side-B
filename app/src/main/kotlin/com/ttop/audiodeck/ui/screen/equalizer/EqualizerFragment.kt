@@ -29,7 +29,7 @@ import androidx.navigation.fragment.navArgs
 import com.ttop.audiodeck.extensions.materialSharedAxis
 import com.ttop.audiodeck.ui.screen.MainActivity
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
-import com.ttop.audiodeck.ui.theme.AudioDeckTheme
+import com.ttop.audiodeck.ui.theme.SideBTheme
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
 
 class EqualizerFragment : Fragment() {
@@ -47,7 +47,7 @@ class EqualizerFragment : Fragment() {
                 ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed
             )
             setContent {
-                AudioDeckTheme {
+                SideBTheme {
                     EqualizerScreen(
                         isFromPlayer = arguments.fromPlayer,
                         onBackClick = { findNavController().navigateUp() }

@@ -65,7 +65,7 @@ private fun openListAction(context: Context, source: SongSource): Action {
     val intent = Intent(MainActivity.ACTION_SHOW_CONTENT)
     intent.component = ComponentName(context, MainActivity::class.java)
     intent.putExtra(MainActivity.EXTRA_CONTENT_TYPE, source.contentType.name)
-    intent.data = "audiodeck://widget/list/${source.name}".toUri()
+    intent.data = "side-b://widget/list/${source.name}".toUri()
     return actionStartActivityIntent(intent)
 }
 
@@ -79,7 +79,7 @@ private fun playSongAction(context: Context, songId: Long, source: SongSource): 
     intent.putExtra(WidgetActionReceiver.EXTRA_SONG_ID, songId)
     intent.putExtra(WidgetActionReceiver.EXTRA_SONG_SOURCE, source.name)
     // Distinct data prevents PendingIntent reuse across covers
-    intent.data = "audiodeck://widget/play/${source.name}/$songId".toUri()
+    intent.data = "side-b://widget/play/${source.name}/$songId".toUri()
     return actionSendBroadcast(intent)
 }
 
@@ -92,6 +92,6 @@ private fun playLibrarySongAction(context: Context, songId: Long): Action {
     intent.component = ComponentName(context, WidgetActionReceiver::class.java)
     intent.putExtra(WidgetActionReceiver.EXTRA_SONG_ID, songId)
     intent.putExtra(WidgetActionReceiver.EXTRA_SONG_SOURCE, MediaIDs.SONGS)
-    intent.data = "audiodeck://widget/play/songs/$songId".toUri()
+    intent.data = "side-b://widget/play/songs/$songId".toUri()
     return actionSendBroadcast(intent)
 }

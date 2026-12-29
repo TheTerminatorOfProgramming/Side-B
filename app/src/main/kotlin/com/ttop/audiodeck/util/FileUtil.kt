@@ -31,7 +31,7 @@ object FileUtil : KoinComponent {
 
     const val PLAYLISTS_DIRECTORY_NAME = "Playlists"
 
-    // Directories that are accessible only for AudioDeck
+    // Directories that are accessible only for Side-B
     private const val CUSTOM_ARTIST_IMAGES_DIRECTORY_NAME = "custom_artist_images"
     private const val CUSTOM_PLAYLIST_IMAGES_DIRECTORY_NAME = "custom_playlist_images"
     private const val THUMBS_DIRECTORY_NAME = "Thumbs"

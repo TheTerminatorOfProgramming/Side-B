@@ -7,7 +7,7 @@ package com.ttop.audiodeck.playback
 internal class PlaybackSourceArbiter(
     private val localUid: Int
 ) {
-    enum class PlaybackSource { BLUETOOTH, ANDROID_AUTO, LOCAL }
+    enum class PlaybackSource { BLUETOOTH, ANDROID_AUTO, LOCAL, OTHER }
 
     @Volatile
     private var playbackOwner: PlaybackSource? = null
@@ -20,8 +20,9 @@ internal class PlaybackSourceArbiter(
 
     fun sourceOf(uid: Int, packageName: String?): PlaybackSource = when {
         uid == localUid -> PlaybackSource.LOCAL
-        packageName == BLUETOOTH_PACKAGE -> PlaybackSource.BLUETOOTH
-        else -> PlaybackSource.ANDROID_AUTO
+        packageName in BLUETOOTH_PACKAGES -> PlaybackSource.BLUETOOTH
+        packageName in ANDROID_AUTO_PACKAGES -> PlaybackSource.ANDROID_AUTO
+        else -> PlaybackSource.OTHER
     }
 
     fun releaseOwnership() {
@@ -38,7 +39,9 @@ internal class PlaybackSourceArbiter(
         isPlaybackCommand: Boolean,
         isStartCommand: Boolean
     ): Boolean {
-        if (source == PlaybackSource.LOCAL || !isPlaybackCommand) return true
+        if (source == PlaybackSource.LOCAL || source == PlaybackSource.OTHER || !isPlaybackCommand) {
+            return true
+        }
         val owner = playbackOwner
         if (owner != null && owner != source) {
             return false
@@ -114,5 +117,14 @@ internal class PlaybackSourceArbiter(
 
     companion object {
         const val BLUETOOTH_PACKAGE = "com.android.bluetooth"
+        val BLUETOOTH_PACKAGES = setOf(
+            BLUETOOTH_PACKAGE,
+            "com.google.android.bluetooth"
+        )
+        val ANDROID_AUTO_PACKAGES = setOf(
+            "com.google.android.projection.gearhead",
+            "com.google.android.gms.car",
+            "com.android.car.media"
+        )
     }
 }

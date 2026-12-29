@@ -59,7 +59,7 @@ import com.ttop.audiodeck.extensions.openUrl
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.setMarkdownText
 import com.ttop.audiodeck.ui.component.compose.ShuffleBottomSheetDialogSurface
-import com.ttop.audiodeck.ui.theme.AudioDeckTheme
+import com.ttop.audiodeck.ui.theme.SideBTheme
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
 import java.io.File
 
@@ -87,7 +87,7 @@ class UpdateDialog : BottomSheetDialogFragment() {
                 ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed
             )
             setContent {
-                AudioDeckTheme {
+                SideBTheme {
                     val context = LocalContext.current
                     val primaryColor = Color(context.primaryColor())
                     val globalDownloadState by viewModel.downloadState.collectAsStateWithLifecycle()
@@ -690,9 +690,9 @@ private fun UpdateStatusCard(
 }
 
 private val previewRelease = GitHubRelease(
-    name = "AudioDeck v3.4.0",
+    name = "Side-B v3.4.0",
     tag = "3.4.0",
-    url = "https://github.com/TheTerminatorOfProgramming/AudioDeckReleases",
+    url = "https://github.com/TheTerminatorOfProgramming/Side-BReleases",
     date = "2026-12-21T00:00:00Z",
     body = "- Revamped in-app update manager with automatic installation\n- Improved player layouts on large screens\n- Bug fixes and stability improvements",
     downloads = emptyList()
@@ -731,7 +731,7 @@ private fun UpdateDialogDownloadingPreview() {
             primaryColor = MaterialTheme.colorScheme.primary,
             installState = UpdateInstallState.Downloading(
                 release = previewRelease,
-                assetName = "AudioDeck-3.4.0-arm64-v8a.apk",
+                assetName = "Side-B-3.4.0-arm64-v8a.apk",
                 downloadedBytes = 14L * 1024 * 1024,
                 totalBytes = 28L * 1024 * 1024
             ),
@@ -757,7 +757,7 @@ private fun UpdateDialogInstallingPreview() {
             primaryColor = MaterialTheme.colorScheme.primary,
             installState = UpdateInstallState.Installing(
                 release = previewRelease,
-                apkFile = File("AudioDeck-3.4.0-arm64-v8a.apk"),
+                apkFile = File("Side-B-3.4.0-arm64-v8a.apk"),
                 awaitingUserConfirmation = false
             ),
             onMoreInfoClick = {},

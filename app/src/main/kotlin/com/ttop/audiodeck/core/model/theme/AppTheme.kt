@@ -40,10 +40,10 @@ class AppTheme private constructor(
         fun createAppTheme(): AppTheme {
             val generalTheme = Preferences.generalTheme
             val themeRes = when (generalTheme) {
-                GeneralTheme.AUTO -> R.style.Theme_AudioDeck_FollowSystem
-                GeneralTheme.MD3 -> R.style.Theme_AudioDeck_MD3
-                GeneralTheme.CUSTOM, GeneralTheme.ALBUM_ART -> R.style.Theme_AudioDeck_Custom
-                else -> R.style.Theme_AudioDeck_FollowSystem
+                GeneralTheme.AUTO -> R.style.Theme_SideB_FollowSystem
+                GeneralTheme.MD3 -> R.style.Theme_SideB_MD3
+                GeneralTheme.CUSTOM, GeneralTheme.ALBUM_ART -> R.style.Theme_SideB_Custom
+                else -> R.style.Theme_SideB_FollowSystem
             }
             return AppTheme(generalTheme, themeRes)
         }

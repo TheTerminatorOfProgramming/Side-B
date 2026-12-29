@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -27,9 +28,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.painterResource
@@ -49,10 +52,10 @@ import com.ttop.audiodeck.data.remote.notice.AppNotice
 import com.ttop.audiodeck.data.remote.notice.AppNoticeFilter
 import com.ttop.audiodeck.data.remote.notice.AppNoticeSeverity
 import com.ttop.audiodeck.extensions.openUrl
-import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.setMarkdownText
 import com.ttop.audiodeck.ui.component.compose.ShuffleBottomSheetDialogSurface
-import com.ttop.audiodeck.ui.theme.AudioDeckTheme
+import com.ttop.audiodeck.ui.theme.SideBTheme
+import com.ttop.audiodeck.ui.theme.ThemedColorSchemeFactory
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
 
 class AppNoticeDialog : BottomSheetDialogFragment() {
@@ -75,14 +78,15 @@ class AppNoticeDialog : BottomSheetDialogFragment() {
                 ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed
             )
             setContent {
-                AudioDeckTheme {
-                    val context = LocalContext.current
-                    val primaryColor = Color(context.primaryColor())
+                SideBTheme {
+                    val primaryColor = MaterialTheme.colorScheme.primary
+                    val surfaceColor = MaterialTheme.colorScheme.surface
 
                     ShuffleBottomSheetDialogSurface {
                         AppNoticeDialogContent(
                             notices = notices,
                             primaryColor = primaryColor,
+                            surfaceColor = surfaceColor,
                             onActionUrlClick = { url ->
                                 if (AppNoticeFilter.isSafeActionUrl(url)) {
                                     requireContext().openUrl(url.trim())
@@ -123,10 +127,68 @@ class AppNoticeDialog : BottomSheetDialogFragment() {
     }
 }
 
+private const val MIN_BADGE_CONTRAST_RATIO = 5.5
+private const val NOTICE_CARD_TINT_ALPHA = 0.08f
+private const val BADGE_PILL_TINT_ALPHA = 0.12f
+
+private val LightCriticalBadgeColor = Color(0xFF9F1C15)
+private val DarkCriticalBadgeColor = Color(0xFFFF9E96)
+private val LightWarningBadgeColor = Color(0xFF8A4F00)
+private val DarkWarningBadgeColor = Color(0xFFFFCA6B)
+private val LightResolvedBadgeColor = Color(0xFF145A23)
+private val DarkResolvedBadgeColor = Color(0xFF97D89A)
+
+internal fun contrastRatio(foreground: Color, background: Color): Double {
+    val fgLum = foreground.luminance().toDouble()
+    val bgLum = background.luminance().toDouble()
+    val lighter = maxOf(fgLum, bgLum)
+    val darker = minOf(fgLum, bgLum)
+    return (lighter + 0.05) / (darker + 0.05)
+}
+
+internal fun resolveNoticeBadgeColor(
+    severity: AppNoticeSeverity,
+    primaryColor: Color,
+    surfaceColor: Color
+): Color {
+    val opaquePrimary = primaryColor.copy(alpha = 1f)
+    if (severity == AppNoticeSeverity.Info) return opaquePrimary
+
+    val opaqueSurface = surfaceColor.copy(alpha = 1f)
+    val cardBackground = opaquePrimary.copy(alpha = NOTICE_CARD_TINT_ALPHA).compositeOver(opaqueSurface)
+    val isLightSurface = contrastRatio(Color.Black, cardBackground) >= contrastRatio(Color.White, cardBackground)
+
+    val semanticCandidate = when (severity) {
+        AppNoticeSeverity.Critical -> if (isLightSurface) LightCriticalBadgeColor else DarkCriticalBadgeColor
+        AppNoticeSeverity.Warning -> if (isLightSurface) LightWarningBadgeColor else DarkWarningBadgeColor
+        AppNoticeSeverity.Resolved -> if (isLightSurface) LightResolvedBadgeColor else DarkResolvedBadgeColor
+    }
+
+    fun contrastOnPill(candidate: Color): Double {
+        val pillBackground = candidate.copy(alpha = BADGE_PILL_TINT_ALPHA).compositeOver(cardBackground)
+        return contrastRatio(candidate, pillBackground)
+    }
+
+    if (contrastOnPill(semanticCandidate) >= MIN_BADGE_CONTRAST_RATIO) {
+        return semanticCandidate
+    }
+
+    val anchor = if (isLightSurface) Color.Black else Color.White
+    for (step in 1..6) {
+        val nudged = lerp(semanticCandidate, anchor, step * 0.15f)
+        if (contrastOnPill(nudged) >= MIN_BADGE_CONTRAST_RATIO) {
+            return nudged
+        }
+    }
+
+    return if (contrastOnPill(opaquePrimary) >= contrastOnPill(anchor)) opaquePrimary else anchor
+}
+
 @Composable
 private fun AppNoticeDialogContent(
     notices: List<AppNotice>,
     primaryColor: Color,
+    surfaceColor: Color,
     onActionUrlClick: (String) -> Unit,
     onDismissClick: () -> Unit
 ) {
@@ -158,20 +220,25 @@ private fun AppNoticeDialogContent(
             AppNoticeCard(
                 notice = notice,
                 primaryColor = primaryColor,
+                surfaceColor = surfaceColor,
                 onActionUrlClick = onActionUrlClick
             )
         }
 
-        OutlinedButton(
+        Button(
             onClick = onDismissClick,
-            border = BorderStroke(1.dp, primaryColor),
-            colors = ButtonDefaults.outlinedButtonColors(contentColor = primaryColor),
+            shape = RoundedCornerShape(12.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = primaryColor,
+                contentColor = surfaceColor
+            ),
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 2.dp)
         ) {
             Text(
                 text = stringResource(R.string.app_notice_got_it_action),
+                fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -183,16 +250,16 @@ private fun AppNoticeDialogContent(
 private fun AppNoticeCard(
     notice: AppNotice,
     primaryColor: Color,
+    surfaceColor: Color,
     onActionUrlClick: (String) -> Unit
 ) {
     val isPreview = LocalInspectionMode.current
     val severity = notice.parsedSeverity
-    val badgeColor = when (severity) {
-        AppNoticeSeverity.Critical -> MaterialTheme.colorScheme.error
-        AppNoticeSeverity.Warning -> Color(0xFFD97706)
-        AppNoticeSeverity.Resolved -> Color(0xFF2E7D32)
-        AppNoticeSeverity.Info -> primaryColor
-    }
+    val badgeColor = resolveNoticeBadgeColor(
+        severity = severity,
+        primaryColor = primaryColor,
+        surfaceColor = surfaceColor
+    )
     val badgeIconRes = when (severity) {
         AppNoticeSeverity.Critical,
         AppNoticeSeverity.Warning -> R.drawable.ic_error_24dp
@@ -209,8 +276,11 @@ private fun AppNoticeCard(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        color = primaryColor.copy(alpha = 0.08f),
-        border = BorderStroke(1.dp, badgeColor.copy(alpha = 0.35f))
+        color = primaryColor.copy(alpha = NOTICE_CARD_TINT_ALPHA),
+        border = BorderStroke(
+            width = 1.dp,
+            color = badgeColor.copy(alpha = if (severity == AppNoticeSeverity.Info) 0.24f else 0.45f)
+        )
     ) {
         Column(
             modifier = Modifier
@@ -225,7 +295,7 @@ private fun AppNoticeCard(
             ) {
                 Surface(
                     shape = RoundedCornerShape(999.dp),
-                    color = badgeColor.copy(alpha = 0.16f)
+                    color = badgeColor.copy(alpha = BADGE_PILL_TINT_ALPHA)
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
@@ -298,8 +368,12 @@ private fun AppNoticeCard(
             if (AppNoticeFilter.isSafeActionUrl(actionUrl) && actionUrl != null) {
                 OutlinedButton(
                     onClick = { onActionUrlClick(actionUrl) },
-                    border = BorderStroke(1.dp, primaryColor),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = primaryColor),
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, primaryColor.copy(alpha = 0.5f)),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        containerColor = primaryColor.copy(alpha = 0.12f),
+                        contentColor = primaryColor
+                    ),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Icon(
@@ -320,25 +394,94 @@ private fun AppNoticeCard(
     }
 }
 
-@Preview(showBackground = true)
+private val previewNotices = listOf(
+    AppNotice(
+        id = "preview-critical",
+        title = "Service outage affecting remote artwork",
+        message = "Remote metadata lookups are temporarily unavailable while the provider resolves an outage.",
+        severity = "critical",
+        publishedAt = "2026-12-27"
+    ),
+    AppNotice(
+        id = "preview-warning",
+        title = "YouTube music video lookup temporarily degraded",
+        message = "We are investigating an upstream change affecting music video search. Audio playback and local lyrics continue working normally.",
+        severity = "warning",
+        publishedAt = "2026-12-26",
+        actionLabel = "View Status",
+        actionUrl = "https://github.com/TheTerminatorOfProgramming/Side-B/issues"
+    ),
+    AppNotice(
+        id = "preview-resolved",
+        title = "Synced lyrics provider restored",
+        message = "Lyrics fetching has returned to normal operation.",
+        severity = "resolved",
+        publishedAt = "2026-12-25"
+    )
+)
+
+@Preview(name = "App Notice Dialog (Dark)")
 @Composable
-private fun AppNoticeDialogContentPreview() {
-    MaterialTheme {
-        AppNoticeDialogContent(
-            notices = listOf(
-                AppNotice(
-                    id = "preview-issue",
-                    title = "YouTube music video lookup temporarily degraded",
-                    message = "We are investigating an upstream change affecting music video search. Audio playback and local lyrics continue working normally.",
-                    severity = "warning",
-                    publishedAt = "2026-12-08",
-                    actionLabel = "View Status",
-                    actionUrl = "https://github.com/TheTerminatorOfProgramming/AudioDeck/issues"
-                )
-            ),
-            primaryColor = MaterialTheme.colorScheme.primary,
-            onActionUrlClick = {},
-            onDismissClick = {}
-        )
+private fun AppNoticeDialogDarkPreview() {
+    val scheme = ThemedColorSchemeFactory.build(
+        surface = Color.Black,
+        primary = Color.White,
+        highlight = Color(0xFF424242),
+        isLightSurface = false
+    )
+    MaterialTheme(colorScheme = scheme) {
+        ShuffleBottomSheetDialogSurface {
+            AppNoticeDialogContent(
+                notices = previewNotices,
+                primaryColor = MaterialTheme.colorScheme.primary,
+                surfaceColor = MaterialTheme.colorScheme.surface,
+                onActionUrlClick = {},
+                onDismissClick = {}
+            )
+        }
+    }
+}
+
+@Preview(name = "App Notice Dialog (Light)")
+@Composable
+private fun AppNoticeDialogLightPreview() {
+    val scheme = ThemedColorSchemeFactory.build(
+        surface = Color.White,
+        primary = Color.Black,
+        highlight = Color(0xFFE0E0E0),
+        isLightSurface = true
+    )
+    MaterialTheme(colorScheme = scheme) {
+        ShuffleBottomSheetDialogSurface {
+            AppNoticeDialogContent(
+                notices = previewNotices,
+                primaryColor = MaterialTheme.colorScheme.primary,
+                surfaceColor = MaterialTheme.colorScheme.surface,
+                onActionUrlClick = {},
+                onDismissClick = {}
+            )
+        }
+    }
+}
+
+@Preview(name = "App Notice Dialog (Album Art)")
+@Composable
+private fun AppNoticeDialogAlbumArtPreview() {
+    val scheme = ThemedColorSchemeFactory.build(
+        surface = Color(0xFF1A2B3C),
+        primary = Color(0xFFE2F1FF),
+        highlight = Color(0xFF5D8AA8),
+        isLightSurface = false
+    )
+    MaterialTheme(colorScheme = scheme) {
+        ShuffleBottomSheetDialogSurface {
+            AppNoticeDialogContent(
+                notices = previewNotices,
+                primaryColor = MaterialTheme.colorScheme.primary,
+                surfaceColor = MaterialTheme.colorScheme.surface,
+                onActionUrlClick = {},
+                onDismissClick = {}
+            )
+        }
     }
 }

@@ -28,7 +28,7 @@ import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import com.ttop.audiodeck.playback.equalizer.EqualizerManager
-import com.ttop.audiodeck.playback.extractor.AudioDeckExtractorsFactory
+import com.ttop.audiodeck.playback.extractor.SideBExtractorsFactory
 import com.ttop.audiodeck.playback.renderer.AlacWorkaroundCodecSelector
 import com.ttop.audiodeck.util.Preferences
 import kotlinx.coroutines.CoroutineScope
@@ -181,7 +181,7 @@ class CrossfadeManager(
                     .setMediaSourceFactory(
                         DefaultMediaSourceFactory(
                             context,
-                            AudioDeckExtractorsFactory(
+                            SideBExtractorsFactory(
                                 enableMp3IndexSeeking = Preferences.isMp3IndexSeeking
                             )
                         )

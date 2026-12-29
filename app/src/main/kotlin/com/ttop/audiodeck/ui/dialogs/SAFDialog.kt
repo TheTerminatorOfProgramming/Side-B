@@ -45,7 +45,7 @@ import com.ttop.audiodeck.extensions.files.saveTreeUri
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.ui.component.compose.ShuffleBottomSheetDialogSurface
-import com.ttop.audiodeck.ui.theme.AudioDeckTheme
+import com.ttop.audiodeck.ui.theme.SideBTheme
 
 class SAFDialog : BottomSheetDialogFragment() {
 
@@ -71,7 +71,7 @@ class SAFDialog : BottomSheetDialogFragment() {
         val view = ComposeView(requireContext()).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
             setContent {
-                AudioDeckTheme {
+                SideBTheme {
                     SAFBottomSheet(
                         onShowFilesClick = {
                             documentTreeLauncher.launch(null)

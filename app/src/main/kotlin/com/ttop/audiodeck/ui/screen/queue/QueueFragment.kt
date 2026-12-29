@@ -38,7 +38,7 @@ import com.ttop.audiodeck.ui.dialogs.playlists.AddToPlaylistDialog
 import com.ttop.audiodeck.ui.screen.MainActivity
 import com.ttop.audiodeck.ui.screen.info.SongDetailFragmentArgs
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
-import com.ttop.audiodeck.ui.theme.AudioDeckTheme
+import com.ttop.audiodeck.ui.theme.SideBTheme
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
 import kotlin.getValue
 
@@ -73,7 +73,7 @@ class QueueFragment : BottomSheetDialogFragment() {
                 ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed
             )
             setContent {
-                AudioDeckTheme {
+                SideBTheme {
                     QueueScreen(
                         onAddToPlaylistClick = { songs ->
                             AddToPlaylistDialog.create(songs)

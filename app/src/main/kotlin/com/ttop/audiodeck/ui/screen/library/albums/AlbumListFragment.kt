@@ -62,7 +62,7 @@ import com.ttop.audiodeck.ui.component.compose.LibraryTabScaffold
 import com.ttop.audiodeck.ui.component.menu.onAlbumMenu
 import com.ttop.audiodeck.ui.component.menu.onAlbumsMenu
 import com.ttop.audiodeck.ui.screen.library.ReloadType
-import com.ttop.audiodeck.ui.theme.AudioDeckTheme
+import com.ttop.audiodeck.ui.theme.SideBTheme
 import com.ttop.audiodeck.util.Preferences
 
 class AlbumListFragment : AbsLibraryTabFragment() {
@@ -82,7 +82,7 @@ class AlbumListFragment : AbsLibraryTabFragment() {
         return ComposeView(requireContext()).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
             setContent {
-                AudioDeckTheme {
+                SideBTheme {
                     val context = LocalContext.current
                     val isTablet = LocalResources.current.isTablet
                     val primaryColor = Color(context.primaryColor())

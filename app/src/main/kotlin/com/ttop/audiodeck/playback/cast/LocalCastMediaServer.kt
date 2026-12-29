@@ -62,7 +62,7 @@ class LocalCastMediaServer(private val context: Context) {
                     if (!running) break
                 }
             }
-        }, "AudioDeck-CastServer").apply {
+        }, "Side-B-CastServer").apply {
             isDaemon = true
             start()
         }

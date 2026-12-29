@@ -34,6 +34,6 @@ class TelegramLinksService(
 
     companion object {
         const val DEFAULT_TELEGRAM_LINKS_URL =
-            "https://raw.githubusercontent.com/TheTerminatorOfProgramming/AudioDeck/main/telegram_links.json"
+            "https://raw.githubusercontent.com/TheTerminatorOfProgramming/Side-B/main/telegram_links.json"
     }
 }

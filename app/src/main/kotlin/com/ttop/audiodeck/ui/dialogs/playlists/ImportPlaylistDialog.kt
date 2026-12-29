@@ -48,7 +48,7 @@ import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.ui.component.compose.ShuffleBottomSheetDialogSurface
 import com.ttop.audiodeck.ui.screen.library.ImportablePlaylistResult
 import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
-import com.ttop.audiodeck.ui.theme.AudioDeckTheme
+import com.ttop.audiodeck.ui.theme.SideBTheme
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
 
 /**
@@ -62,7 +62,7 @@ class ImportPlaylistDialog : BottomSheetDialogFragment() {
         val view = ComposeView(requireContext()).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
             setContent {
-                AudioDeckTheme {
+                SideBTheme {
                     ImportPlaylistBottomSheet(
                         viewModel = viewModel,
                         onPlaylistClick = { selected ->

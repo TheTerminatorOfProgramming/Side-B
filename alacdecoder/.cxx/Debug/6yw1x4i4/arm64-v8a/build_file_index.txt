@@ -1,1 +1,0 @@
-C:\Users\Jesse\Documents\GitHub\AudioDeck\alacdecoder\src\main\cpp\CMakeLists.txt

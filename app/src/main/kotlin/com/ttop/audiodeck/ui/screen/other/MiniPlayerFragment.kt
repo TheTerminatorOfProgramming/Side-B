@@ -105,6 +105,8 @@ import com.ttop.audiodeck.extensions.media.displayArtistName
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.playback.MusicVideoPlaybackBridge
 import com.ttop.audiodeck.ui.component.base.goToDestination
+import com.ttop.audiodeck.ui.component.compose.FLOATING_CHROME_BORDER_ALPHA
+import com.ttop.audiodeck.ui.component.compose.FLOATING_CHROME_BORDER_WIDTH
 import com.ttop.audiodeck.ui.component.compose.UiEffectSurface
 import com.ttop.audiodeck.ui.component.compose.WaveformProgressIndicator
 import com.ttop.audiodeck.ui.component.compose.player.HoldableSkipIconButton
@@ -113,7 +115,7 @@ import com.ttop.audiodeck.ui.screen.MainActivity
 import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.ui.screen.queue.QueueFragmentArgs
-import com.ttop.audiodeck.ui.theme.AudioDeckTheme
+import com.ttop.audiodeck.ui.theme.SideBTheme
 import com.ttop.audiodeck.util.EXPERIENCE_MODE
 import com.ttop.audiodeck.util.MINI_PLAYER_ALBUM_COLORS
 import com.ttop.audiodeck.util.NOW_PLAYING_SCREEN
@@ -156,7 +158,7 @@ open class MiniPlayerFragment : Fragment(),
                 ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed
             )
             setContent {
-                AudioDeckTheme {
+                SideBTheme {
                     val currentSong by playerViewModel.currentSongFlow.collectAsStateWithLifecycle()
                     val queue by playerViewModel.queueFlow.collectAsStateWithLifecycle()
                     val isPlaying by playerViewModel.isPlayingFlow.collectAsStateWithLifecycle()
@@ -443,15 +445,22 @@ internal fun FloatingMiniPlayerContent(
         view.requestLayout()
     }
 
+    val borderColor = if (primaryColor == Color.Transparent) {
+        Color.Transparent
+    } else {
+        primaryColor.copy(alpha = if (useAlbumColors) 0.48f else FLOATING_CHROME_BORDER_ALPHA)
+    }
+
     UiEffectSurface(
         shape = cardShape,
         baseColor = surfaceColor,
         accentColor = if (primaryColor == Color.Transparent) Color(defaultPrimary) else primaryColor,
         defaultBorder = BorderStroke(
-            width = 1.dp,
-            color = primaryColor.copy(alpha = if (useAlbumColors) 0.24f else 0.16f)
+            width = FLOATING_CHROME_BORDER_WIDTH,
+            color = borderColor
         ),
         cornerRadiusHintDp = 16.dp,
+        isFloatingChrome = true,
         modifier = Modifier
             .fillMaxSize()
             .nestedScroll(nestedScrollInterop)

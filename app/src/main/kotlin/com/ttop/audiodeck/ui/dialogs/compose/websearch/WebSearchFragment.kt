@@ -11,7 +11,7 @@ import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.extensions.dip
-import com.ttop.audiodeck.ui.theme.AudioDeckTheme
+import com.ttop.audiodeck.ui.theme.SideBTheme
 import kotlin.getValue
 
 class WebSearchFragment: BottomSheetDialogFragment() {
@@ -39,7 +39,7 @@ class WebSearchFragment: BottomSheetDialogFragment() {
 
         return ComposeView(requireContext()).apply {
             setContent {
-                AudioDeckTheme {
+                SideBTheme {
                     WebSearchBottomSheet(
                         song = song,
                         context =  requireActivity()

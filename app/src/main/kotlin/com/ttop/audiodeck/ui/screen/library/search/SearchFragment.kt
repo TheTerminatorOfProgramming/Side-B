@@ -88,7 +88,7 @@ import com.ttop.audiodeck.ui.screen.library.genres.GenreDetailFragment
 import com.ttop.audiodeck.ui.screen.library.genres.GenreDetailFragmentArgs
 import com.ttop.audiodeck.ui.screen.library.playlists.PlaylistDetailFragment
 import com.ttop.audiodeck.ui.screen.library.playlists.PlaylistDetailFragmentArgs
-import com.ttop.audiodeck.ui.theme.AudioDeckTheme
+import com.ttop.audiodeck.ui.theme.SideBTheme
 import com.ttop.audiodeck.util.Preferences
 import kotlinx.coroutines.flow.collectLatest
 import org.koin.androidx.viewmodel.ext.android.viewModel
@@ -177,7 +177,7 @@ class SearchFragment : AbsMainActivityFragment(), IScrollHelper, MasterDetailHos
         return ComposeView(requireContext()).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
             setContent {
-                AudioDeckTheme {
+                SideBTheme {
                     val isTablet = LocalResources.current.isTablet
                     val searchFilter by viewModel.searchFilter.collectAsStateWithLifecycle()
                     val rawResults by viewModel.searchResult.collectAsStateWithLifecycle()

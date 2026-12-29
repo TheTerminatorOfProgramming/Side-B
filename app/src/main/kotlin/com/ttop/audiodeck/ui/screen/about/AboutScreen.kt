@@ -67,7 +67,7 @@ import org.koin.androidx.compose.koinViewModel
 
 private const val AUTHOR_GITHUB_URL = "https://www.github.com/TheTerminatorOfProgramming"
 private const val AUTHOR_WEB_ABOUT_URL = "https://theterminatorofprogramming.github.io/about.html"
-private const val GITHUB_URL = "$AUTHOR_GITHUB_URL/AudioDeck"
+private const val GITHUB_URL = "$AUTHOR_GITHUB_URL/Side-B"
 const val ISSUE_TRACKER_LINK = "$GITHUB_URL/issues"
 
 @Composable

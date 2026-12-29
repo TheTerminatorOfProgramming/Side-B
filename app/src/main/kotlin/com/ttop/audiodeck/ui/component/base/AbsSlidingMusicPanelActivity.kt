@@ -77,7 +77,7 @@ import com.ttop.audiodeck.extensions.whichFragment
 import com.ttop.audiodeck.extensions.getShareSongIntent
 import com.ttop.audiodeck.extensions.toChooser
 import com.ttop.audiodeck.ui.IBackConsumer
-import com.ttop.audiodeck.ui.component.compose.AudioDeckNavigationRail
+import com.ttop.audiodeck.ui.component.compose.SideBNavigationRail
 import com.ttop.audiodeck.ui.component.compose.FloatingBottomNavigationBar
 import com.ttop.audiodeck.ui.component.views.ExpandablePlayerLayout
 import com.ttop.audiodeck.ui.dialogs.playlists.AddToPlaylistDialog
@@ -93,7 +93,7 @@ import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.ui.screen.player.styles.CARD_SIDE_QUEUE_TINT_ALPHA
 import com.ttop.audiodeck.ui.screen.queue.QueueScreen
 import com.ttop.audiodeck.ui.screen.whatsnew.WhatsNewActivity
-import com.ttop.audiodeck.ui.theme.AudioDeckTheme
+import com.ttop.audiodeck.ui.theme.SideBTheme
 import com.ttop.audiodeck.util.ALWAYS_SHOW_QUEUE_LARGE_SCREEN
 import com.ttop.audiodeck.util.CUSTOM_HIGHLIGHT
 import com.ttop.audiodeck.util.CUSTOM_PRIMARY
@@ -414,11 +414,11 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
         )
         val isTabletLayout = resources.isTablet
         binding.navigationComposeView.setContent {
-            AudioDeckTheme {
+            SideBTheme {
                 val surface = MaterialTheme.colorScheme.surface
                 val primary = MaterialTheme.colorScheme.primary
                 if (isTabletLayout) {
-                    AudioDeckNavigationRail(
+                    SideBNavigationRail(
                         tabs = visibleNavTabsState,
                         selectedDestinationId = selectedNavDestinationIdState,
                         visible = navChromeVisibleState,
@@ -489,7 +489,7 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
             ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed
         )
         sideQueue.setContent {
-            AudioDeckTheme {
+            SideBTheme {
                 QueueScreen(
                     onAddToPlaylistClick = { songs ->
                         AddToPlaylistDialog.create(songs)

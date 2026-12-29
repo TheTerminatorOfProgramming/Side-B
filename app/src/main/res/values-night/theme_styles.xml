@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!--THEMES-->
-    <style name="Theme.AudioDeck.Base.Adaptive" parent="Theme.Material3.DayNight.NoActionBar">
+    <style name="Theme.SideB.Base.Adaptive" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
         <item name="colorPrimary">@android:color/white</item>
@@ -30,9 +30,9 @@
         <item name="textColorAlertDialogListItem">?colorPrimary</item>
     </style>
 
-    <style name="Theme.AudioDeck.FollowSystem" parent="Theme.AudioDeck.Base.Adaptive"/>
+    <style name="Theme.SideB.FollowSystem" parent="Theme.SideB.Base.Adaptive"/>
 
-    <style name="Theme.AudioDeck.MD3" parent="@style/Theme.Material3.DynamicColors.DayNight">
+    <style name="Theme.SideB.MD3" parent="@style/Theme.Material3.DynamicColors.DayNight">
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
         <item name="colorPrimary">@color/m3_primary</item>

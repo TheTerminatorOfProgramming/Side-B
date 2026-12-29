@@ -131,7 +131,7 @@ class SettingsCatalogTest {
                         SettingsItem.Action(
                             key = "about",
                             iconRes = 12,
-                            title = "About AudioDeck",
+                            title = "About Side-B",
                             summary = "Version 1.0"
                         )
                     )
@@ -362,33 +362,33 @@ class SettingsCatalogTest {
     }
 
     @Test
-    fun `album art to custom theme action carries preview swatches and matches search queries`() {
+    fun `action item carries preview swatches and matches search queries`() {
         val action = SettingsItem.Action(
-            key = KEY_USE_ALBUM_ART_COLORS_FOR_CUSTOM_THEME,
+            key = "custom_theme_preview",
             iconRes = 1,
-            title = "Use Album Art Theme Colors",
-            summary = "Apply the current Album Art theme colors to your Custom Theme",
+            title = "Custom Theme Colors",
+            summary = "Preview theme color swatches",
             enabled = true,
             previewColors = listOf(0xFF102030.toInt(), 0xFFF5F5F5.toInt(), 0xFFF0C040.toInt())
         )
 
         assertEquals(3, action.previewColors.size)
-        assertTrue(action.matchesQuery("album art"))
         assertTrue(action.matchesQuery("custom theme"))
+        assertTrue(action.matchesQuery("swatches"))
         assertFalse(action.matchesQuery("bluetooth"))
     }
 
     @Test
     fun `hasActiveUpdateDialogState identifies active download and install states`() {
         val release = GitHubRelease(
-            name = "AudioDeck 3.4.0",
+            name = "Side-B 3.4.0",
             tag = "3.4.0",
-            url = "https://github.com/TheTerminatorOfProgramming/AudioDeckReleases/releases/tag/3.4.0",
+            url = "https://github.com/TheTerminatorOfProgramming/Side-BReleases/releases/tag/3.4.0",
             date = "2026-12-22T00:00:00Z",
             body = "Notes",
             downloads = emptyList()
         )
-        val apk = File("AudioDeck-3.4.0.apk")
+        val apk = File("Side-B-3.4.0.apk")
 
         assertFalse(hasActiveUpdateDialogState(UpdateInstallState.Idle))
         assertFalse(hasActiveUpdateDialogState(UpdateInstallState.Installed(release)))

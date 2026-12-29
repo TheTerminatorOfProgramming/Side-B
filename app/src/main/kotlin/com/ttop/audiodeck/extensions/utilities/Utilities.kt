@@ -87,7 +87,7 @@ inline fun <reified T> String?.deserialize(defaultValue: T): T {
     }
     return if (!isNullOrEmpty())
         runCatching<T> { lenientJson.decodeFromString(this) }
-            .onFailure { Log.d("AudioDeckUtilities", "Json.decodeFromString($this): error", it) }
+            .onFailure { Log.d("SideBUtilities", "Json.decodeFromString($this): error", it) }
             .getOrDefault(defaultValue)
     else defaultValue
 }

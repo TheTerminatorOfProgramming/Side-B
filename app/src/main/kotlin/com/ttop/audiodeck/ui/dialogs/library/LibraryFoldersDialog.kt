@@ -58,7 +58,7 @@ import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.extensions.withArgs
 import com.ttop.audiodeck.ui.component.compose.ShuffleBottomSheetDialogSurface
-import com.ttop.audiodeck.ui.theme.AudioDeckTheme
+import com.ttop.audiodeck.ui.theme.SideBTheme
 import kotlinx.coroutines.Dispatchers.IO
 import kotlinx.coroutines.Dispatchers.Main
 import kotlinx.coroutines.launch
@@ -66,7 +66,7 @@ import kotlinx.coroutines.withContext
 import org.koin.android.ext.android.inject
 
 /**
- * SAF-backed music folder picker bottom sheet for AudioDeck's custom library scanner.
+ * SAF-backed music folder picker bottom sheet for Side-B's custom library scanner.
  */
 class LibraryFoldersDialog : BottomSheetDialogFragment() {
 
@@ -93,7 +93,7 @@ class LibraryFoldersDialog : BottomSheetDialogFragment() {
                 val folders by libraryScanner.getFoldersFlow().collectAsStateWithLifecycle(initialValue = emptyList())
                 val scanState by libraryScanner.scanState.collectAsStateWithLifecycle()
 
-                AudioDeckTheme {
+                SideBTheme {
                     ShuffleBottomSheetDialogSurface {
                         Column(
                             modifier = Modifier
@@ -351,7 +351,7 @@ class LibraryFolderRemoveDialog : BottomSheetDialogFragment() {
             setContent {
                 val context = LocalContext.current
                 val coroutineScope = rememberCoroutineScope()
-                AudioDeckTheme {
+                SideBTheme {
                     ShuffleBottomSheetDialogSurface(
                         title = {
                             Text(
@@ -442,7 +442,7 @@ class LibraryFolderClearDialog : BottomSheetDialogFragment() {
             setContent {
                 val context = LocalContext.current
                 val coroutineScope = rememberCoroutineScope()
-                AudioDeckTheme {
+                SideBTheme {
                     ShuffleBottomSheetDialogSurface(
                         title = {
                             Text(

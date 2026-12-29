@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2026 AudioDeck
+ * Copyright (c) 2026 Side-B
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -96,6 +96,8 @@ import com.ttop.audiodeck.extensions.media.songDurationStr
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.ui.component.compose.AnimatedEqBars
+import com.ttop.audiodeck.ui.component.compose.FLOATING_CHROME_BORDER_ALPHA
+import com.ttop.audiodeck.ui.component.compose.FLOATING_CHROME_BORDER_WIDTH
 import com.ttop.audiodeck.ui.component.compose.MediaImage
 import com.ttop.audiodeck.ui.component.compose.UiEffectSurface
 import com.ttop.audiodeck.ui.component.compose.composeIconRes
@@ -660,12 +662,7 @@ private fun HomeLibraryNavigationStrip(
     surfaceColor: Color,
     onCategoryClick: (CategoryInfo.Category) -> Unit
 ) {
-    val uiEffect = LocalUiEffect.current
-    val chipSurface = if (uiEffect.isEnabled) {
-        lerp(surfaceColor, primaryColor, 0.08f)
-    } else {
-        primaryColor.copy(alpha = 0.08f)
-    }
+    val chipSurface = lerp(surfaceColor, primaryColor, 0.08f)
 
     LazyRow(
         contentPadding = PaddingValues(horizontal = 16.dp),
@@ -681,8 +678,12 @@ private fun HomeLibraryNavigationStrip(
                 shape = CircleShape,
                 baseColor = chipSurface,
                 accentColor = primaryColor,
-                defaultBorder = BorderStroke(1.dp, primaryColor.copy(alpha = 0.14f)),
-                cornerRadiusHintDp = 20.dp
+                defaultBorder = BorderStroke(
+                    FLOATING_CHROME_BORDER_WIDTH,
+                    primaryColor.copy(alpha = FLOATING_CHROME_BORDER_ALPHA)
+                ),
+                cornerRadiusHintDp = 20.dp,
+                isFloatingChrome = true
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -736,8 +737,12 @@ private fun HomeHeroCard(
         shape = RoundedCornerShape(24.dp),
         baseColor = cardBase,
         accentColor = primaryColor,
-        defaultBorder = BorderStroke(1.dp, primaryColor.copy(alpha = 0.18f)),
+        defaultBorder = BorderStroke(
+            FLOATING_CHROME_BORDER_WIDTH,
+            primaryColor.copy(alpha = FLOATING_CHROME_BORDER_ALPHA)
+        ),
         cornerRadiusHintDp = 24.dp,
+        isFloatingChrome = true,
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
@@ -1063,8 +1068,12 @@ private fun QuickAccessTile(
         shape = RoundedCornerShape(20.dp),
         baseColor = tileSurface,
         accentColor = primaryColor,
-        defaultBorder = BorderStroke(1.dp, primaryColor.copy(alpha = 0.14f)),
+        defaultBorder = BorderStroke(
+            FLOATING_CHROME_BORDER_WIDTH,
+            primaryColor.copy(alpha = FLOATING_CHROME_BORDER_ALPHA)
+        ),
         cornerRadiusHintDp = 20.dp,
+        isFloatingChrome = true,
         modifier = modifier
     ) {
         Row(
@@ -1174,8 +1183,12 @@ private fun HomeGroupedTrackCard(
         shape = RoundedCornerShape(22.dp),
         baseColor = cardBase,
         accentColor = primaryColor,
-        defaultBorder = BorderStroke(1.dp, primaryColor.copy(alpha = 0.12f)),
+        defaultBorder = BorderStroke(
+            FLOATING_CHROME_BORDER_WIDTH,
+            primaryColor.copy(alpha = FLOATING_CHROME_BORDER_ALPHA)
+        ),
         cornerRadiusHintDp = 22.dp,
+        isFloatingChrome = true,
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
@@ -1383,8 +1396,12 @@ private fun SmartMixCard(
         shape = RoundedCornerShape(22.dp),
         baseColor = cardSurface,
         accentColor = primaryColor,
-        defaultBorder = BorderStroke(1.dp, primaryColor.copy(alpha = 0.14f)),
+        defaultBorder = BorderStroke(
+            FLOATING_CHROME_BORDER_WIDTH,
+            primaryColor.copy(alpha = FLOATING_CHROME_BORDER_ALPHA)
+        ),
         cornerRadiusHintDp = 22.dp,
+        isFloatingChrome = true,
         modifier = Modifier.width(204.dp)
     ) {
         Column(

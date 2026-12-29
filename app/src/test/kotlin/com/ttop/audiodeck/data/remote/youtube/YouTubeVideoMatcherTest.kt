@@ -279,4 +279,16 @@ class YouTubeVideoMatcherTest {
             MusicVideoProvider.availableProviders(enableInnerTube = true)
         )
     }
+
+    @Test
+    fun `musicVideoProvider defaults to local with InnerTube fallback when available`() {
+        assertEquals(
+            MusicVideoProvider.LocalOrInnerTube,
+            MusicVideoProvider.defaultForBuild(enableInnerTube = true)
+        )
+        assertEquals(
+            MusicVideoProvider.LocalOrOfficial,
+            MusicVideoProvider.defaultForBuild(enableInnerTube = false)
+        )
+    }
 }

@@ -36,7 +36,7 @@ import androidx.glance.layout.width
 import androidx.glance.text.Text
 import androidx.glance.text.TextAlign
 import androidx.glance.text.TextStyle
-import com.ttop.audiodeck.core.appwidgets.AudioDeckWidget
+import com.ttop.audiodeck.core.appwidgets.SideBWidget
 import com.ttop.audiodeck.core.appwidgets.WidgetColors
 import com.ttop.audiodeck.core.appwidgets.WidgetUpdater
 import com.ttop.audiodeck.core.appwidgets.component.*
@@ -48,7 +48,7 @@ import com.ttop.audiodeck.core.appwidgets.openApp
 import com.ttop.audiodeck.core.appwidgets.playLibrarySong
 import com.ttop.audiodeck.core.appwidgets.state.PlaybackState
 
-class TracklistWidget : AudioDeckWidget() {
+class TracklistWidget : SideBWidget() {
 
     override val settings = listOf(
         WidgetSetting.DynamicColors,

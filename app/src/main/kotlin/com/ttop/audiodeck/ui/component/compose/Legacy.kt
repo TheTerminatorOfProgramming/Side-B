@@ -25,12 +25,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
 import androidx.compose.ui.text.TextStyle
@@ -42,8 +42,6 @@ import androidx.coordinatorlayout.widget.CoordinatorLayout
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.ttop.audiodeck.core.model.player.PlayerColorScheme
 import com.ttop.audiodeck.extensions.isTablet
-import com.ttop.audiodeck.extensions.resources.primaryColor
-import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.util.Preferences
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -104,7 +102,7 @@ fun BottomSheetDialogSurface(
     ApplyDialogWindowUiEffect()
 
     val resolvedBottomCorner = bottomCornerRadiusOverride
-        ?: if (context.isTablet()) 0.dp else Preferences.bottomSheetCornerRadius.dp
+        ?: if (LocalInspectionMode.current || context.isTablet()) 0.dp else Preferences.bottomSheetCornerRadius.dp
     val sheetSurfaceColor = if (isFromPlayer) playerColorScheme.surface else MaterialTheme.colorScheme.surface
     val sheetPrimaryColor = if (isFromPlayer) playerColorScheme.primary else MaterialTheme.colorScheme.primary
 
@@ -259,8 +257,10 @@ fun ShuffleBottomSheetDialogSurface(
 
     ApplyDialogWindowUiEffect()
 
-    val sheetSurfaceColor = Color(context.surfaceColor())
-    val sheetPrimaryColor = Color(context.primaryColor())
+    val resolvedBottomCorner =
+        if (LocalInspectionMode.current || context.isTablet()) 0.dp else Preferences.bottomSheetCornerRadius.dp
+    val sheetSurfaceColor = MaterialTheme.colorScheme.surface
+    val sheetPrimaryColor = MaterialTheme.colorScheme.primary
 
     UiEffectSurface(
         modifier = modifier.fillMaxWidth(),
@@ -270,8 +270,8 @@ fun ShuffleBottomSheetDialogSurface(
         cornerRadiusHintDp = 28.dp,
         isBottomSheet = true,
         shape = RoundedCornerShape(
-            bottomStart = if (context.isTablet()) 0.dp else Preferences.bottomSheetCornerRadius.dp,
-            bottomEnd = if (context.isTablet()) 0.dp else Preferences.bottomSheetCornerRadius.dp,
+            bottomStart = resolvedBottomCorner,
+            bottomEnd = resolvedBottomCorner,
             topStart = 28.dp,
             topEnd = 28.dp
         ),

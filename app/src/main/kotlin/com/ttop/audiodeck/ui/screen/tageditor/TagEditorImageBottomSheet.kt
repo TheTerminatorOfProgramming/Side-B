@@ -50,7 +50,7 @@ import com.ttop.audiodeck.R
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.withArgs
 import com.ttop.audiodeck.ui.component.compose.ShuffleBottomSheetDialogSurface
-import com.ttop.audiodeck.ui.theme.AudioDeckTheme
+import com.ttop.audiodeck.ui.theme.SideBTheme
 
 /**
  * @author Christians M. A. (mardous)
@@ -83,7 +83,7 @@ class TagEditorImageBottomSheet : BottomSheetDialogFragment() {
                 ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed
             )
             setContent {
-                AudioDeckTheme {
+                SideBTheme {
                     ShuffleBottomSheetDialogSurface {
                         DialogView(
                             title = getString(R.string.update_image),

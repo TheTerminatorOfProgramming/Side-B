@@ -67,7 +67,7 @@ import com.ttop.audiodeck.ui.component.menu.onArtistsMenu
 import com.ttop.audiodeck.ui.dialogs.library.ArtistSeparatorsDialog
 import com.ttop.audiodeck.ui.dialogs.library.ArtistSplitExceptionsDialog
 import com.ttop.audiodeck.ui.screen.library.ReloadType
-import com.ttop.audiodeck.ui.theme.AudioDeckTheme
+import com.ttop.audiodeck.ui.theme.SideBTheme
 import com.ttop.audiodeck.util.Preferences
 
 class ArtistListFragment : AbsLibraryTabFragment() {
@@ -87,7 +87,7 @@ class ArtistListFragment : AbsLibraryTabFragment() {
         return ComposeView(requireContext()).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
             setContent {
-                AudioDeckTheme {
+                SideBTheme {
                     val context = LocalContext.current
                     val isTablet = LocalResources.current.isTablet
                     val primaryColor = Color(context.primaryColor())

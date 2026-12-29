@@ -62,7 +62,7 @@ import com.ttop.audiodeck.ui.component.compose.showDetailOverflowMenu
 import com.ttop.audiodeck.ui.component.compose.showDetailSongMenu
 import com.ttop.audiodeck.ui.component.compose.showDetailSongsSelectionMenu
 import com.ttop.audiodeck.ui.component.menu.onSongsMenu
-import com.ttop.audiodeck.ui.theme.AudioDeckTheme
+import com.ttop.audiodeck.ui.theme.SideBTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -106,7 +106,7 @@ class FolderDetailFragment : AbsMainActivityFragment(), EmbeddedDetailMenuProvid
                 ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed
             )
             setContent {
-                AudioDeckTheme {
+                SideBTheme {
                     val context = LocalContext.current
                     val folderState by detailViewModel.getFolder().observeAsState()
                     val queue by playerViewModel.queueFlow.collectAsStateWithLifecycle(

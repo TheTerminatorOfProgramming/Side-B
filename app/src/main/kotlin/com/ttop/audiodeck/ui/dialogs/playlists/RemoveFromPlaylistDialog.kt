@@ -49,7 +49,7 @@ import com.ttop.audiodeck.extensions.toHtml
 import com.ttop.audiodeck.extensions.withArgs
 import com.ttop.audiodeck.ui.component.compose.BottomSheetDialogSurface
 import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
-import com.ttop.audiodeck.ui.theme.AudioDeckTheme
+import com.ttop.audiodeck.ui.theme.SideBTheme
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
 import kotlin.getValue
 
@@ -72,7 +72,7 @@ class RemoveFromPlaylistDialog : BottomSheetDialogFragment() {
         val view = ComposeView(requireContext()).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
             setContent {
-                AudioDeckTheme {
+                SideBTheme {
                     RemoveFromPlaylistBottomSheet(
                         titleRes = titleRes,
                         message = message,

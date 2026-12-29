@@ -1,3 +1,0 @@
-C:/Users/Jesse/Documents/GitHub/AudioDeck/alacdecoder/.cxx/Debug/6yw1x4i4/x86/CMakeFiles/alac_decoder.dir
-C:/Users/Jesse/Documents/GitHub/AudioDeck/alacdecoder/.cxx/Debug/6yw1x4i4/x86/CMakeFiles/edit_cache.dir
-C:/Users/Jesse/Documents/GitHub/AudioDeck/alacdecoder/.cxx/Debug/6yw1x4i4/x86/CMakeFiles/rebuild_cache.dir

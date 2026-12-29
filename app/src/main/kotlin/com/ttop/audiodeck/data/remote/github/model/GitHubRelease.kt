@@ -52,7 +52,7 @@ class GitHubRelease(
 
     companion object {
         private const val IGNORED_RELEASE = "ignored_release"
-        private const val DEFAULT_APK_NAME = "AudioDeck-update.apk"
+        private const val DEFAULT_APK_NAME = "Side-B-update.apk"
 
         fun normalizeVersionString(rawVersion: String?): String? {
             val cleaned = rawVersion

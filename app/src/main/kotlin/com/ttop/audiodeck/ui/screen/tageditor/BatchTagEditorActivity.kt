@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2026 AudioDeck
+ * Copyright (c) 2026 Side-B
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -88,7 +88,7 @@ import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.data.repository.Repository
 import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.ui.component.base.AbsBaseActivity
-import com.ttop.audiodeck.ui.theme.AudioDeckTheme
+import com.ttop.audiodeck.ui.theme.SideBTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -127,7 +127,7 @@ class BatchTagEditorActivity : AbsBaseActivity() {
         )
 
         setContent {
-            AudioDeckTheme {
+            SideBTheme {
                 BatchTagEditorScreen(
                     songCount = songs.size,
                     fieldSpecs = initialFields,

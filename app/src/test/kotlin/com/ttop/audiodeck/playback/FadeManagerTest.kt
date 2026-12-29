@@ -62,6 +62,10 @@ class FadeManagerTest {
             }
         }
 
+        fun dispatchMediaItemTransition(reason: Int = Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) {
+            listeners.forEach { it.onMediaItemTransition(null, reason) }
+        }
+
         fun dispatchPlayWhenReady(playWhenReady: Boolean, reason: Int) {
             playWhenReadyState = playWhenReady
             listeners.forEach { it.onPlayWhenReadyChanged(playWhenReady, reason) }
@@ -246,6 +250,81 @@ class FadeManagerTest {
             awaitFadeComplete(manager)
 
             assertFalse("Pause must not run after fade-out was cancelled", pauseCalled)
+            assertFalse(manager.isFading)
+            assertEquals(1.0f, harness.currentVolume, 0.001f)
+
+            manager.release()
+        }
+    }
+
+    @Test
+    fun trackTransitionDuringFadeOut_stillCompletesPendingPauseAndRestoresVolume() {
+        runBlocking {
+            val harness = FakePlayerHarness().apply {
+                isPlayingState = true
+                playWhenReadyState = true
+                currentVolume = 0.85f
+            }
+            val manager = FadeManager(
+                player = harness.player,
+                scope = this,
+                isPauseFadeEnabled = { true },
+                getTargetVolume = { 0.85f },
+                fadeDurationMs = 300L
+            )
+
+            var pauseCount = 0
+            manager.fadeAndPause {
+                pauseCount++
+                harness.playWhenReadyState = false
+                harness.isPlayingState = false
+            }
+            delay(50.milliseconds)
+            assertTrue(manager.isFadingOut)
+
+            // Song ends and auto-transitions while pause fade-out is still running
+            harness.dispatchMediaItemTransition(Player.MEDIA_ITEM_TRANSITION_REASON_AUTO)
+            delay(80.milliseconds)
+
+            assertEquals("Pending pause must still execute once", 1, pauseCount)
+            assertFalse(manager.isFading)
+            assertEquals(0.85f, harness.currentVolume, 0.001f)
+
+            manager.release()
+        }
+    }
+
+    @Test
+    fun seekDuringFadeOut_stillCompletesPendingPauseAndRestoresVolume() {
+        runBlocking {
+            val harness = FakePlayerHarness().apply {
+                isPlayingState = true
+                playWhenReadyState = true
+                currentVolume = 1.0f
+            }
+            val manager = FadeManager(
+                player = harness.player,
+                scope = this,
+                isPauseFadeEnabled = { true },
+                getTargetVolume = { 1.0f },
+                fadeDurationMs = 300L
+            )
+
+            var pauseCount = 0
+            manager.fadeAndPause {
+                pauseCount++
+                harness.playWhenReadyState = false
+                harness.isPlayingState = false
+            }
+            delay(50.milliseconds)
+            assertTrue(manager.isFadingOut)
+
+            // User scrubs seekbar during pause fade-out
+            manager.onSeekRequested()
+            harness.dispatchSeekDiscontinuity()
+            delay(80.milliseconds)
+
+            assertEquals("Pending pause must still execute once", 1, pauseCount)
             assertFalse(manager.isFading)
             assertEquals(1.0f, harness.currentVolume, 0.001f)
 

@@ -122,7 +122,7 @@ private tailrec fun android.content.Context.findFragmentActivity(): FragmentActi
 }
 
 @Composable
-fun AudioDeckTheme(
+fun SideBTheme(
     content: @Composable () -> Unit
 ) {
     val preferences = remember { PreferenceManager.getDefaultSharedPreferences(App.appContext) }

@@ -65,7 +65,7 @@ import io.noties.markwon.Markwon
 import io.noties.markwon.core.MarkwonTheme
 import io.noties.markwon.html.HtmlPlugin
 
-const val AUDIODECK_ANIM_TIME = 350L
+const val SIDE_B_ANIM_TIME = 350L
 
 val View.backgroundColor: Int
     get() = (background as? ColorDrawable)?.color
@@ -86,7 +86,7 @@ fun View.show(animate: Boolean = false, onCompleted: AnimationCompleted? = null)
         }
         this.animate()
             .alpha(1f)
-            .setDuration(AUDIODECK_ANIM_TIME)
+            .setDuration(SIDE_B_ANIM_TIME)
             .withStartAction {
                 setLayerType(View.LAYER_TYPE_HARDWARE, null)
                 isVisible = true
@@ -110,7 +110,7 @@ fun View.hide(animate: Boolean = false, onCompleted: AnimationCompleted? = null)
         }
         this.animate()
             .alpha(0f)
-            .setDuration(AUDIODECK_ANIM_TIME)
+            .setDuration(SIDE_B_ANIM_TIME)
             .withStartAction {
                 setLayerType(View.LAYER_TYPE_HARDWARE, null)
             }
@@ -338,7 +338,7 @@ fun NavigationBarView.show() {
     drawable.setBounds(left, parent.height, right, parent.height + height)
     parent.overlay.add(drawable)
     ValueAnimator.ofInt(parent.height, top).apply {
-        duration = AUDIODECK_ANIM_TIME
+        duration = SIDE_B_ANIM_TIME
         interpolator = AnimationUtils.loadInterpolator(context, android.R.interpolator.accelerate_decelerate)
         addUpdateListener {
             val newTop = it.animatedValue as Int
@@ -376,7 +376,7 @@ fun NavigationBarView.hide() {
     parent.overlay.add(drawable)
     isGone = true
     ValueAnimator.ofInt(top, parent.height).apply {
-        duration = AUDIODECK_ANIM_TIME
+        duration = SIDE_B_ANIM_TIME
         interpolator = AnimationUtils.loadInterpolator(context, android.R.interpolator.accelerate_decelerate)
         addUpdateListener {
             val newTop = it.animatedValue as Int
@@ -391,7 +391,7 @@ fun NavigationBarView.hide() {
 
 fun BottomSheetBehavior<*>.peekHeightAnimate(value: Int): Animator {
     return ObjectAnimator.ofInt(this, "peekHeight", value).apply {
-        duration = AUDIODECK_ANIM_TIME
+        duration = SIDE_B_ANIM_TIME
         start()
     }
 }
@@ -438,7 +438,7 @@ inline fun Modifier.noRippleClickable(
     onClick()
 }
 
-inline fun Context.createAudioDeckBalloon(
+inline fun Context.createSideBBalloon(
     tooltipId: String,
     lifecycleOwner: LifecycleOwner,
     crossinline block: Balloon.Builder.() -> Unit

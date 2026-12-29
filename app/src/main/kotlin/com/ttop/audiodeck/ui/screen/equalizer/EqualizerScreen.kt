@@ -65,6 +65,7 @@ import com.ttop.audiodeck.ui.component.compose.ObserveAsEvent
 import com.ttop.audiodeck.ui.component.compose.rememberDetailBottomClearance
 import com.ttop.audiodeck.ui.component.compose.rememberUiEffectBackdropState
 import com.ttop.audiodeck.ui.component.compose.uiEffectBackdropSource
+import com.ttop.audiodeck.playback.equalizer.ExternalEqualizerLaunchResult
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.util.Preferences
 import org.koin.compose.viewmodel.koinActivityViewModel
@@ -111,7 +112,7 @@ fun EqualizerScreen(
                 context.showToast(R.string.select_a_file_containing_autoeq_params)
             } else {
                 importProfileLauncher.launch(arrayOf(MIME_TYPE_APPLICATION))
-                context.showToast(R.string.select_a_file_containing_audiodeck_eq_profiles)
+                context.showToast(R.string.select_a_file_containing_side_b_eq_profiles)
             }
         } catch (_: ActivityNotFoundException) {
             context.showToast(R.string.file_picker_not_found)
@@ -348,13 +349,18 @@ fun EqualizerScreen(
         onImportProfiles = ::importProfiles,
         hasSystemEqualizer = hasSystemEqualizer,
         onOpenSystemEqualizer = {
-            val intent = eqViewModel.createSystemEqualizerIntent()
-            if (intent == null) {
-                context.showToast(R.string.no_audio_ID)
-            } else {
-                try {
-                    systemEqualizerLauncher.launch(intent)
-                } catch (_: ActivityNotFoundException) {
+            when (val result = eqViewModel.resolveExternalEqualizerLaunch(context)) {
+                is ExternalEqualizerLaunchResult.Launch -> {
+                    try {
+                        systemEqualizerLauncher.launch(result.intent)
+                    } catch (_: ActivityNotFoundException) {
+                        context.showToast(R.string.no_equalizer)
+                    }
+                }
+                ExternalEqualizerLaunchResult.MissingAudioSession -> {
+                    context.showToast(R.string.no_audio_ID)
+                }
+                ExternalEqualizerLaunchResult.NotAvailable -> {
                     context.showToast(R.string.no_equalizer)
                 }
             }

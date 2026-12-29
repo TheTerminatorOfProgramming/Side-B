@@ -345,7 +345,7 @@ class SongTriviaRepository(
             val times = if (playCount.playCount == 1) "once" else "${playCount.playCount} times"
             facts.add(
                 SongTriviaFact(
-                    text = "You've listened to \"${song.title}\" $times in AudioDeck.",
+                    text = "You've listened to \"${song.title}\" $times in Side-B.",
                     source = TriviaSource.TrackInsight
                 )
             )

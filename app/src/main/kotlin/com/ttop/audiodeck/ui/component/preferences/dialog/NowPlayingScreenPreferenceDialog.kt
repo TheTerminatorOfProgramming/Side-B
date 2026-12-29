@@ -100,7 +100,7 @@ import com.ttop.audiodeck.playback.WaveformExtractor
 import com.ttop.audiodeck.ui.component.compose.BottomSheetDialogSurface
 import com.ttop.audiodeck.ui.component.compose.MediaImage
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
-import com.ttop.audiodeck.ui.theme.AudioDeckTheme
+import com.ttop.audiodeck.ui.theme.SideBTheme
 import com.ttop.audiodeck.util.Preferences
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
 import kotlin.math.roundToInt
@@ -118,7 +118,7 @@ class NowPlayingScreenPreferenceDialog : BottomSheetDialogFragment() {
                 val playerColorScheme by playerViewModel.colorSchemeFlow.collectAsStateWithLifecycle(
                     initialValue = PlayerColorScheme.themeColorScheme(LocalContext.current)
                 )
-                AudioDeckTheme {
+                SideBTheme {
                     BottomSheetDialogSurface(
                         playerColorScheme = playerColorScheme,
                         isFromPlayer = true
@@ -458,7 +458,7 @@ private fun formatPreviewTime(ms: Long): String {
 /**
  * Miniature real-time preview of each [NowPlayingScreen] style rendered with the
  * currently playing song's artwork, metadata, next track, and live-selected [PlayerColorSchemeMode],
- * faithfully matching AudioDeck's portrait, landscape, and tablet player layouts.
+ * faithfully matching Side-B's portrait, landscape, and tablet player layouts.
  */
 @Composable
 private fun NowPlayingStyleLivePreview(
@@ -497,7 +497,7 @@ private fun NowPlayingStyleLivePreview(
     val songTitle = currentSong.title.takeIf { currentSong != Song.emptySong && it.isNotBlank() }
         ?: "Midnight Echoes"
     val songArtist = currentSong.artistName.takeIf { currentSong != Song.emptySong && it.isNotBlank() }
-        ?: "AudioDeck"
+        ?: "Side-B"
     val nextTrackLabel = nextSong.title.takeIf { nextSong != Song.emptySong && it.isNotBlank() }
         ?.let { "Next: $it" }
         ?: "Next: Up Next"

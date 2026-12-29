@@ -117,4 +117,45 @@ class UiEffectTest {
             assertNotNull(spec.borderBrush)
         }
     }
+
+    @Test
+    fun `resolveSurfaceVisualSpec uses thicker borders and less transparency for floating chrome`() {
+        val base = Color(0xFF1A1C20)
+        val accent = Color(0xFF8AB4F8)
+
+        val defaultFrosted = resolveSurfaceVisualSpec(UiEffect.FrostedGlass, base, accent, hasBackdrop = false)
+        val chromeFrosted = resolveSurfaceVisualSpec(
+            UiEffect.FrostedGlass,
+            base,
+            accent,
+            hasBackdrop = false,
+            isFloatingChrome = true
+        )
+        assertTrue(chromeFrosted.containerColor.alpha > defaultFrosted.containerColor.alpha)
+        assertTrue(chromeFrosted.borderWidth > defaultFrosted.borderWidth)
+
+        val defaultLiquid = resolveSurfaceVisualSpec(UiEffect.LiquidGlass, base, accent, hasBackdrop = false)
+        val chromeLiquid = resolveSurfaceVisualSpec(
+            UiEffect.LiquidGlass,
+            base,
+            accent,
+            hasBackdrop = false,
+            isFloatingChrome = true
+        )
+        assertTrue(chromeLiquid.containerColor.alpha > defaultLiquid.containerColor.alpha)
+        assertTrue(chromeLiquid.containerColor.alpha < chromeFrosted.containerColor.alpha)
+        assertTrue(chromeLiquid.borderWidth > defaultLiquid.borderWidth)
+
+        listOf(UiEffect.AmbientGlow, UiEffect.SoftDepth, UiEffect.BrushedMetal).forEach { effect ->
+            val defaultSpec = resolveSurfaceVisualSpec(effect, base, accent, hasBackdrop = false)
+            val chromeSpec = resolveSurfaceVisualSpec(
+                effect,
+                base,
+                accent,
+                hasBackdrop = false,
+                isFloatingChrome = true
+            )
+            assertTrue(chromeSpec.borderWidth > defaultSpec.borderWidth)
+        }
+    }
 }

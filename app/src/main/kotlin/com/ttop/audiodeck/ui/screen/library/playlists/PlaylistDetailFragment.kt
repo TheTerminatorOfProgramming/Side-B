@@ -65,7 +65,7 @@ import com.ttop.audiodeck.ui.component.menu.onPlaylistMenu
 import com.ttop.audiodeck.ui.component.menu.onSongMenu
 import com.ttop.audiodeck.ui.component.menu.onSongsMenu
 import com.ttop.audiodeck.ui.dialogs.playlists.RemoveFromPlaylistDialog
-import com.ttop.audiodeck.ui.theme.AudioDeckTheme
+import com.ttop.audiodeck.ui.theme.SideBTheme
 import com.ttop.audiodeck.util.Preferences
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -109,7 +109,7 @@ class PlaylistDetailFragment : AbsMainActivityFragment(), EmbeddedDetailMenuProv
         return ComposeView(requireContext()).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
             setContent {
-                AudioDeckTheme {
+                SideBTheme {
                     val isTablet = LocalResources.current.isTablet
                     val playlistState by detailViewModel.getPlaylist().observeAsState()
                     val songEntities by detailViewModel.getSongs().observeAsState()

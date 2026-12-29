@@ -213,7 +213,7 @@ class AndroidUpdateNotifier(
     }
 
     companion object {
-        private const val UPDATE_CHANNEL_ID = "audiodeck_updates"
+        private const val UPDATE_CHANNEL_ID = "side-b_updates"
         private const val UPDATE_NOTIFICATION_ID = 4200
         private const val UPDATE_NOTIFICATION_REQUEST_CODE = 4201
         private const val PROGRESS_THROTTLE_MS = 500L

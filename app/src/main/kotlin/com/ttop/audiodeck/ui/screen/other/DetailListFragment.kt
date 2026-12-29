@@ -70,7 +70,7 @@ import com.ttop.audiodeck.ui.component.compose.showDetailOverflowMenu
 import com.ttop.audiodeck.ui.component.compose.showDetailSongMenu
 import com.ttop.audiodeck.ui.component.compose.showDetailSongsSelectionMenu
 import com.ttop.audiodeck.ui.component.menu.onSongsMenu
-import com.ttop.audiodeck.ui.theme.AudioDeckTheme
+import com.ttop.audiodeck.ui.theme.SideBTheme
 import com.ttop.audiodeck.util.Preferences
 
 class DetailListFragment : AbsMainActivityFragment() {
@@ -95,7 +95,7 @@ class DetailListFragment : AbsMainActivityFragment() {
                 ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed
             )
             setContent {
-                AudioDeckTheme {
+                SideBTheme {
                     DetailListRoute(
                         contentType = type,
                         refreshKey = refreshTrigger.intValue

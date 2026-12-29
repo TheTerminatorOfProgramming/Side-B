@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2026 AudioDeck
+ * Copyright (c) 2026 Side-B
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -235,11 +235,12 @@ internal fun resolveSwipeTargetTabIndex(
     flickThresholdPx: Float,
     tabCount: Int,
     reverseDirection: Boolean = false,
+    allowFlickFallback: Boolean = true,
 ): Int {
     if (tabCount <= 0) return -1
     val lastIndex = tabCount - 1
     val hoveredIndex = currentFraction.roundToInt().coerceIn(0, lastIndex)
-    if (hoveredIndex != touchStartIndex) {
+    if (hoveredIndex != touchStartIndex || !allowFlickFallback) {
         return hoveredIndex
     }
     val directedDelta = if (reverseDirection) -totalDragDeltaPx else totalDragDeltaPx
@@ -250,7 +251,8 @@ internal fun resolveSwipeTargetTabIndex(
     }
 }
 
-internal const val NAVIGATION_CHROME_BORDER_ALPHA = 0.16f
+internal val FLOATING_CHROME_BORDER_WIDTH = 2.dp
+internal const val FLOATING_CHROME_BORDER_ALPHA = 0.42f
 
 internal fun resolveNavigationChromeContainerColor(
     surfaceColor: Color,
@@ -332,6 +334,8 @@ fun FloatingBottomNavigationBar(
     var dragFraction by remember { mutableFloatStateOf(selectedIndex.coerceAtLeast(0).toFloat()) }
     var dragStartIndex by remember { mutableIntStateOf(0) }
     var lastHapticIndex by remember { mutableIntStateOf(-1) }
+    var lastDispatchedTabId by remember { mutableIntStateOf(-1) }
+    var hasSwitchedTabDuringDrag by remember { mutableStateOf(false) }
     var totalDragDeltaPx by remember { mutableFloatStateOf(0f) }
 
     val currentTabs by rememberUpdatedState(tabs)
@@ -436,8 +440,12 @@ fun FloatingBottomNavigationBar(
             shape = CircleShape,
             baseColor = containerBase,
             accentColor = primaryColor,
-            defaultBorder = BorderStroke(1.dp, primaryColor.copy(alpha = NAVIGATION_CHROME_BORDER_ALPHA)),
+            defaultBorder = BorderStroke(
+                FLOATING_CHROME_BORDER_WIDTH,
+                primaryColor.copy(alpha = FLOATING_CHROME_BORDER_ALPHA)
+            ),
             cornerRadiusHintDp = barCornerRadius,
+            isFloatingChrome = true,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(effectiveBarHeight)
@@ -452,7 +460,8 @@ fun FloatingBottomNavigationBar(
                         detectHorizontalDragGestures(
                             onDragStart = { offset ->
                                 if (currentCombinedAlpha <= 0.5f) return@detectHorizontalDragGestures
-                                val count = currentTabs.size
+                                val activeTabs = currentTabs
+                                val count = activeTabs.size
                                 val startFrac = computeSwipeTabFraction(
                                     positionPx = offset.x,
                                     containerSizePx = size.width.toFloat(),
@@ -465,11 +474,22 @@ fun FloatingBottomNavigationBar(
                                 dragFraction = startFrac
                                 dragStartIndex = startIdx
                                 lastHapticIndex = startIdx
+                                lastDispatchedTabId = currentSelectedId
+                                hasSwitchedTabDuringDrag = false
                                 totalDragDeltaPx = 0f
+                                val startCategory = activeTabs[startIdx]
+                                if (startCategory.id != lastDispatchedTabId) {
+                                    lastDispatchedTabId = startCategory.id
+                                    hasSwitchedTabDuringDrag = true
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    currentOnSelectTab(startCategory)
+                                }
                             },
                             onDragCancel = {
                                 isDragging = false
                                 lastHapticIndex = -1
+                                lastDispatchedTabId = -1
+                                hasSwitchedTabDuringDrag = false
                                 totalDragDeltaPx = 0f
                             },
                             onDragEnd = {
@@ -481,15 +501,21 @@ fun FloatingBottomNavigationBar(
                                     totalDragDeltaPx = totalDragDeltaPx,
                                     flickThresholdPx = flickThresholdPx,
                                     tabCount = activeTabs.size,
-                                    reverseDirection = isRtl
+                                    reverseDirection = isRtl,
+                                    allowFlickFallback = !hasSwitchedTabDuringDrag
                                 )
                                 val previousHapticIdx = lastHapticIndex
+                                val previousDispatchedId = lastDispatchedTabId
                                 isDragging = false
                                 lastHapticIndex = -1
+                                lastDispatchedTabId = -1
+                                hasSwitchedTabDuringDrag = false
                                 totalDragDeltaPx = 0f
                                 if (targetIdx in activeTabs.indices) {
                                     val targetCategory = activeTabs[targetIdx]
-                                    if (targetCategory.id != currentSelectedId) {
+                                    if (targetCategory.id != previousDispatchedId &&
+                                        targetCategory.id != currentSelectedId
+                                    ) {
                                         if (targetIdx != previousHapticIdx) {
                                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                         }
@@ -501,7 +527,8 @@ fun FloatingBottomNavigationBar(
                                 if (!isDragging) return@detectHorizontalDragGestures
                                 change.consume()
                                 totalDragDeltaPx += dragAmount
-                                val count = currentTabs.size
+                                val activeTabs = currentTabs
+                                val count = activeTabs.size
                                 val frac = computeSwipeTabFraction(
                                     positionPx = change.position.x,
                                     containerSizePx = size.width.toFloat(),
@@ -514,6 +541,12 @@ fun FloatingBottomNavigationBar(
                                 if (hoveredIdx != lastHapticIndex) {
                                     lastHapticIndex = hoveredIdx
                                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    val hoveredCategory = activeTabs[hoveredIdx]
+                                    if (hoveredCategory.id != lastDispatchedTabId) {
+                                        lastDispatchedTabId = hoveredCategory.id
+                                        hasSwitchedTabDuringDrag = true
+                                        currentOnSelectTab(hoveredCategory)
+                                    }
                                 }
                             }
                         )
@@ -746,7 +779,7 @@ fun FloatingBottomNavigationBar(
  * so the floating mini player stays centered in the content pane.
  */
 @Composable
-fun AudioDeckNavigationRail(
+fun SideBNavigationRail(
     tabs: List<CategoryInfo.Category>,
     selectedDestinationId: Int,
     visible: Boolean,
@@ -845,6 +878,8 @@ fun AudioDeckNavigationRail(
     var dragFraction by remember { mutableFloatStateOf(selectedIndex.coerceAtLeast(0).toFloat()) }
     var dragStartIndex by remember { mutableIntStateOf(0) }
     var lastHapticIndex by remember { mutableIntStateOf(-1) }
+    var lastDispatchedTabId by remember { mutableIntStateOf(-1) }
+    var hasSwitchedTabDuringDrag by remember { mutableStateOf(false) }
     var totalVerticalDragPx by remember { mutableFloatStateOf(0f) }
 
     val currentTabs by rememberUpdatedState(tabs)
@@ -930,8 +965,12 @@ fun AudioDeckNavigationRail(
             shape = pillShape,
             baseColor = railBase,
             accentColor = primaryColor,
-            defaultBorder = BorderStroke(1.dp, primaryColor.copy(alpha = NAVIGATION_CHROME_BORDER_ALPHA)),
+            defaultBorder = BorderStroke(
+                FLOATING_CHROME_BORDER_WIDTH,
+                primaryColor.copy(alpha = FLOATING_CHROME_BORDER_ALPHA)
+            ),
             cornerRadiusHintDp = railCornerRadius,
+            isFloatingChrome = true,
             modifier = Modifier.width(targetWidth)
         ) {
             val currentItemHeightPx by rememberUpdatedState(with(density) { itemHeight.toPx() })
@@ -949,7 +988,8 @@ fun AudioDeckNavigationRail(
                             if (tabs.size <= 1 || canScrollVertically) return@pointerInput
                             detectVerticalDragGestures(
                                 onDragStart = { offset ->
-                                    val count = currentTabs.size
+                                    val activeTabs = currentTabs
+                                    val count = activeTabs.size
                                     val startFrac = computeSwipeTabFraction(
                                         positionPx = offset.y,
                                         containerSizePx = size.height.toFloat(),
@@ -961,11 +1001,22 @@ fun AudioDeckNavigationRail(
                                     dragFraction = startFrac
                                     dragStartIndex = startIdx
                                     lastHapticIndex = startIdx
+                                    lastDispatchedTabId = currentSelectedId
+                                    hasSwitchedTabDuringDrag = false
                                     totalVerticalDragPx = 0f
+                                    val startCategory = activeTabs[startIdx]
+                                    if (startCategory.id != lastDispatchedTabId) {
+                                        lastDispatchedTabId = startCategory.id
+                                        hasSwitchedTabDuringDrag = true
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        currentOnSelectTab(startCategory)
+                                    }
                                 },
                                 onDragCancel = {
                                     isVerticalDragging = false
                                     lastHapticIndex = -1
+                                    lastDispatchedTabId = -1
+                                    hasSwitchedTabDuringDrag = false
                                     totalVerticalDragPx = 0f
                                 },
                                 onDragEnd = {
@@ -976,15 +1027,21 @@ fun AudioDeckNavigationRail(
                                         currentFraction = dragFraction,
                                         totalDragDeltaPx = totalVerticalDragPx,
                                         flickThresholdPx = flickThresholdPx,
-                                        tabCount = activeTabs.size
+                                        tabCount = activeTabs.size,
+                                        allowFlickFallback = !hasSwitchedTabDuringDrag
                                     )
                                     val previousHapticIdx = lastHapticIndex
+                                    val previousDispatchedId = lastDispatchedTabId
                                     isVerticalDragging = false
                                     lastHapticIndex = -1
+                                    lastDispatchedTabId = -1
+                                    hasSwitchedTabDuringDrag = false
                                     totalVerticalDragPx = 0f
                                     if (targetIdx in activeTabs.indices) {
                                         val targetCategory = activeTabs[targetIdx]
-                                        if (targetCategory.id != currentSelectedId) {
+                                        if (targetCategory.id != previousDispatchedId &&
+                                            targetCategory.id != currentSelectedId
+                                        ) {
                                             if (targetIdx != previousHapticIdx) {
                                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                             }
@@ -996,7 +1053,8 @@ fun AudioDeckNavigationRail(
                                     if (!isVerticalDragging) return@detectVerticalDragGestures
                                     change.consume()
                                     totalVerticalDragPx += dragAmount
-                                    val count = currentTabs.size
+                                    val activeTabs = currentTabs
+                                    val count = activeTabs.size
                                     val frac = computeSwipeTabFraction(
                                         positionPx = change.position.y,
                                         containerSizePx = size.height.toFloat(),
@@ -1008,6 +1066,12 @@ fun AudioDeckNavigationRail(
                                     if (hoveredIdx != lastHapticIndex) {
                                         lastHapticIndex = hoveredIdx
                                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        val hoveredCategory = activeTabs[hoveredIdx]
+                                        if (hoveredCategory.id != lastDispatchedTabId) {
+                                            lastDispatchedTabId = hoveredCategory.id
+                                            hasSwitchedTabDuringDrag = true
+                                            currentOnSelectTab(hoveredCategory)
+                                        }
                                     }
                                 }
                             )

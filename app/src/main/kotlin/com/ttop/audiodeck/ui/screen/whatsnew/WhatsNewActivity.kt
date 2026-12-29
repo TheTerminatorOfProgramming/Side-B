@@ -5,7 +5,7 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.activity.compose.setContent
 import com.ttop.audiodeck.ui.component.base.AbsBaseActivity
-import com.ttop.audiodeck.ui.theme.AudioDeckTheme
+import com.ttop.audiodeck.ui.theme.SideBTheme
 
 class WhatsNewActivity : AbsBaseActivity() {
 
@@ -15,7 +15,7 @@ class WhatsNewActivity : AbsBaseActivity() {
         val isFromSettings = intent.getBooleanExtra(EXTRA_FROM_SETTINGS, false)
 
         setContent {
-            AudioDeckTheme {
+            SideBTheme {
                 WhatsNewScreen(
                     onContinueClick = { finish() },
                     isFromSettings = isFromSettings,

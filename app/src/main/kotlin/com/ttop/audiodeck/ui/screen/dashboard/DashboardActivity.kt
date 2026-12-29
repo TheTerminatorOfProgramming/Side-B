@@ -44,7 +44,7 @@ import com.ttop.audiodeck.ui.component.KeyboardAction
 import com.ttop.audiodeck.ui.component.KeyboardShortcutHandler
 import com.ttop.audiodeck.ui.screen.lyrics.LyricsViewModel
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
-import com.ttop.audiodeck.ui.theme.AudioDeckTheme
+import com.ttop.audiodeck.ui.theme.SideBTheme
 import com.ttop.audiodeck.util.Preferences
 import org.koin.android.ext.android.inject
 import org.koin.androidx.viewmodel.ext.android.viewModel
@@ -90,7 +90,7 @@ class DashboardActivity : ComponentActivity(), MediaController.Listener {
         }
 
         setContent {
-            AudioDeckTheme {
+            SideBTheme {
                 DashboardScreen(
                     playerViewModel = playerViewModel,
                     lyricsViewModel = lyricsViewModel,

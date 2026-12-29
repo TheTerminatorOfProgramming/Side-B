@@ -85,6 +85,10 @@ enum class MusicVideoProvider(
     }
 
     companion object {
+        fun defaultForBuild(enableInnerTube: Boolean): MusicVideoProvider {
+            return LocalOrInnerTube.coerceForBuild(enableInnerTube)
+        }
+
         fun fromPrefValue(value: String?, default: MusicVideoProvider): MusicVideoProvider {
             return entries.firstOrNull { it.prefValue.equals(value, ignoreCase = true) } ?: default
         }

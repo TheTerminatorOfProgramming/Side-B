@@ -27,7 +27,7 @@ import androidx.fragment.app.Fragment
 import androidx.navigation.fragment.findNavController
 import androidx.navigation.fragment.navArgs
 import com.ttop.audiodeck.extensions.*
-import com.ttop.audiodeck.ui.theme.AudioDeckTheme
+import com.ttop.audiodeck.ui.theme.SideBTheme
 import kotlin.getValue
 
 /**
@@ -50,7 +50,7 @@ class LyricsEditorFragment : Fragment() {
                 ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed
             )
             setContent {
-                AudioDeckTheme {
+                SideBTheme {
                     LyricsEditorScreen(
                         song = song,
                         onBackClick = {

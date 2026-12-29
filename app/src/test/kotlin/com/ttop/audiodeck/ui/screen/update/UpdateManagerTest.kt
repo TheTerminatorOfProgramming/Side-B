@@ -33,7 +33,7 @@ class UpdateManagerTest {
 
     @Before
     fun setUp() {
-        tempDir = Files.createTempDirectory("audiodeck-update-test").toFile()
+        tempDir = Files.createTempDirectory("side-b-update-test").toFile()
         testScope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
     }
 
@@ -45,16 +45,16 @@ class UpdateManagerTest {
 
     @Test
     fun `getBestApkAsset prefers device abi, skips PLAY variant assets, and falls back to universal`() {
-        val playArm64 = apkAsset("AudioDeck-3.4.0 PLAY-arm64-v8a.apk")
-        val arm64 = apkAsset("AudioDeck-3.4.0-arm64-v8a.apk")
-        val arm32 = apkAsset("AudioDeck-3.4.0-armeabi-v7a.apk")
-        val universal = apkAsset("AudioDeck-3.4.0-universal.apk")
+        val playArm64 = apkAsset("Side-B-3.4.0 PLAY-arm64-v8a.apk")
+        val arm64 = apkAsset("Side-B-3.4.0-arm64-v8a.apk")
+        val arm32 = apkAsset("Side-B-3.4.0-armeabi-v7a.apk")
+        val universal = apkAsset("Side-B-3.4.0-universal.apk")
         val checksums = GitHubRelease.ReleaseAsset(
             name = "SHA256SUMS.txt",
             contentType = "text/plain",
             state = "uploaded",
             size = 128L,
-            downloadUrl = "https://github.com/TheTerminatorOfProgramming/AudioDeckReleases/releases/download/3.4.0/SHA256SUMS.txt"
+            downloadUrl = "https://github.com/TheTerminatorOfProgramming/Side-BReleases/releases/download/3.4.0/SHA256SUMS.txt"
         )
         val release = sampleRelease(downloads = listOf(checksums, playArm64, arm32, universal, arm64))
 
@@ -79,13 +79,13 @@ class UpdateManagerTest {
     @Test
     fun `release asset parses valid sha256 digest and rejects malformed digests`() {
         val validHex = "A".repeat(64)
-        val asset = apkAsset("AudioDeck-3.4.0-arm64-v8a.apk", digest = "sha256:$validHex")
+        val asset = apkAsset("Side-B-3.4.0-arm64-v8a.apk", digest = "sha256:$validHex")
         assertEquals(validHex.lowercase(), asset.sha256Digest)
 
-        val wrongPrefix = apkAsset("AudioDeck-3.4.0-arm64-v8a.apk", digest = "md5:$validHex")
+        val wrongPrefix = apkAsset("Side-B-3.4.0-arm64-v8a.apk", digest = "md5:$validHex")
         assertNull(wrongPrefix.sha256Digest)
 
-        val shortDigest = apkAsset("AudioDeck-3.4.0-arm64-v8a.apk", digest = "sha256:1234")
+        val shortDigest = apkAsset("Side-B-3.4.0-arm64-v8a.apk", digest = "sha256:1234")
         assertNull(shortDigest.sha256Digest)
     }
 
@@ -102,11 +102,11 @@ class UpdateManagerTest {
     @Test
     fun `release asset recognizes apk by extension even when content type is octet stream`() {
         val octetApk = GitHubRelease.ReleaseAsset(
-            name = "AudioDeck-3.4.0-arm64-v8a.apk",
+            name = "Side-B-3.4.0-arm64-v8a.apk",
             contentType = "application/octet-stream",
             state = "uploaded",
             size = 1024L,
-            downloadUrl = "https://github.com/TheTerminatorOfProgramming/AudioDeckReleases/releases/download/3.4.0/AudioDeck-3.4.0-arm64-v8a.apk"
+            downloadUrl = "https://github.com/TheTerminatorOfProgramming/Side-BReleases/releases/download/3.4.0/Side-B-3.4.0-arm64-v8a.apk"
         )
         assertTrue(octetApk.isApk)
     }
@@ -127,11 +127,11 @@ class UpdateManagerTest {
     @Test
     fun `resolveApkFileName sanitizes traversal and ensures apk suffix`() {
         val release = sampleRelease()
-        val traversalAsset = apkAsset("../nested/AudioDeck-3.4.0.apk")
-        assertEquals("AudioDeck-3.4.0.apk", release.resolveApkFileName(traversalAsset))
+        val traversalAsset = apkAsset("../nested/Side-B-3.4.0.apk")
+        assertEquals("Side-B-3.4.0.apk", release.resolveApkFileName(traversalAsset))
 
-        val noExtensionAsset = apkAsset("AudioDeck-3.4.0")
-        assertEquals("AudioDeck-3.4.0.apk", release.resolveApkFileName(noExtensionAsset))
+        val noExtensionAsset = apkAsset("Side-B-3.4.0")
+        assertEquals("Side-B-3.4.0.apk", release.resolveApkFileName(noExtensionAsset))
     }
 
     @Test
@@ -158,12 +158,12 @@ class UpdateManagerTest {
 
     @Test
     fun `download completes, verifies apk, commits PackageInstaller session, and handles callbacks`() = runBlocking {
-        val staleApk = File(tempDir, "AudioDeck-3.2.0-arm64-v8a.apk").apply { writeText("old") }
+        val staleApk = File(tempDir, "Side-B-3.2.0-arm64-v8a.apk").apply { writeText("old") }
         val installer = FakeApkInstaller(canInstall = true)
         val notifier = RecordingUpdateNotifier()
         val payload = "fake-apk-bytes".toByteArray()
         val release = sampleRelease(
-            downloads = listOf(apkAsset("AudioDeck-3.4.0-arm64-v8a.apk", size = payload.size.toLong()))
+            downloads = listOf(apkAsset("Side-B-3.4.0-arm64-v8a.apk", size = payload.size.toLong()))
         )
 
         val manager = createManager(
@@ -259,7 +259,7 @@ class UpdateManagerTest {
     fun `apk verification failures delete downloaded file and report exact reason`() {
         val payload = "corrupt".toByteArray()
         val release = sampleRelease(
-            downloads = listOf(apkAsset("AudioDeck-3.4.0-arm64-v8a.apk", size = payload.size.toLong()))
+            downloads = listOf(apkAsset("Side-B-3.4.0-arm64-v8a.apk", size = payload.size.toLong()))
         )
 
         val checksumManager = createManager(
@@ -273,7 +273,7 @@ class UpdateManagerTest {
             UpdateFailureReason.CHECKSUM_MISMATCH,
             (checksumManager.state.value as UpdateInstallState.Failed).reason
         )
-        assertFalse(File(tempDir, "AudioDeck-3.4.0-arm64-v8a.apk").exists())
+        assertFalse(File(tempDir, "Side-B-3.4.0-arm64-v8a.apk").exists())
 
         val mismatchManager = createManager(
             downloader = { _, destination, _, _ -> destination.writeBytes(payload) },
@@ -286,14 +286,14 @@ class UpdateManagerTest {
             UpdateFailureReason.PACKAGE_MISMATCH,
             (mismatchManager.state.value as UpdateInstallState.Failed).reason
         )
-        assertFalse(File(tempDir, "AudioDeck-3.4.0-arm64-v8a.apk").exists())
+        assertFalse(File(tempDir, "Side-B-3.4.0-arm64-v8a.apk").exists())
     }
 
     @Test
     fun `insufficient storage prevents download and fails with INSUFFICIENT_STORAGE`() {
         var downloadCalls = 0
         val release = sampleRelease(
-            downloads = listOf(apkAsset("AudioDeck-3.4.0-arm64-v8a.apk", size = 30L * 1024 * 1024))
+            downloads = listOf(apkAsset("Side-B-3.4.0-arm64-v8a.apk", size = 30L * 1024 * 1024))
         )
         val manager = createManager(
             downloader = { _, _, _, _ -> downloadCalls++ },
@@ -311,9 +311,9 @@ class UpdateManagerTest {
 
     @Test
     fun `startup cleanup removes outdated apks and part files while preserving newer cached apks`() {
-        val outdatedApk = File(tempDir, "AudioDeck-3.3.0-arm64-v8a.apk").apply { writeText("old") }
-        val newerApk = File(tempDir, "AudioDeck-3.4.0-arm64-v8a.apk").apply { writeText("new") }
-        val partFile = File(tempDir, "AudioDeck-3.4.0-arm64-v8a.apk.part").apply { writeText("partial") }
+        val outdatedApk = File(tempDir, "Side-B-3.3.0-arm64-v8a.apk").apply { writeText("old") }
+        val newerApk = File(tempDir, "Side-B-3.4.0-arm64-v8a.apk").apply { writeText("new") }
+        val partFile = File(tempDir, "Side-B-3.4.0-arm64-v8a.apk.part").apply { writeText("partial") }
 
         createManager(
             apkVerifier = FakeApkVerifier(
@@ -329,10 +329,10 @@ class UpdateManagerTest {
     @Test
     fun `download reuses verified cached apk without re-downloading`() = runBlocking {
         val payload = "cached-apk-bytes".toByteArray()
-        val cachedFile = File(tempDir, "AudioDeck-3.4.0-arm64-v8a.apk").apply { writeBytes(payload) }
+        val cachedFile = File(tempDir, "Side-B-3.4.0-arm64-v8a.apk").apply { writeBytes(payload) }
         var downloadCalls = 0
         val release = sampleRelease(
-            downloads = listOf(apkAsset("AudioDeck-3.4.0-arm64-v8a.apk", size = payload.size.toLong()))
+            downloads = listOf(apkAsset("Side-B-3.4.0-arm64-v8a.apk", size = payload.size.toLong()))
         )
 
         val manager = createManager(
@@ -351,7 +351,7 @@ class UpdateManagerTest {
         val installer = FakeApkInstaller(canInstall = false)
         val payload = "apk-content".toByteArray()
         val release = sampleRelease(
-            downloads = listOf(apkAsset("AudioDeck-3.4.0-arm64-v8a.apk", size = payload.size.toLong()))
+            downloads = listOf(apkAsset("Side-B-3.4.0-arm64-v8a.apk", size = payload.size.toLong()))
         )
 
         val manager = createManager(
@@ -396,8 +396,8 @@ class UpdateManagerTest {
         val untrustedRelease = sampleRelease(
             downloads = listOf(
                 apkAsset(
-                    name = "AudioDeck-3.4.0-arm64-v8a.apk",
-                    url = "https://malicious.example.com/AudioDeck.apk"
+                    name = "Side-B-3.4.0-arm64-v8a.apk",
+                    url = "https://malicious.example.com/Side-B.apk"
                 )
             )
         )
@@ -482,7 +482,7 @@ class UpdateManagerTest {
     fun `cleanupCachedUpdates removes downloaded apks and resets state`() {
         val payload = "apk".toByteArray()
         val release = sampleRelease(
-            downloads = listOf(apkAsset("AudioDeck-3.4.0-arm64-v8a.apk", size = payload.size.toLong()))
+            downloads = listOf(apkAsset("Side-B-3.4.0-arm64-v8a.apk", size = payload.size.toLong()))
         )
         val manager = createManager(
             downloader = { _, destination, _, _ -> destination.writeBytes(payload) }
@@ -520,7 +520,7 @@ class UpdateManagerTest {
     private fun apkAsset(
         name: String,
         size: Long = 1024L,
-        url: String = "https://github.com/TheTerminatorOfProgramming/AudioDeckReleases/releases/download/3.4.0/$name",
+        url: String = "https://github.com/TheTerminatorOfProgramming/Side-BReleases/releases/download/3.4.0/$name",
         digest: String? = null
     ) = GitHubRelease.ReleaseAsset(
         name = name,
@@ -533,11 +533,11 @@ class UpdateManagerTest {
 
     private fun sampleRelease(
         tag: String = "3.4.0",
-        downloads: List<GitHubRelease.ReleaseAsset> = listOf(apkAsset("AudioDeck-3.4.0-arm64-v8a.apk"))
+        downloads: List<GitHubRelease.ReleaseAsset> = listOf(apkAsset("Side-B-3.4.0-arm64-v8a.apk"))
     ) = GitHubRelease(
-        name = "AudioDeck $tag",
+        name = "Side-B $tag",
         tag = tag,
-        url = "https://github.com/TheTerminatorOfProgramming/AudioDeckReleases/releases/tag/$tag",
+        url = "https://github.com/TheTerminatorOfProgramming/Side-BReleases/releases/tag/$tag",
         date = "2026-12-21T00:00:00Z",
         body = "Release notes",
         downloads = downloads

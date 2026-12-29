@@ -118,7 +118,7 @@ import com.ttop.audiodeck.ui.component.menu.onAlbumsMenu
 import com.ttop.audiodeck.ui.component.menu.onArtistsMenu
 import com.ttop.audiodeck.ui.component.menu.onSongMenu
 import com.ttop.audiodeck.ui.component.menu.onSongsMenu
-import com.ttop.audiodeck.ui.theme.AudioDeckTheme
+import com.ttop.audiodeck.ui.theme.SideBTheme
 
 internal fun AbsMainActivityFragment.openDetailSong(songs: List<Song>, index: Int) {
     playerViewModel.openSongs(
@@ -1354,7 +1354,7 @@ private fun DetailArtistCard(
 @Preview(showBackground = true)
 @Composable
 private fun DetailListHeaderPreview() {
-    AudioDeckTheme {
+    SideBTheme {
         DetailListHeader(
             title = "2024",
             subtitle = "18 songs • 1 hr 4 min",

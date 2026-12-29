@@ -34,6 +34,6 @@ class AppNoticeService(
 
     companion object {
         const val DEFAULT_NOTICES_URL =
-            "https://raw.githubusercontent.com/TheTerminatorOfProgramming/AudioDeck/main/app_notices.json"
+            "https://raw.githubusercontent.com/TheTerminatorOfProgramming/Side-B/main/app_notices.json"
     }
 }

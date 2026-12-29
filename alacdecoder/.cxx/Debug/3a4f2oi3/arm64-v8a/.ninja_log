@@ -1,9 +1,0 @@
-# ninja log v5
-11	91	7984019267542950	CMakeFiles/alac_decoder.dir/libalac/ALACBitUtilities.c.o	d96c3b9decd69db7
-29	99	7984019267648183	CMakeFiles/alac_decoder.dir/libalac/matrix_dec.c.o	e45e0452250939c0
-44	116	7984019267798564	CMakeFiles/alac_decoder.dir/libalac/dp_dec.c.o	2a2521cd9fe0748a
-71	130	7984019267968845	CMakeFiles/alac_decoder.dir/libalac/EndianPortable.c.o	ab98ec59701ac0e0
-20	147	7984019268028988	CMakeFiles/alac_decoder.dir/libalac/ALACDecoder.cpp.o	f8801762549609f3
-53	151	7984019268134193	CMakeFiles/alac_decoder.dir/libalac/ag_dec.c.o	8e7376b6bb8d5c9a
-1	1267	7984019279215909	CMakeFiles/alac_decoder.dir/booming_alac.cpp.o	f54618ba60267fb5
-1271	1461	7984019280913646	C:/Users/Jesse/Documents/GitHub/AudioDeck/alacdecoder/build/intermediates/cxx/Debug/3a4f2oi3/obj/arm64-v8a/libalac_decoder.so	76f7663798003d2e

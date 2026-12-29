@@ -132,7 +132,7 @@ import com.ttop.audiodeck.ui.screen.tageditor.SongTagEditorActivity
 import com.ttop.audiodeck.ui.screen.trivia.SongTriviaBottomSheet
 import com.ttop.audiodeck.ui.screen.trivia.SongTriviaViewModel
 import com.ttop.audiodeck.ui.screen.video.MusicVideoViewModel
-import com.ttop.audiodeck.ui.theme.AudioDeckTheme
+import com.ttop.audiodeck.ui.theme.SideBTheme
 import com.ttop.audiodeck.util.ALWAYS_SHOW_LYRICS
 import com.ttop.audiodeck.util.ALWAYS_SHOW_QUEUE_LARGE_SCREEN
 import com.ttop.audiodeck.util.CUSTOM_PRIMARY
@@ -279,7 +279,7 @@ class NowPlayingPlayerFragment : Fragment(),
                 ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed
             )
             setContent {
-                AudioDeckTheme {
+                SideBTheme {
                     val context = LocalContext.current
                     val queue by playerViewModel.queueFlow.collectAsStateWithLifecycle()
                     val position by playerViewModel.positionFlow.collectAsStateWithLifecycle()

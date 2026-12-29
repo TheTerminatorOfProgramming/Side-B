@@ -25,7 +25,7 @@
 -keepnames class com.ttop.audiodeck.core.appwidgets.widget.**
 
 # Preserve @JavascriptInterface methods for the embedded YouTube IFrame Player bridge
--keepclassmembers class com.ttop.audiodeck.ui.screen.video.AudioDeckYouTubeBridge {
+-keepclassmembers class com.ttop.audiodeck.ui.screen.video.SideBYouTubeBridge {
     @android.webkit.JavascriptInterface <methods>;
 }
 
