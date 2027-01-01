@@ -14,7 +14,6 @@ import com.ttop.audiodeck.core.model.sort.SortKey
 import com.ttop.audiodeck.data.local.room.PlaylistWithSongs
 import com.ttop.audiodeck.data.model.*
 import com.ttop.audiodeck.extensions.media.albumArtistName
-import com.ttop.audiodeck.extensions.media.asReadableTrackNumber
 import com.ttop.audiodeck.extensions.media.normalizeForSorting
 import com.ttop.audiodeck.util.Preferences
 import org.koin.core.component.KoinComponent
@@ -418,7 +417,7 @@ sealed class FileSortMode(
 
         val sortedFolders = filterIsInstance<Folder>().let { folders ->
             when (selectedKey) {
-                SortKey.Name -> folders.sortedWith(byFolderName)
+                SortKey.Name, SortKey.FileName -> folders.sortedWith(byFolderName)
                 SortKey.SongCount -> folders.sortedWithTiebreak(byFolderName) { it.songCount }
                 else -> folders
             }
@@ -430,7 +429,7 @@ sealed class FileSortMode(
             when (selectedKey) {
                 SortKey.Name -> songs.sortedWith(byTitle)
                 SortKey.Track -> songs.sortedWithTiebreak(byTitle) {
-                    if (it.trackNumber > 0) it.trackNumber.asReadableTrackNumber() else -1
+                    if (it.trackNumber > 0) it.trackNumber else Int.MAX_VALUE
                 }
                 SortKey.FileName -> songs.sortedWith(compareBy(collator) { it.fileName })
                 else -> songs

@@ -59,4 +59,46 @@ class SongPlayCountHelperTest {
         assertEquals(songB, immediateSkip.previousSong)
         assertFalse(immediateSkip.shouldBumpPlayCount)
     }
+
+    @Test
+    fun `pause while stopped and duplicate start or pause calls keep elapsed time accurate`() {
+        var now = 1_000_000L
+        val watch = StopWatch(nowMillis = { now })
+
+        // Pausing before ever starting or right after reset must stay 0
+        watch.pause()
+        assertEquals(0L, watch.elapsedTime)
+        watch.reset()
+        watch.pause()
+        assertEquals(0L, watch.elapsedTime)
+
+        // Duplicate start while running must not discard elapsed time
+        watch.start()
+        now += 500L
+        watch.start()
+        now += 300L
+        assertEquals(800L, watch.elapsedTime)
+
+        // Duplicate pause while paused must not add idle time
+        watch.pause()
+        now += 10_000L
+        watch.pause()
+        assertEquals(800L, watch.elapsedTime)
+    }
+
+    @Test
+    fun `notifyPlayStateChanged false on paused track never falsely bumps play count`() {
+        var now = 5_000_000L
+        val helper = SongPlayCountHelper(StopWatch(nowMillis = { now }))
+        val song = testSong(id = 42L, durationMs = 180_000L)
+
+        helper.transitionTo(song, isPlaying = false)
+        helper.notifyPlayStateChanged(false)
+        now += 60_000L
+        helper.notifyPlayStateChanged(false)
+
+        assertFalse(helper.shouldBumpPlayCount())
+        val result = helper.transitionTo(Song.emptySong, isPlaying = false)
+        assertFalse(result.shouldBumpPlayCount)
+    }
 }

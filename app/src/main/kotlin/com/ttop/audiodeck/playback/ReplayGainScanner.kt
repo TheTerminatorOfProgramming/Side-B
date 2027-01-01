@@ -421,7 +421,8 @@ object ReplayGainScanner {
             var idx = 0
             repeat(frames) {
                 for (ch in 0 until safeChannels) {
-                    processSample(ch, samples[idx++].toDouble().coerceIn(-1.0, 1.0))
+                    val raw = samples[idx++].toDouble()
+                    processSample(ch, if (raw.isFinite()) raw.coerceIn(-1.0, 1.0) else 0.0)
                 }
                 completeFrame()
             }
@@ -432,7 +433,8 @@ object ReplayGainScanner {
             var idx = 0
             repeat(frames) {
                 for (ch in 0 until safeChannels) {
-                    processSample(ch, samples[idx++].coerceIn(-1.0, 1.0))
+                    val raw = samples[idx++]
+                    processSample(ch, if (raw.isFinite()) raw.coerceIn(-1.0, 1.0) else 0.0)
                 }
                 completeFrame()
             }
@@ -519,10 +521,10 @@ object ReplayGainScanner {
     }
 
     private fun channelWeight(channelIndex: Int, channelCount: Int): Double {
-        // ITU-R BS.1770-4 channel weights: L/R/C = 1.0, LFE (idx 3 in 5.1) = 0.0, Ls/Rs = 1.41
+        // ITU-R BS.1770-4 channel weights: L/R/C = 1.0, LFE (idx 3 in 5.1/7.1) = 0.0, Ls/Rs = 1.41
         return when {
             channelCount <= 2 -> 1.0
-            channelCount == 6 && channelIndex == 3 -> 0.0 // LFE
+            channelCount >= 6 && channelIndex == 3 -> 0.0 // LFE
             channelCount >= 5 && channelIndex >= 4 -> 1.41
             else -> 1.0
         }

@@ -24,6 +24,7 @@ import com.ttop.audiodeck.core.model.equalizer.autoeq.AutoEqSyncState
 import com.ttop.audiodeck.data.local.room.AutoEqDao
 import com.ttop.audiodeck.data.local.room.AutoEqEntity
 import com.ttop.audiodeck.data.remote.github.GitHubService
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
@@ -63,13 +64,14 @@ class RealAutoEqRepository(
             }
 
             if (entities.isNotEmpty()) {
-                autoEqDao.clearAll()
-                autoEqDao.insertAll(entities)
+                autoEqDao.replaceAll(entities)
 
                 emit(AutoEqSyncState.Success(entities.size))
             } else {
                 emit(AutoEqSyncState.Error("No AutoEq profiles found"))
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.e(TAG, "Failed to sync AutoEq database", e)
             emit(AutoEqSyncState.Error(e.message))
@@ -84,6 +86,8 @@ class RealAutoEqRepository(
         try {
             val content = gitHubService.fetchRawFile(AUTOEQ_REPO_AUTHOR, AUTOEQ_REPO_NAME, AUTOEQ_BRANCH, entity.path)
             AutoEqParser.parseContent(entity.label, content)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.e(TAG, "Failed to load AutoEq profile for ${entity.label}", e)
             null

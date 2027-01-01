@@ -65,10 +65,9 @@ class AppNoticeViewModel(
                     includeDismissed = fromUser
                 )
             }
-            val executedAtMillis = System.currentTimeMillis().also {
-                Preferences.lastAppNoticeCheck = it
-            }
+            val executedAtMillis = System.currentTimeMillis()
             if (result.isSuccess) {
+                Preferences.lastAppNoticeCheck = executedAtMillis
                 _noticeCheck.postValue(
                     AppNoticeCheckResult(
                         state = AppNoticeCheckResult.State.Completed,

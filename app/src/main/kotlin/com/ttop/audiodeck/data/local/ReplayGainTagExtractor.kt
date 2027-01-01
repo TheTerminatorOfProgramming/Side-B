@@ -82,24 +82,25 @@ object ReplayGainTagExtractor {
 
     private fun parseStandardTags(tags: Map<String, Array<String>>): Map<String, Float> {
         val result = mutableMapOf<String, Float>()
-        findValueIgnoreCase(tags, TAG_TRACK_GAIN)?.let { result[TAG_TRACK_GAIN] = parse(it) }
-        findValueIgnoreCase(tags, TAG_ALBUM_GAIN)?.let { result[TAG_ALBUM_GAIN] = parse(it) }
-        findValueIgnoreCase(tags, TAG_TRACK_PEAK)?.let { result[TAG_TRACK_PEAK] = parse(it, 1f) }
-        findValueIgnoreCase(tags, TAG_ALBUM_PEAK)?.let { result[TAG_ALBUM_PEAK] = parse(it, 1f) }
+        findValueIgnoreCase(tags, TAG_TRACK_GAIN)?.let(::parseOrNull)?.let { result[TAG_TRACK_GAIN] = it }
+        findValueIgnoreCase(tags, TAG_ALBUM_GAIN)?.let(::parseOrNull)?.let { result[TAG_ALBUM_GAIN] = it }
+        findValueIgnoreCase(tags, TAG_TRACK_PEAK)?.let(::parseOrNull)?.takeIf { it >= 0f }?.let { result[TAG_TRACK_PEAK] = it }
+        findValueIgnoreCase(tags, TAG_ALBUM_PEAK)?.let(::parseOrNull)?.takeIf { it >= 0f }?.let { result[TAG_ALBUM_PEAK] = it }
         return result
     }
 
     private fun parseItunesTags(tags: Map<String, Array<String>>): Map<String, Float> {
         val result = mutableMapOf<String, Float>()
-        fun read(key: String, default: Float = 0f) {
-            findValueIgnoreCase(tags, "$ITUNES_PREFIX$key")?.let {
-                result[key] = parse(it, default)
-            }
+        fun read(key: String, requireNonNegative: Boolean = false) {
+            findValueIgnoreCase(tags, "$ITUNES_PREFIX$key")
+                ?.let(::parseOrNull)
+                ?.takeIf { !requireNonNegative || it >= 0f }
+                ?.let { result[key] = it }
         }
         read(TAG_TRACK_GAIN)
         read(TAG_ALBUM_GAIN)
-        read(TAG_TRACK_PEAK, 1f)
-        read(TAG_ALBUM_PEAK, 1f)
+        read(TAG_TRACK_PEAK, requireNonNegative = true)
+        read(TAG_ALBUM_PEAK, requireNonNegative = true)
         return result
     }
 
@@ -119,10 +120,14 @@ object ReplayGainTagExtractor {
         return result
     }
 
-    private fun parse(raw: String, default: Float = 0f): Float {
-        return raw
+    private val NUMERIC_VALUE_REGEX = Regex("^[+-]?(?:\\d+(?:\\.\\d+)?|\\.\\d+)$")
+
+    private fun parseOrNull(raw: String): Float? {
+        val cleaned = raw
             .replace("dB", "", ignoreCase = true)
-            .replace("[^\\d+-.]".toRegex(), "")
-            .toFloatOrNull() ?: default
+            .trim()
+            .let { if ('.' !in it) it.replace(',', '.') else it }
+        if (!NUMERIC_VALUE_REGEX.matches(cleaned)) return null
+        return cleaned.toFloatOrNull()?.takeIf { it.isFinite() }
     }
 }

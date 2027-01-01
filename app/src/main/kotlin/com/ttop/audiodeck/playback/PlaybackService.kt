@@ -71,7 +71,7 @@ import com.ttop.audiodeck.data.local.library.CustomLibraryScanner
 import com.ttop.audiodeck.data.local.ReplayGainTagExtractor
 import com.ttop.audiodeck.data.repository.Repository
 import com.ttop.audiodeck.data.repository.LyricsRepository
-import com.ttop.audiodeck.data.model.lyrics.ParsedLyrics
+import com.ttop.audiodeck.data.repository.findFirstSyncedLyrics
 import com.ttop.audiodeck.data.model.QueueSong
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.data.model.network.NetworkFeature
@@ -206,15 +206,15 @@ class PlaybackService :
         if (MusicVideoPlaybackBridge.isActive) {
             when (count) {
                 1 -> MusicVideoPlaybackBridge.dispatchCommand(MusicVideoPlaybackBridge.Command.TogglePlayPause)
-                2 -> player.seekToNext()
-                3 -> player.seekToPrevious()
+                2 -> activePlayer.seekToNext()
+                3 -> activePlayer.seekToPrevious()
             }
             return@Runnable
         }
         when (count) {
-            1 -> if (player.isPlaying) player.pause() else resumePlayback()
-            2 -> player.seekToNext()
-            3 -> player.seekToPrevious()
+            1 -> if (activePlayer.isPlaying) activePlayer.pause() else resumePlayback()
+            2 -> activePlayer.seekToNext()
+            3 -> activePlayer.seekToPrevious()
         }
     }
 
@@ -259,14 +259,14 @@ class PlaybackService :
 
     override fun onPostConnect(session: MediaSession, controller: MediaSession.ControllerInfo) {
         super.onPostConnect(session, controller)
-        if (!player.currentTimeline.isEmpty &&
+        if (!activePlayer.currentTimeline.isEmpty &&
             sourceArbiter.onControllerConnected(
                 source = sourceOf(controller),
-                isPlaying = player.isPlaying,
+                isPlaying = activePlayer.isPlaying,
                 autoPlayEnabled = Preferences.playOnBluetoothConnect
             )
         ) {
-            player.play()
+            resumePlayback()
         }
     }
 
@@ -279,22 +279,22 @@ class PlaybackService :
                     autoPlayEnabled = Preferences.playOnBluetoothConnect
                 )
             ) {
-                player.pause()
+                activePlayer.pause()
             }
         }
         super.onDisconnected(session, controller)
     }
 
     private fun onBluetoothConnected() {
-        if (player.isPlaying || player.currentTimeline.isEmpty) return
+        if (activePlayer.isPlaying || activePlayer.currentTimeline.isEmpty) return
         if (sourceArbiter.onBluetoothConnected(Preferences.playOnBluetoothConnect)) {
-            player.play()
+            resumePlayback()
         }
     }
 
     private fun onBluetoothDisconnected() {
         if (sourceArbiter.onBluetoothDisconnected(Preferences.playOnBluetoothConnect)) {
-            player.pause()
+            activePlayer.pause()
         }
     }
 
@@ -303,11 +303,12 @@ class PlaybackService :
     }
 
     private fun resumePlayback() {
-        when (player.playbackState) {
-            Player.STATE_IDLE -> player.prepare()
-            Player.STATE_ENDED -> player.seekTo(player.currentMediaItemIndex, C.TIME_UNSET)
+        val target = activePlayer
+        when (target.playbackState) {
+            Player.STATE_IDLE -> target.prepare()
+            Player.STATE_ENDED -> target.seekTo(target.currentMediaItemIndex, C.TIME_UNSET)
         }
-        player.play()
+        target.play()
     }
 
     private var fadeOutAnimator: ValueAnimator? = null
@@ -469,6 +470,7 @@ class PlaybackService :
             if (activePlayer.playWhenReady && activePlayer.isPlaying) {
                 if (sleepParams.pendingQuit && !isCasting) {
                     player.exoPlayer.pauseAtEndOfMediaItems = true
+                    crossfadeManager?.cancelActiveCrossfade()
                 } else {
                     if (sleepParams.fadeOut && !isCasting) {
                         launchMusicFadeOut(sleepParams.fadeDuration)
@@ -883,6 +885,7 @@ class PlaybackService :
                     updateStopTarget(-1, null)
                 } else if (newStopIndex == player.currentMediaItemIndex) {
                     player.exoPlayer.pauseAtEndOfMediaItems = true
+                    crossfadeManager?.cancelActiveCrossfade()
                     updateStopTarget(newStopIndex, player.getMediaItemAt(newStopIndex).mediaId)
                 } else {
                     if (!hasPendingQuit) {
@@ -1090,27 +1093,19 @@ class PlaybackService :
                 skipToFirstVocalJob = serviceScope.launch(IO) {
                     val song = repository.songByMediaItem(mediaItem, ignoreLibrarySettings = true)
                     if (song != Song.emptySong) {
-                        val rawLyrics = lyricsRepository.fileLyrics(song)
-                            ?: lyricsRepository.embeddedLyrics(song)
-                            ?: lyricsRepository.storedLyrics(song, true)
-
-                        if (rawLyrics != null) {
-                            when (val parsed = lyricsRepository.parseRawLyrics(song, rawLyrics)) {
-                                is ParsedLyrics.Synced -> {
-                                    val firstLineStart = parsed.lyrics.lines.firstOrNull { !it.isEmpty }?.start
-                                        ?: parsed.lyrics.lines.firstOrNull()?.start
-                                    if (firstLineStart != null) {
-                                        val targetPos = (firstLineStart - parsed.lyrics.offset).coerceAtLeast(0L)
-                                        withContext(Main) {
-                                            if (player.currentMediaItem?.mediaId == expectedMediaId &&
-                                                player.currentPosition < 1000L
-                                            ) {
-                                                player.seekTo(targetPos)
-                                            }
-                                        }
+                        val syncedLyrics = lyricsRepository.findFirstSyncedLyrics(song, allowDownload = true)
+                        if (syncedLyrics != null) {
+                            val firstLineStart = syncedLyrics.lines.firstOrNull { !it.isEmpty }?.start
+                                ?: syncedLyrics.lines.firstOrNull()?.start
+                            if (firstLineStart != null) {
+                                val targetPos = (firstLineStart - syncedLyrics.offset).coerceAtLeast(0L)
+                                withContext(Main) {
+                                    if (player.currentMediaItem?.mediaId == expectedMediaId &&
+                                        player.currentPosition < 1000L
+                                    ) {
+                                        player.seekTo(targetPos)
                                     }
                                 }
-                                else -> {}
                             }
                         }
                     }
@@ -1580,6 +1575,15 @@ class PlaybackService :
     private fun updateEqualizerSessionState(isPlaying: Boolean) {
         eqStateHandler.removeCallbacksAndMessages(null)
         if (isPlaying) {
+            if (!isCasting) {
+                val currentSessionId = player.exoPlayer.audioSessionId
+                if (currentSessionId != C.AUDIO_SESSION_ID_UNSET &&
+                    currentSessionId > 0 &&
+                    equalizerManager.eqSession.id != currentSessionId
+                ) {
+                    equalizerManager.setSessionId(currentSessionId)
+                }
+            }
             equalizerManager.setSessionIsActive(true)
         } else {
             eqStateHandler.postDelayed(500) {

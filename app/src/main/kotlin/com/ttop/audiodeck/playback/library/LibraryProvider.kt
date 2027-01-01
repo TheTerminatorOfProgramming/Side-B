@@ -33,6 +33,7 @@ import com.ttop.audiodeck.extensions.media.songCountStr
 import com.ttop.audiodeck.playback.buildBrowsableMediaItem
 import com.ttop.audiodeck.playback.buildPlayableMediaItem
 import com.ttop.audiodeck.util.Preferences
+import kotlinx.coroutines.CancellationException
 
 class LibraryProvider(private val repository: Repository) {
 
@@ -65,6 +66,8 @@ class LibraryProvider(private val repository: Repository) {
                 }
             }
             return resolvedMediaItems
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.e("LibraryProvider", "Could not resolve media items", e)
         }
@@ -155,6 +158,8 @@ class LibraryProvider(private val repository: Repository) {
 
                 else -> null
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.e("LibraryProvider", "Could not resolve media items", e)
         }
@@ -258,9 +263,11 @@ class LibraryProvider(private val repository: Repository) {
 
     suspend fun getSearchResult(query: String, page: Int, pageSize: Int): List<MediaItem> {
         val songs = repository.searchSongs(query)
-        val maxPageSize = pageSize.coerceAtMost(200)
+        val safePage = page.coerceAtLeast(0)
+        val maxPageSize = pageSize.coerceIn(1, 200)
+        val offset = (safePage.toLong() * maxPageSize.toLong()).coerceAtMost(songs.size.toLong()).toInt()
         return if (songs.isEmpty()) emptyList() else
-            songs.asSequence().drop(page * maxPageSize).take(maxPageSize)
+            songs.asSequence().drop(offset).take(maxPageSize)
                 .mapTo(mutableListOf()) { buildPlayableMediaItem(it) }
     }
 
@@ -418,15 +425,11 @@ class LibraryProvider(private val repository: Repository) {
                 MediaIDs.FAVORITES -> repository.favoriteSongs()
                 else -> emptyList()
             }
+        } else if (parentId == MediaIDs.ALBUM_ARTISTS) {
+            repository.albumArtistByName(childId).sortedSongs
         } else {
-            val childIdLong = childId.toLongOrNull()
-            if (childIdLong == null) {
-                if (parentId == MediaIDs.ALBUM_ARTISTS) {
-                    repository.albumArtistByName(childId).sortedSongs
-                } else {
-                    emptyList()
-                }
-            } else when (parentId) {
+            val childIdLong = childId.toLongOrNull() ?: return emptyList()
+            when (parentId) {
                 MediaIDs.ALBUMS -> repository.albumById(childIdLong).songs
                 MediaIDs.ARTISTS -> repository.artistById(childIdLong).sortedSongs
                 MediaIDs.PLAYLISTS -> repository.playlistWithSongs(childIdLong).songs.toSongs()

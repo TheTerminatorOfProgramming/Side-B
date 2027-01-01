@@ -101,19 +101,12 @@ class RealSmartRepository(
         artistRepository.splitIntoAlbumArtists(recentAlbums())
 
     override suspend fun notRecentlyPlayedSongs(): List<Song> {
-        return buildList {
-            addAll(songRepository.songs())
-
-            val playedSongIds = historyDao.playedSongIds().toHashSet()
-            removeAll { it.id in playedSongIds }
-
-            val oldSongIds = historyDao.notPlayedSongIds(
-                cutoff = Preferences.getHistoryCutoff(context).interval
-            )
-            if (oldSongIds.isNotEmpty()) {
-                addAll(songRepository.songs(oldSongIds))
-            }
-        }
+        val cutoff = Preferences.getHistoryCutoff(context).interval
+        val recentlyPlayedSongIds = historyDao.playedSongIds(
+            cutoff = cutoff,
+            limit = Int.MAX_VALUE
+        ).toHashSet()
+        return songRepository.songs().filter { it.id !in recentlyPlayedSongIds }
     }
 
     override suspend fun neverPlayedSongs(): List<Song> {

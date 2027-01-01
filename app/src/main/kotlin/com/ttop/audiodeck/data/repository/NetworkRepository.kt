@@ -434,6 +434,8 @@ class NetworkRepositoryImpl(
                 return sessionInfo.copy(key = CryptoUtil.decrypt(sessionInfo.key))
             } catch (e: Exception) {
                 Log.e(TAG, "Couldn't decrypt Last.fm session info. Removing...", e)
+                preferences.edit { remove(LAST_FM_SESSION_INFO) }
+                lastFmLoginStateFlow.value = LoginState.Empty
             }
         }
         return null
@@ -576,6 +578,8 @@ class NetworkRepositoryImpl(
                 return sessionInfo.copy(token = CryptoUtil.decrypt(sessionInfo.token))
             } catch (e: Exception) {
                 Log.e(TAG, "Couldn't decrypt ListenBrainz session info. Removing...", e)
+                preferences.edit { remove(LISTEN_BRAINZ_SESSION_INFO) }
+                listenBrainzLoginStateFlow.value = LoginState.Empty
             }
         }
         return null

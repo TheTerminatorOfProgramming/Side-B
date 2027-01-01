@@ -619,9 +619,16 @@ class UpdateManager(
                     }
                 }
             } catch (cancelled: CancellationException) {
-                cleanupPartFiles()
-                if (_state.value is UpdateInstallState.Downloading) {
-                    setState(UpdateInstallState.Idle)
+                if (activeDownloadJob === coroutineContext[Job]) {
+                    cleanupPartFiles()
+                    if (_state.value is UpdateInstallState.Downloading) {
+                        setState(UpdateInstallState.Idle)
+                    }
+                } else {
+                    val ownPartFile = File(updatesDir, "${destinationFile.name}${OkHttpUpdateDownloader.PART_SUFFIX}")
+                    if (ownPartFile.exists() && (_state.value as? UpdateInstallState.Downloading)?.assetName != fileName) {
+                        ownPartFile.delete()
+                    }
                 }
                 throw cancelled
             } catch (untrusted: UntrustedUpdateUrlException) {

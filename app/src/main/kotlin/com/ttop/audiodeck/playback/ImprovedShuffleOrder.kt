@@ -38,6 +38,9 @@ class ImprovedShuffleOrder private constructor(
             this(firstIndex, length, Random(randomSeed))
 
     init {
+        require(isValidPermutation(shuffled)) {
+            "Shuffle order must be a valid permutation of 0 until ${shuffled.size}"
+        }
         for (i in shuffled.indices) {
             indexInShuffled[shuffled[i]] = i
         }
@@ -180,6 +183,10 @@ class ImprovedShuffleOrder private constructor(
                 }
                 return ImprovedShuffleOrder(firstIndex, length, Random(seed))
             } else {
+                val expectedSize = if (length != C.LENGTH_UNSET) length else data.size
+                if (!isValidPermutation(data, expectedSize)) {
+                    throw IllegalArgumentException("Invalid shuffle order permutation")
+                }
                 return ImprovedShuffleOrder(data, seed)
             }
         }
@@ -197,6 +204,16 @@ class ImprovedShuffleOrder private constructor(
 
     companion object {
         private const val TAG = "ImprovedShuffleOrder"
+
+        fun isValidPermutation(data: IntArray, expectedSize: Int = data.size): Boolean {
+            if (expectedSize < 0 || data.size != expectedSize) return false
+            val seen = BooleanArray(expectedSize)
+            for (value in data) {
+                if (value !in 0 until expectedSize || seen[value]) return false
+                seen[value] = true
+            }
+            return true
+        }
 
         private fun calculateShuffledList(offset: Int, length: Int, random: Random): IntArray {
             val shuffled = IntArray(length)

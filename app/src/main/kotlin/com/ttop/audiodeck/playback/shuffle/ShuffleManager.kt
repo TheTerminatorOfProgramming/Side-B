@@ -66,43 +66,26 @@ class ShuffleManager : KoinComponent {
                 }
 
                 SpecialShuffleMode.RecentlyAdded -> weightedShuffle(expandedSongs) { song ->
-                    val daysOld = ((now - song.dateAdded).coerceAtLeast(0L)) / MILLIS_IN_DAY
-                    val weight = 10.0 / (daysOld + 1.0)
-                    weight.coerceAtLeast(0.1)
+                    recentlyAddedWeight(song.dateAdded, now)
                 }
 
                 SpecialShuffleMode.Combined -> calculateCombinedShuffle(expandedSongs, now)
             }
 
-                    shuffledExpanded.map { it }
-                } catch (e: Exception) {
-                Log.e("ShuffleManager", "applySmartShuffle() failed in mode: $mode", e)
-                songs.shuffled()
-            }
-            }
+            shuffledExpanded.map { it }
+        } catch (e: Exception) {
+            Log.e("ShuffleManager", "applySmartShuffle() failed in mode: $mode", e)
+            songs.shuffled()
+        }
+    }
 
-                        private fun calculateCombinedShuffle(items: List<ExpandedSong>, now: Long): List<ExpandedSong> {
-                            val maxPlayCount = items.maxOfOrNull { it.playCount }?.coerceAtLeast(1) ?: 1
-                            val maxDaysSincePlayed = items.maxOfOrNull { now - it.lastPlayedAt }?.coerceAtLeast(1L) ?: 1L
-                            val maxAge = items.maxOfOrNull { now - it.dateAdded }?.coerceAtLeast(1L) ?: 1L
+    internal fun calculateCombinedShuffle(items: List<ExpandedSong>, now: Long): List<ExpandedSong> {
+        val maxPlayCount = items.maxOfOrNull { it.playCount }?.coerceAtLeast(1) ?: 1
+        val maxDaysSincePlayed = items.maxOfOrNull { (now - it.lastPlayedAt).coerceAtLeast(0L) }?.coerceAtLeast(1L) ?: 1L
+        val maxAge = items.maxOfOrNull { (now - dateAddedToMillis(it.dateAdded)).coerceAtLeast(0L) }?.coerceAtLeast(1L) ?: 1L
 
-                        return weightedShuffle(items) { song ->
-                            val playCountScore = song.playCount.toDouble() / maxPlayCount.toDouble()
-
-                        val daysSincePlayed = (now - song.lastPlayedAt).coerceAtLeast(0L)
-                        val forgottenScore = daysSincePlayed.toDouble() / maxDaysSincePlayed.toDouble()
-
-                        val age = (now - song.dateAdded).coerceAtLeast(0L)
-                        val recencyScore = 1.0 - (age.toDouble() / maxAge.toDouble())
-
-                        val favMultiplier = if (song.isFavorite) FAVORITE_MULTIPLIER else 1.0
-                        val finalWeight = (
-                                (WEIGHT_PLAY_COUNT * playCountScore) +
-                                        (WEIGHT_FORGOTTENNESS * forgottenScore) +
-                                        (WEIGHT_RECENCY * recencyScore)
-                                ) * favMultiplier
-
-                        finalWeight.coerceAtLeast(0.01)
+        return weightedShuffle(items) { song ->
+            combinedWeight(song, now, maxPlayCount, maxDaysSincePlayed, maxAge)
         }
     }
 
@@ -131,7 +114,7 @@ class ShuffleManager : KoinComponent {
                 val weight = weightFunc(item)
                 val safeWeight = if (weight.isFinite() && weight > 0) weight else 1.0
 
-                val r = rng.nextDouble()
+                val r = rng.nextDouble().coerceAtLeast(Double.MIN_VALUE)
                 val score = ln(r) / safeWeight
 
                 Pair(item, score)
@@ -171,9 +154,46 @@ class ShuffleManager : KoinComponent {
 
     companion object {
         private const val MILLIS_IN_DAY = 86400000.0
+        private const val SECONDS_TIMESTAMP_THRESHOLD = 100_000_000_000L
         private const val WEIGHT_PLAY_COUNT = 0.4
         private const val WEIGHT_FORGOTTENNESS = 0.3
         private const val WEIGHT_RECENCY = 0.3
         private const val FAVORITE_MULTIPLIER = 1.2
+
+        internal fun dateAddedToMillis(dateAdded: Long): Long {
+            if (dateAdded <= 0L) return 0L
+            return if (dateAdded > SECONDS_TIMESTAMP_THRESHOLD) dateAdded else dateAdded * 1000L
+        }
+
+        internal fun recentlyAddedWeight(dateAdded: Long, nowMillis: Long): Double {
+            val daysOld = ((nowMillis - dateAddedToMillis(dateAdded)).coerceAtLeast(0L)) / MILLIS_IN_DAY
+            val weight = 10.0 / (daysOld + 1.0)
+            return weight.coerceAtLeast(0.1)
+        }
+
+        internal fun combinedWeight(
+            song: ExpandedSong,
+            nowMillis: Long,
+            maxPlayCount: Int,
+            maxDaysSincePlayed: Long,
+            maxAge: Long
+        ): Double {
+            val playCountScore = song.playCount.toDouble() / maxPlayCount.toDouble()
+
+            val daysSincePlayed = (nowMillis - song.lastPlayedAt).coerceAtLeast(0L)
+            val forgottenScore = daysSincePlayed.toDouble() / maxDaysSincePlayed.toDouble()
+
+            val age = (nowMillis - dateAddedToMillis(song.dateAdded)).coerceAtLeast(0L)
+            val recencyScore = 1.0 - (age.toDouble() / maxAge.toDouble())
+
+            val favMultiplier = if (song.isFavorite) FAVORITE_MULTIPLIER else 1.0
+            val finalWeight = (
+                (WEIGHT_PLAY_COUNT * playCountScore) +
+                    (WEIGHT_FORGOTTENNESS * forgottenScore) +
+                    (WEIGHT_RECENCY * recencyScore)
+                ) * favMultiplier
+
+            return finalWeight.coerceAtLeast(0.01)
+        }
     }
 }

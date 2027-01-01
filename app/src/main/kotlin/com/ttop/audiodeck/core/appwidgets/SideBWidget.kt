@@ -18,13 +18,16 @@ abstract class SideBWidget : GlanceAppWidget() {
 
     abstract val settings: List<WidgetSetting>
 
+    open val requiredData: Set<WidgetData> = emptySet()
+
     final override val stateDefinition = PlaybackStateDefinition
 
     final override suspend fun provideGlance(context: Context, id: GlanceId) {
         val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(id)
         // Glance keeps the process alive for this
         WidgetUpdater.ensureData(
-            context, WidgetConfigStore.read(context, appWidgetId, settings).dataNeeds(settings)
+            context,
+            WidgetConfigStore.read(context, appWidgetId, settings).dataNeeds(settings) + requiredData
         )
         provideContent {
             // Glance retains this composition. read settings from inside it.

@@ -432,7 +432,14 @@ class AiffExtractor : Extractor {
             val channels = readUnsignedInt16BE(data, 0)
             val numSampleFrames = readUnsignedInt32BE(data, 2)
             val sampleSizeBits = readUnsignedInt16BE(data, 6)
-            val sampleRate = parseExtended80(data, 8).roundToInt()
+            val sampleRateRaw = parseExtended80(data, 8)
+            if (!sampleRateRaw.isFinite() || sampleRateRaw <= 0.0 || sampleRateRaw > Int.MAX_VALUE) {
+                throw ParserException.createForMalformedContainer(
+                    "Invalid AIFF COMM sample rate: $sampleRateRaw",
+                    null
+                )
+            }
+            val sampleRate = sampleRateRaw.roundToInt()
 
             if (channels <= 0 || sampleRate <= 0) {
                 throw ParserException.createForMalformedContainer(

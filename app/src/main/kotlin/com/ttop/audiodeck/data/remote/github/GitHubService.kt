@@ -24,6 +24,10 @@ import io.ktor.client.request.get
 import io.ktor.client.request.headers
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
+import io.ktor.http.URLBuilder
+import io.ktor.http.appendPathSegments
+import io.ktor.http.isSuccess
+import java.io.IOException
 
 class GitHubService(private val client: HttpClient, private val authToken: String? = null) {
 
@@ -56,8 +60,12 @@ class GitHubService(private val client: HttpClient, private val authToken: Strin
         branch: String,
         path: String
     ): String {
-        val url = "${GITHUB_CONTENT_URL}$owner/$repo/$branch/$path"
-        return client.get(url).bodyAsText()
+        val url = buildRawFileUrl(owner, repo, branch, path)
+        val response = client.get(url)
+        if (!response.status.isSuccess()) {
+            throw IOException("HTTP ${response.status.value} fetching raw file: $path")
+        }
+        return response.bodyAsText()
     }
 
     companion object {
@@ -66,5 +74,22 @@ class GitHubService(private val client: HttpClient, private val authToken: Strin
 
         private const val DEFAULT_USER = "TheTerminatorOfProgramming"
         private const val DEFAULT_REPO = "Side-BReleases"
+
+        internal fun buildRawFileUrl(
+            owner: String,
+            repo: String,
+            branch: String,
+            path: String
+        ): String {
+            val segments = buildList {
+                add(owner)
+                add(repo)
+                add(branch)
+                path.split('/').filterTo(this) { it.isNotEmpty() }
+            }
+            return URLBuilder(GITHUB_CONTENT_URL).apply {
+                appendPathSegments(segments)
+            }.buildString()
+        }
     }
 }

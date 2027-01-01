@@ -698,7 +698,6 @@ class MenuBottomSheetDialog : BottomSheetDialogFragment() {
             R.id.action_side_queue_on_right -> R.drawable.ic_dock_right_24dp
             R.id.action_side_queue_on_bottom -> R.drawable.ic_dock_bottom_24dp
             R.id.action_side_queue_on_left -> R.drawable.ic_dock_left_24dp
-            R.id.action_always_show_queue -> R.drawable.ic_queue_music_24dp
             R.id.action_queue_header_at_bottom -> R.drawable.ic_dock_bottom_24dp
             R.id.action_play_on_queue_selection -> R.drawable.ic_play_circle_24dp
             R.id.action_ab_loop -> R.drawable.ic_repeat_24dp
@@ -771,6 +770,7 @@ class MenuBottomSheetDialog : BottomSheetDialogFragment() {
             R.id.action_delete_playlist,
             R.id.action_clear_history,
             R.id.action_sync_folder_playlist,
+            R.id.action_exclude_folder,
             R.id.action_shuffle_advanced,
             R.id.action_artist_separators,
             R.id.action_artist_split_whitelist,

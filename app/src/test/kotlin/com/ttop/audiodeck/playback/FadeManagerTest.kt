@@ -18,6 +18,8 @@ class FadeManagerTest {
         val listeners = mutableListOf<Player.Listener>()
         var isPlayingState: Boolean = false
         var playWhenReadyState: Boolean = false
+        var playbackStateValue: Int = Player.STATE_READY
+        var currentPositionMs: Long = 0L
         var currentVolume: Float = 1f
         val volumeHistory = mutableListOf<Float>()
 
@@ -36,6 +38,8 @@ class FadeManagerTest {
                 }
                 "isPlaying" -> isPlayingState
                 "getPlayWhenReady" -> playWhenReadyState
+                "getPlaybackState" -> playbackStateValue
+                "getCurrentPosition" -> currentPositionMs
                 "getVolume" -> currentVolume
                 "setVolume" -> {
                     currentVolume = args[0] as Float
@@ -91,6 +95,7 @@ class FadeManagerTest {
             val harness = FakePlayerHarness().apply {
                 isPlayingState = true
                 playWhenReadyState = true
+                currentPositionMs = 30_000L
                 currentVolume = 0.8f
             }
             val manager = FadeManager(
@@ -125,6 +130,7 @@ class FadeManagerTest {
             val harness = FakePlayerHarness().apply {
                 isPlayingState = false
                 playWhenReadyState = false
+                currentPositionMs = 45_000L
                 currentVolume = 0.9f
             }
             val manager = FadeManager(
@@ -160,6 +166,7 @@ class FadeManagerTest {
             val harness = FakePlayerHarness().apply {
                 isPlayingState = false
                 playWhenReadyState = false
+                currentPositionMs = 20_000L
                 currentVolume = 1.0f
             }
             val manager = FadeManager(
@@ -189,11 +196,174 @@ class FadeManagerTest {
     }
 
     @Test
+    fun startingNewSongFromBeginning_doesNotFadeIn_butSubsequentResumeDoes() {
+        runBlocking {
+            val harness = FakePlayerHarness().apply {
+                isPlayingState = false
+                playWhenReadyState = false
+                currentPositionMs = 45_000L
+                currentVolume = 0.9f
+            }
+            val manager = FadeManager(
+                player = harness.player,
+                scope = this,
+                isPauseFadeEnabled = { true },
+                getTargetVolume = { 0.9f },
+                fadeDurationMs = 150L
+            )
+
+            // User selects a new song while paused (position resets to 0)
+            harness.currentPositionMs = 0L
+            harness.dispatchMediaItemTransition(Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED)
+
+            manager.prepareFadeInBeforePlay()
+            harness.dispatchPlayWhenReady(true, Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST)
+            harness.dispatchIsPlaying(true)
+            delay(80.milliseconds)
+
+            assertFalse("Starting a new song must not trigger fade-in", manager.isFading)
+            assertEquals(0.9f, harness.currentVolume, 0.001f)
+            assertTrue(
+                "Volume must not drop when starting a new song, history=${harness.volumeHistory}",
+                harness.volumeHistory.none { it < 0.89f }
+            )
+
+            // Later, user pauses mid-song and resumes: pause fade-in should still work
+            harness.currentPositionMs = 12_000L
+            harness.dispatchPlayWhenReady(false, Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST)
+            harness.dispatchIsPlaying(false)
+            harness.volumeHistory.clear()
+
+            manager.prepareFadeInBeforePlay()
+            assertEquals(0f, harness.currentVolume, 0.001f)
+            harness.dispatchPlayWhenReady(true, Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST)
+            harness.dispatchIsPlaying(true)
+            awaitFadeComplete(manager)
+
+            assertEquals(0.9f, harness.currentVolume, 0.001f)
+            assertTrue(
+                "Expected fade-in after pausing mid-song, history=${harness.volumeHistory}",
+                harness.volumeHistory.any { it in 0.05f..0.85f }
+            )
+
+            manager.release()
+        }
+    }
+
+    @Test
+    fun skippingToNewSongWhilePaused_evenWithPrePlaySeek_doesNotFadeIn() {
+        runBlocking {
+            val harness = FakePlayerHarness().apply {
+                isPlayingState = false
+                playWhenReadyState = false
+                currentPositionMs = 30_000L
+                currentVolume = 1.0f
+            }
+            val manager = FadeManager(
+                player = harness.player,
+                scope = this,
+                isPauseFadeEnabled = { true },
+                getTargetVolume = { 1.0f },
+                fadeDurationMs = 150L
+            )
+
+            // User skips to next song while paused; e.g. alwaysSkipToFirstVocal seeks to 15s before play
+            harness.currentPositionMs = 0L
+            harness.dispatchMediaItemTransition(Player.MEDIA_ITEM_TRANSITION_REASON_SEEK)
+            harness.currentPositionMs = 15_000L
+            harness.dispatchSeekDiscontinuity()
+
+            manager.prepareFadeInBeforePlay()
+            harness.dispatchPlayWhenReady(true, Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST)
+            harness.dispatchIsPlaying(true)
+            delay(80.milliseconds)
+
+            assertFalse(manager.isFading)
+            assertEquals(1.0f, harness.currentVolume, 0.001f)
+            assertTrue(
+                "Volume must stay at target when starting a newly selected track, history=${harness.volumeHistory}",
+                harness.volumeHistory.none { it < 0.99f }
+            )
+
+            manager.release()
+        }
+    }
+
+    @Test
+    fun playingFromEndedState_doesNotFadeIn() {
+        runBlocking {
+            val harness = FakePlayerHarness().apply {
+                isPlayingState = false
+                playWhenReadyState = false
+                playbackStateValue = Player.STATE_ENDED
+                currentPositionMs = 180_000L
+                currentVolume = 1.0f
+            }
+            val manager = FadeManager(
+                player = harness.player,
+                scope = this,
+                isPauseFadeEnabled = { true },
+                getTargetVolume = { 1.0f },
+                fadeDurationMs = 150L
+            )
+
+            manager.prepareFadeInBeforePlay()
+            harness.dispatchPlayWhenReady(true, Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST)
+            harness.playbackStateValue = Player.STATE_READY
+            harness.currentPositionMs = 0L
+            harness.dispatchIsPlaying(true)
+            delay(80.milliseconds)
+
+            assertFalse(manager.isFading)
+            assertEquals(1.0f, harness.currentVolume, 0.001f)
+            assertTrue(harness.volumeHistory.none { it < 0.99f })
+
+            manager.release()
+        }
+    }
+
+    @Test
+    fun restoredPausedTrackMidSong_stillFadesInOnResume() {
+        runBlocking {
+            val harness = FakePlayerHarness().apply {
+                isPlayingState = false
+                playWhenReadyState = false
+                currentPositionMs = 0L
+                currentVolume = 0.85f
+            }
+            val manager = FadeManager(
+                player = harness.player,
+                scope = this,
+                isPauseFadeEnabled = { true },
+                getTargetVolume = { 0.85f },
+                fadeDurationMs = 150L
+            )
+
+            // PersistentStorage restores a previously paused song at 1:30
+            harness.currentPositionMs = 90_000L
+            harness.dispatchMediaItemTransition(Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED)
+
+            manager.prepareFadeInBeforePlay()
+            assertEquals(0f, harness.currentVolume, 0.001f)
+            harness.dispatchPlayWhenReady(true, Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST)
+            harness.dispatchIsPlaying(true)
+            awaitFadeComplete(manager)
+
+            assertFalse(manager.isFading)
+            assertEquals(0.85f, harness.currentVolume, 0.001f)
+            assertTrue(harness.volumeHistory.any { it in 0.05f..0.80f })
+
+            manager.release()
+        }
+    }
+
+    @Test
     fun seekDuringActiveFadeIn_cancelsFadeAndRestoresFullVolumeImmediately() {
         runBlocking {
             val harness = FakePlayerHarness().apply {
                 isPlayingState = false
                 playWhenReadyState = false
+                currentPositionMs = 45_000L
                 currentVolume = 1.0f
             }
             val manager = FadeManager(
@@ -230,6 +400,7 @@ class FadeManagerTest {
             val harness = FakePlayerHarness().apply {
                 isPlayingState = true
                 playWhenReadyState = true
+                currentPositionMs = 25_000L
                 currentVolume = 1.0f
             }
             val manager = FadeManager(
@@ -263,6 +434,7 @@ class FadeManagerTest {
             val harness = FakePlayerHarness().apply {
                 isPlayingState = true
                 playWhenReadyState = true
+                currentPositionMs = 179_500L
                 currentVolume = 0.85f
             }
             val manager = FadeManager(
@@ -283,6 +455,7 @@ class FadeManagerTest {
             assertTrue(manager.isFadingOut)
 
             // Song ends and auto-transitions while pause fade-out is still running
+            harness.currentPositionMs = 0L
             harness.dispatchMediaItemTransition(Player.MEDIA_ITEM_TRANSITION_REASON_AUTO)
             delay(80.milliseconds)
 
@@ -300,6 +473,7 @@ class FadeManagerTest {
             val harness = FakePlayerHarness().apply {
                 isPlayingState = true
                 playWhenReadyState = true
+                currentPositionMs = 50_000L
                 currentVolume = 1.0f
             }
             val manager = FadeManager(

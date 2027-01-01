@@ -62,13 +62,9 @@ fun Calendar.getElapsedDays(numDays: Int): Long {
  * @return Time elapsed this week in milliseconds.
  */
 fun Calendar.getElapsedWeek(): Long {
-    // Today + days passed this week
-    var elapsed = getElapsedToday()
-    val passedWeekdays = get(Calendar.DAY_OF_WEEK) - 1 - firstDayOfWeek
-    if (passedWeekdays > 0) {
-        elapsed += passedWeekdays * MS_PER_DAY
-    }
-    return elapsed
+    // Today + days passed since firstDayOfWeek (handles wrap-around when DAY_OF_WEEK < firstDayOfWeek)
+    val passedWeekdays = (get(Calendar.DAY_OF_WEEK) - firstDayOfWeek + 7) % 7
+    return getElapsedToday() + passedWeekdays * MS_PER_DAY
 }
 
 /**
@@ -111,11 +107,11 @@ fun Calendar.getElapsedMonths(numMonths: Int): Long {
  * @return Time elapsed this year in milliseconds.
  */
 fun Calendar.getElapsedYear(): Long {
-    // Today + rest of this month + previous months until January
+    // Today + rest of this month + previous months including January
     var elapsed = getElapsedMonth()
     var month = get(Calendar.MONTH) - 1
     val year = get(Calendar.YEAR)
-    while (month > Calendar.JANUARY) {
+    while (month >= Calendar.JANUARY) {
         elapsed += getDaysInMonth(year, month) * MS_PER_DAY
         month--
     }
@@ -144,7 +140,7 @@ fun Calendar.getCutoffTimeMillis(cutoff: String): Long {
         PlaylistCutoff.THIS_MONTH -> getElapsedMonth()
         else -> getElapsedMonth()
     }
-    return System.currentTimeMillis() - interval
+    return timeInMillis - interval
 }
 
 /**

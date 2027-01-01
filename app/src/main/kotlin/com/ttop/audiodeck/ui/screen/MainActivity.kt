@@ -14,6 +14,8 @@ import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.withResumed
+import androidx.preference.PreferenceManager
 import com.ttop.audiodeck.data.mapper.toSongEntity
 import com.ttop.audiodeck.data.mapper.toSongs
 import com.ttop.audiodeck.data.model.Folder
@@ -60,6 +62,9 @@ import com.ttop.audiodeck.ui.component.KeyboardAction
 import com.ttop.audiodeck.ui.component.KeyboardShortcutHandler
 import com.ttop.audiodeck.ui.component.base.AbsSlidingMusicPanelActivity
 import com.ttop.audiodeck.ui.component.base.promoteDetailToMasterDetailIfNeeded
+import com.ttop.audiodeck.data.local.backup.BackupDirectoryHelper
+import com.ttop.audiodeck.data.local.backup.BackupDirectoryStatus
+import com.ttop.audiodeck.ui.screen.backup.BackupFolderMissingDialog
 import com.ttop.audiodeck.ui.screen.dashboard.DashboardActivity
 import com.ttop.audiodeck.ui.screen.library.search.SearchFragment
 import com.ttop.audiodeck.ui.screen.notice.AppNoticeCheckResult
@@ -93,6 +98,7 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (isFinishing) return
         title = null
 
         if (savedInstanceState == null) {
@@ -112,6 +118,9 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
 
         prepareUpdateViewModel()
         prepareAppNoticeViewModel()
+        if (savedInstanceState == null) {
+            checkBackupFolderOnStartup()
+        }
 
         requestedOrientation = when(Preferences.rotationLock) {
             "disabled" -> {
@@ -751,6 +760,32 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
                     if (NetworkFeature.isOnline()) {
                         checkForNotices(fromUser = false)
                     }
+                }
+            }
+        }
+    }
+
+    private fun checkBackupFolderOnStartup() {
+        if (isFinishing || isDestroyed || !Preferences.onboardShown) return
+
+        lifecycleScope.launch {
+            val status = BackupDirectoryHelper.checkBackupDirectoryStatus(this@MainActivity)
+            if (status == BackupDirectoryStatus.Valid) return@launch
+
+            if (status == BackupDirectoryStatus.PermissionLost) {
+                BackupDirectoryHelper.clearBackupDirectory(
+                    PreferenceManager.getDefaultSharedPreferences(this@MainActivity)
+                )
+            }
+
+            lifecycle.withResumed {
+                if (!isFinishing &&
+                    !isDestroyed &&
+                    !supportFragmentManager.isStateSaved &&
+                    supportFragmentManager.findFragmentByTag(BackupFolderMissingDialog.TAG) == null
+                ) {
+                    BackupFolderMissingDialog.newInstance(status)
+                        .show(supportFragmentManager, BackupFolderMissingDialog.TAG)
                 }
             }
         }

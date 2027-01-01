@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -24,6 +25,8 @@ import androidx.compose.ui.unit.dp
 
 object EmptyViewDefaults {
     val IconSize = 48.dp
+    val IconPadding = 32.dp
+    val ContentPadding = PaddingValues(32.dp)
 
     @Composable
     fun defaultColors(
@@ -56,19 +59,21 @@ fun EmptyView(
     subtitle: String? = null,
     colors: EmptyViewColors = EmptyViewDefaults.defaultColors(),
     iconSize: Dp = EmptyViewDefaults.IconSize,
+    iconPadding: Dp = EmptyViewDefaults.IconPadding,
+    contentPadding: PaddingValues = EmptyViewDefaults.ContentPadding,
     button: @Composable () -> Unit = {}
 ) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
-        modifier = modifier.padding(32.dp)
+        modifier = modifier.padding(contentPadding)
     ) {
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
                 .clip(CircleShape)
                 .background(colors.iconContainerColor)
-                .padding(32.dp)
+                .padding(iconPadding)
         ) {
             Icon(
                 painter = icon,

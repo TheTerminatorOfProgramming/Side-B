@@ -39,4 +39,9 @@
         android:title="@string/sync_folder_playlist_title"
         android:icon="@drawable/ic_playlist_add_24dp"
         app:showAsAction="never"/>
+    <item
+        android:id="@+id/action_exclude_folder"
+        android:title="@string/exclude_folder_action"
+        android:icon="@drawable/ic_folder_off_24dp"
+        app:showAsAction="never"/>
 </menu>

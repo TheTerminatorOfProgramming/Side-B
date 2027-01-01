@@ -181,4 +181,23 @@ class LrcLyricsParserTest {
         )
         assertFalse(lyrics.lines.any { it.content.content.contains(":") })
     }
+
+    @Test
+    fun `third line or duplicate at same timestamp preserves original line and translation`() {
+        val lyrics = parse(
+            """
+            [00:01.00]Original line
+            [00:01.00]Translated line
+            [00:01.00]Third romanized line
+            [00:02.00]Duplicate line
+            [00:02.00]Duplicate line
+            """.trimIndent()
+        )
+
+        assertEquals(2, lyrics.lines.size)
+        assertEquals("Original line", lyrics.lines[0].content.content)
+        assertEquals("Translated line", lyrics.lines[0].translation?.content)
+        assertEquals("Duplicate line", lyrics.lines[1].content.content)
+        assertEquals(null, lyrics.lines[1].translation)
+    }
 }

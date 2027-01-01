@@ -280,6 +280,21 @@
     <!-- Library preferences -->
     <string name="clear_library_folders">Do you want to clear all library folders?</string>
     <string name="remove_library_folder">Do you want to remove this folder from your library folders?</string>
+    <string name="excluded_folders_title">Excluded Folders</string>
+    <string name="excluded_folders_empty_hint">Exclude subfolders inside a selected music folder to hide them from your library.</string>
+    <string name="exclude_folder_action">Exclude folder</string>
+    <string name="exclude_subfolder_action">Exclude subfolder</string>
+    <string name="exclude_subfolders_title">Exclude Subfolders</string>
+    <string name="exclude_subfolders_select_root_hint">Choose a selected music folder to browse its subfolders.</string>
+    <string name="exclude_subfolders_empty">No subfolders found in this folder.</string>
+    <string name="exclude_action">Exclude</string>
+    <string name="excluded_badge">Excluded</string>
+    <string name="include_folder_action">Include</string>
+    <string name="exclude_folder_confirm_message">Exclude \"%1$s\" and its subfolders from your library? You can re-include it anytime in Choose Library Folders.</string>
+    <string name="clear_excluded_folders_confirm">Do you want to re-include all excluded folders?</string>
+    <string name="folder_excluded_toast">Excluded \"%1$s\" from library</string>
+    <string name="folder_included_toast">Re-included \"%1$s\" in library</string>
+    <string name="done_action">Done</string>
 
     <!-- Network preferences -->
     <string name="delete_downloaded_lyrics_summary">Only lyrics downloaded by Side-B. Does not affect lyrics embedded in ID3v2 tags or LRC files</string>
@@ -473,7 +488,6 @@
     <string name="sign_in_to_x_title">Sign in to %s</string>
 
     <!--App Widgets-->
-    <string name="action_always_show_queue">Always Show Queue</string>
     <string name="action_queue_header_at_bottom">Queue Header on Bottom</string>
     <string name="action_auto_fill_from_discogs">Auto-Fill from Discogs</string>
     <string name="app_widget_card">Card</string>
@@ -611,6 +625,9 @@
     <string name="backup_deleted_successfully">Backup deleted successfully</string>
     <string name="backup_failed">Backup failed</string>
     <string name="backup_file_name">File name (optional)</string>
+    <string name="backup_folder_missing_message">Your previously selected backup folder could not be found or is no longer accessible. Please select a new backup folder.</string>
+    <string name="backup_folder_missing_title">Backup folder not found</string>
+    <string name="backup_folder_not_configured_message">No backup folder is currently selected. Please select a folder so Side-B can save and restore your backups.</string>
     <string name="backup_folder_selected_successfully">Backup folder selected successfully</string>
     <string name="backup_recent_list">Recent backups</string>
     <string name="backup_successful">Backup successful!</string>
@@ -716,53 +733,55 @@
     <string name="grid_size_6" translatable="false">6</string>
     <string name="grid_size_7" translatable="false">7</string>
     <string name="grid_size_8" translatable="false">8</string>
-    <string name="guide_item_backup_desc">Back up and restore your settings, playlists, equalizer profiles, lyrics, and artist images to a chosen folder.</string>
+    <string name="guide_item_backup_desc">Back up and restore your settings, playlists, equalizer profiles, lyrics, and artist images to a chosen folder, with automatic recovery prompts if the folder goes missing.</string>
     <string name="guide_item_backup_title">Backup &amp; Restore</string>
     <string name="guide_item_bit_perfect_desc">Send bit-exact audio straight to compatible USB DACs with automatic sample-rate and bit-depth matching.</string>
     <string name="guide_item_bit_perfect_title">Bit-Perfect USB DAC</string>
-    <string name="guide_item_cast_desc">Stream local tracks directly from the player to Chromecast and Cast-enabled speakers.</string>
+    <string name="guide_item_cast_desc">Stream local tracks directly from the player to Chromecast and Cast-enabled speakers with headset and media control support.</string>
     <string name="guide_item_cast_title">Google Cast</string>
-    <string name="guide_item_custom_colors_desc">Dynamically theme Side-B from the playing track\'s artwork, or copy those colors into Custom Theme.</string>
+    <string name="guide_item_custom_colors_desc">Dynamically theme Side-B from the playing track\'s artwork, or personalize Surface, Primary, and Highlight colors in Custom Theme.</string>
     <string name="guide_item_custom_colors_title">Album Art Theme</string>
     <string name="guide_item_dashboard_desc">Dedicated driving and desk layouts with synced lyrics, night dim, and Bluetooth or power triggers.</string>
     <string name="guide_item_dashboard_title">Car &amp; Desk Dashboard</string>
-    <string name="guide_item_device_eq_desc">Customize multi-band EQ, bind per-device AutoEQ profiles, and scan or level track volume with ReplayGain.</string>
+    <string name="guide_item_device_eq_desc">Customize multi-band EQ, bind per-device AutoEQ profiles, pick an external equalizer app, and scan or level volume with ReplayGain.</string>
     <string name="guide_item_device_eq_title">Equalizer &amp; AutoEQ</string>
-    <string name="guide_item_floating_nav_alphabet_desc">Swipe the floating navigation bar to switch tabs, scrub the capsule Alphabet Bar, and toggle options in persistent menus.</string>
+    <string name="guide_item_floating_nav_alphabet_desc">Drag across the floating navigation bar to switch tabs live, scrub the capsule Alphabet Bar, and toggle options in persistent menus.</string>
     <string name="guide_item_floating_nav_alphabet_title">Floating Navigation</string>
-    <string name="guide_item_floating_nav_limited_desc">Swipe across the floating navigation bar to switch tabs and scrub the Alphabet Bar to jump quickly.</string>
+    <string name="guide_item_floating_nav_limited_desc">Drag across the floating navigation bar to switch tabs live and scrub the Alphabet Bar to jump quickly.</string>
     <string name="guide_item_floating_nav_limited_title">Floating Navigation</string>
     <string name="guide_item_help_changelog_desc">Revisit the What\'s New changelog, check live App Notices, and open dynamically updated Telegram and GitHub links anytime in Settings → Help &amp; Updates.</string>
     <string name="guide_item_help_changelog_title">Changelog, Notices &amp; Links</string>
-    <string name="guide_item_lyrics_gesture_desc">Synced lyrics with customizable gestures, inline editor, delay offset controls, and pinch-to-resize.</string>
+    <string name="guide_item_lyrics_gesture_desc">Word- and line-synced lyrics with translations, Skip to First Vocal, customizable gestures, inline editor, delay offset controls, and pinch-to-resize.</string>
     <string name="guide_item_lyrics_gesture_title">Synced Lyrics</string>
-    <string name="guide_item_lyrics_limited_desc">View synced lyrics with tap or long-press gestures and pinch-to-resize.</string>
+    <string name="guide_item_lyrics_limited_desc">View word- and line-synced lyrics with tap or long-press gestures, Skip to First Vocal, and pinch-to-resize.</string>
     <string name="guide_item_lyrics_limited_title">Synced Lyrics</string>
     <string name="guide_item_miniplayer_desc">Tap or swipe up to expand the player, swipe album art to skip, and double-tap edges to seek.</string>
     <string name="guide_item_miniplayer_title">Floating Miniplayer</string>
-    <string name="guide_item_music_folders_desc">Automatically indexes your internal Music folder across major lossless and lossy formats, with custom folder selection.</string>
-    <string name="guide_item_music_folders_limited_desc">Automatically scans your internal Music folder on launch, with extra folders configurable in Settings.</string>
+    <string name="guide_item_music_folders_desc">Indexes major lossless and lossy formats from your chosen folders—with removable default Music folder support and subfolder exclusions.</string>
+    <string name="guide_item_music_folders_limited_desc">Scans your chosen music folders across major audio formats, with subfolder exclusions and folder management in Settings.</string>
     <string name="guide_item_music_folders_limited_title">Automatic Music Scanner</string>
     <string name="guide_item_music_folders_title">Custom Library Scanner</string>
-    <string name="guide_item_music_video_desc">Watch local music videos (same folder or custom folder) and YouTube videos—including restricted videos—right inside Now Playing with fullscreen and captions.</string>
+    <string name="guide_item_music_video_desc">Watch local music videos first (same folder or custom folder) with automatic YouTube fallback—including restricted videos—in Now Playing with fullscreen and captions.</string>
     <string name="guide_item_music_video_title">In-App Music Videos</string>
+    <string name="guide_item_playback_tools_desc">Blend tracks with configurable crossfade, adjust playback speed and pitch, and wind down with a Sleep Timer featuring finish-last-track and shake-to-extend.</string>
+    <string name="guide_item_playback_tools_title">Crossfade, Speed &amp; Sleep Timer</string>
     <string name="guide_item_player_styles_desc">Choose from Bento, Card, Classic, Dock, and Fade with live previews and customizable cover shapes.</string>
     <string name="guide_item_player_styles_title">Player Styles</string>
-    <string name="guide_item_queue_desc">Reorder or jump to any track, mark a track to stop playback after with a tappable badge, and customize Queue Settings.</string>
+    <string name="guide_item_queue_desc">Reorder or jump to any track, use Smart Shuffle modes, mark a track to stop playback after with a tappable badge, and customize Queue Settings.</string>
     <string name="guide_item_queue_limited_desc">Inspect, reorder, or jump to any track in your active queue, or mark a track to stop playback after.</string>
     <string name="guide_item_queue_limited_title">Playing Queue</string>
     <string name="guide_item_queue_title">Playing Queue</string>
     <string name="guide_item_search_desc">Search your entire library one-handed from the bottom bar with category filters.</string>
     <string name="guide_item_search_title">Search</string>
-    <string name="guide_item_side_queue_desc">Dock a live queue to the Top, Right, Bottom, or Left—with full-bleed blurred backdrops on Card and Fade—or keep it always visible.</string>
+    <string name="guide_item_side_queue_desc">Always visible alongside Now Playing (docked on the Left by default)—move it to Top, Bottom, Right, or Left with full-bleed blurred backdrops on Card and Fade.</string>
     <string name="guide_item_side_queue_title">Dockable Side Queue</string>
     <string name="guide_item_smart_playlists_desc">Auto-curated playlists including Never Played, Most Skipped, Forgotten Favorites, and Lossless tracks.</string>
     <string name="guide_item_smart_playlists_title">Smart Playlists</string>
-    <string name="guide_item_song_trivia_desc">Explore track stories, liner notes, and fun facts via the lightbulb button in Now Playing.</string>
+    <string name="guide_item_song_trivia_desc">Explore track stories, MusicBrainz credits, liner notes, and fun facts via the lightbulb button in Now Playing.</string>
     <string name="guide_item_song_trivia_title">Song Trivia</string>
-    <string name="guide_item_tag_editors_desc">Edit song, album, artist, or batch tags and cover art with MusicBrainz and Discogs auto-fill.</string>
+    <string name="guide_item_tag_editors_desc">Edit song, album, artist, or batch tags (including Disc &amp; Total Discs) and cover art with MusicBrainz and Discogs auto-fill.</string>
     <string name="guide_item_tag_editors_title">Tag Editor</string>
-    <string name="guide_item_two_pane_desc">Browse library, search, and settings side by side with a collapsible floating navigation rail.</string>
+    <string name="guide_item_two_pane_desc">Browse library, search, and settings side by side with a collapsible floating navigation rail you can drag across to switch tabs live.</string>
     <string name="guide_item_two_pane_title">Two-Pane Layout</string>
     <string name="guide_item_ui_effects_desc">Try Frosted Glass, Liquid Glass, Ambient Glow, Soft Depth, and Brushed Metal across the interface.</string>
     <string name="guide_item_ui_effects_title">UI Effects</string>
@@ -770,6 +789,8 @@
     <string name="guide_item_updates_title">In-App Updates</string>
     <string name="guide_item_waveform_seekbar_desc">Interactive cached audio waveform with scrubbing playhead highlights and haptic feedback.</string>
     <string name="guide_item_waveform_seekbar_title">Waveform Seekbar</string>
+    <string name="guide_item_widgets_auto_desc">Control playback from Material You home widgets, Quick Settings tiles, Resume/Dashboard/Playlists launcher shortcuts, and Android Auto.</string>
+    <string name="guide_item_widgets_auto_title">Widgets, Shortcuts &amp; Android Auto</string>
     <string name="guide_section_experimental">Experimental Features</string>
     <string name="guide_section_large_screens">Tablets &amp; Foldables</string>
     <string name="guide_section_library">Library &amp; Editing</string>
@@ -846,6 +867,7 @@
     <string name="no_playlists_that_match_x">There are no playlists that match \"%s\"</string>
     <string name="no_results">No results</string>
     <string name="no_songs_label">No tracks</string>
+    <string name="not_now_action">Not now</string>
     <string name="not_recently_played">Not Recently Played</string>
     <string name="now_playing_screen_title">Style</string>
     <string name="official">Official</string>
@@ -1134,6 +1156,7 @@
     <string name="rg_scan_cancel">Cancel scan</string>
     <string name="rg_scan_cancelled">ReplayGain scan cancelled</string>
     <string name="rg_scan_complete">Tagged %1$d tracks (%2$d skipped)</string>
+    <string name="rg_scan_failed">ReplayGain scan failed</string>
     <string name="rg_scan_library">Scan untagged tracks</string>
     <string name="rg_scan_no_tracks">No tracks found in library</string>
     <string name="rg_scan_permission_required">Write permission required to save ReplayGain tags</string>
@@ -1284,6 +1307,8 @@
     <string name="music_video_use_innertube">Use InnerTube</string>
     <string name="onboard_experience_description">Pick how you want Side-B to look and feel. You can always change this later in Settings → Advanced.</string>
     <string name="onboard_experience_title">Choose Your Experience</string>
+    <string name="onboard_music_folders_description">Choose which folders Side-B scans for music and optionally exclude any subfolders you don\'t want in your library.</string>
+    <string name="onboard_music_folders_title">Music Folders</string>
     <string name="open_app">Open app</string>
     <string name="player_mode_song">Song</string>
     <string name="player_mode_video">Video</string>

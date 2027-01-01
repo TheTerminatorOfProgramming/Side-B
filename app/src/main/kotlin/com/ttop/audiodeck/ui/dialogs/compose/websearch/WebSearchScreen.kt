@@ -43,11 +43,11 @@ fun WebSearchBottomSheet(
     song: Song?,
     context: Context
 ) {
+    if (song == null) return
+
     val playerColorScheme by playerViewModel.colorSchemeFlow.collectAsStateWithLifecycle(
         initialValue = PlayerColorScheme.themeColorScheme(LocalContext.current)
     )
-
-    val engines = WebSearchEngine.entries.toTypedArray()
 
     BottomSheetDialogSurface(playerColorScheme = playerColorScheme, true) {
         Column(
@@ -65,7 +65,7 @@ fun WebSearchBottomSheet(
                 Spacer(modifier = Modifier.height(8.dp))
 
                 TitledCard(
-                    title = song!!.title,
+                    title = song.title,
                     color = playerColorScheme.primary,
                     textColor = playerColorScheme.surface,
                     fontSize = 20.sp,
@@ -76,88 +76,25 @@ fun WebSearchBottomSheet(
                         modifier = Modifier.fillMaxWidth(),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Button(
-                            onClick = {
-                              context.startActivity(
-                                    song.searchQuery(engines[0]).openWeb().toChooser(context.getString(R.string.web_search))
-                                )
-                            },
-                            modifier = Modifier
-                                .align(Alignment.CenterHorizontally),
-                            enabled = true,
-                            shape = RoundedCornerShape(30.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = playerColorScheme.surface,
-                                contentColor = playerColorScheme.primary
-                            ),
-                            interactionSource = remember { MutableInteractionSource() }
-                        ) {
-                            Text(
-                                text = WebSearchEngine.entries[0].name
-                            )
-                        }
-
-                        Button(
-                            onClick = {
-                                context.startActivity(
-                                    song.searchQuery(engines[1]).openWeb().toChooser(context.getString(R.string.web_search))
-                                )
-                            },
-                            modifier = Modifier
-                                .align(Alignment.CenterHorizontally),
-                            enabled = true,
-                            shape = RoundedCornerShape(30.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = playerColorScheme.surface,
-                                contentColor = playerColorScheme.primary
-                            ),
-                            interactionSource = remember { MutableInteractionSource() }
-                        ) {
-                            Text(
-                                text = WebSearchEngine.entries[1].name
-                            )
-                        }
-
-                        Button(
-                            onClick = {
-                                context.startActivity(
-                                    song.searchQuery(engines[2]).openWeb().toChooser(context.getString(R.string.web_search))
-                                )
-                            },
-                            modifier = Modifier
-                                .align(Alignment.CenterHorizontally),
-                            enabled = true,
-                            shape = RoundedCornerShape(30.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = playerColorScheme.surface,
-                                contentColor = playerColorScheme.primary
-                            ),
-                            interactionSource = remember { MutableInteractionSource() }
-                        ) {
-                            Text(
-                                text = WebSearchEngine.entries[2].name
-                            )
-                        }
-
-                        Button(
-                            onClick = {
-                                context.startActivity(
-                                    song.searchQuery(engines[3]).openWeb().toChooser(context.getString(R.string.web_search))
-                                )
-                            },
-                            modifier = Modifier
-                                .align(Alignment.CenterHorizontally),
-                            enabled = true,
-                            shape = RoundedCornerShape(30.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = playerColorScheme.surface,
-                                contentColor = playerColorScheme.primary
-                            ),
-                            interactionSource = remember { MutableInteractionSource() }
-                        ) {
-                            Text(
-                                text = WebSearchEngine.entries[3].name
-                            )
+                        for (engine in WebSearchEngine.entries) {
+                            Button(
+                                onClick = {
+                                    context.startActivity(
+                                        song.searchQuery(engine).openWeb().toChooser(context.getString(R.string.web_search))
+                                    )
+                                },
+                                modifier = Modifier
+                                    .align(Alignment.CenterHorizontally),
+                                enabled = true,
+                                shape = RoundedCornerShape(30.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = playerColorScheme.surface,
+                                    contentColor = playerColorScheme.primary
+                                ),
+                                interactionSource = remember { MutableInteractionSource() }
+                            ) {
+                                Text(text = engine.name)
+                            }
                         }
                     }
                 }

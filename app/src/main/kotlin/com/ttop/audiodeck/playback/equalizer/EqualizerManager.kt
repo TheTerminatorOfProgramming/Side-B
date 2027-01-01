@@ -22,9 +22,8 @@ import android.content.Context
 import android.content.Intent
 import android.media.audiofx.AudioEffect
 import android.net.Uri
-import android.util.JsonReader
-import android.util.JsonToken
 import android.util.Log
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
@@ -69,14 +68,19 @@ import com.ttop.audiodeck.playback.equalizer.engine.DynamicsProcessingEngine
 import com.ttop.audiodeck.playback.equalizer.engine.EQEngine
 import com.ttop.audiodeck.playback.processor.BalanceAudioProcessor
 import com.ttop.audiodeck.playback.processor.ReplayGainAudioProcessor
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Dispatchers.IO
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -87,10 +91,11 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.decodeFromStream
+import java.util.UUID
 import kotlin.time.Duration.Companion.milliseconds
 
 val Context.eqDataStore by preferencesDataStore("equalizer")
@@ -106,8 +111,14 @@ class EqualizerManager(
 ) {
 
     private val eqScope = CoroutineScope(Dispatchers.Main + SupervisorJob())
+    private val configMutex = Mutex()
     private val sessionLock = Any()
     private var eqEngine: EQEngine? = null
+    private var openedExternalSessionId: Int = NO_SESSION_ID
+    private var externalHandoffCheckJob: Job? = null
+    private var supportRecheckJob: Job? = null
+    private var supportRecheckAttempts: Int = 0
+    private var backgroundAutoEqSyncJob: Job? = null
     @Volatile
     private var pendingDevice: AudioDevice? = null
 
@@ -162,27 +173,14 @@ class EqualizerManager(
     init {
         equalizerSettings.map { it.eqState }
             .filterNot { it == EqState.Unspecified }
-            .debounce(100.milliseconds)
+            .distinctUntilChanged()
             .onEach { newState ->
-                val isDisabled = newState.isDisabledByReason
-                var deviceToApply: AudioDevice? = null
-                synchronized(sessionLock) {
-                    if (!isDisabled) {
-                        deviceToApply = ensureEngineLocked(eqSession.id, newState)
-                        if (newState.isUsable) {
-                            setSessionLocked(eqSession.copy(type = SessionType.Internal), newState)
-                        } else {
-                            setSessionLocked(eqSession.copy(type = SessionType.External), newState)
-                        }
-                    } else {
-                        setSessionLocked(
-                            eqSession.copy(
-                                active = false,
-                                type = if (newState.enabled) SessionType.Internal else SessionType.External
-                            ),
-                            newState
-                        )
-                    }
+                val deviceToApply = synchronized(sessionLock) {
+                    syncSessionAndEngineLocked(
+                        sessionId = eqSession.id,
+                        isActive = eqSession.active,
+                        eqState = newState
+                    )
                 }
                 if (deviceToApply != null) {
                     setCurrentDevice(deviceToApply)
@@ -233,49 +231,148 @@ class EqualizerManager(
             .onEach { setCurrentDevice(it) }
             .flowOn(IO)
             .launchIn(eqScope)
+
+        initializeEqualizerInBackground()
+    }
+
+    fun initializeEqualizerInBackground() {
+        eqScope.launch {
+            initializeEqualizer()
+        }
+    }
+
+    fun syncAutoEqDatabaseInBackground() {
+        if (backgroundAutoEqSyncJob?.isActive == true) {
+            return
+        }
+        backgroundAutoEqSyncJob = eqScope.launch(IO) {
+            runCatching {
+                if (getRemoteAutoEqProfilesCount() == 0) {
+                    syncAutoEqDatabase().collect()
+                }
+            }.onFailure { e ->
+                if (e is CancellationException) throw e
+                Log.w(TAG, "Background AutoEq database sync failed", e)
+            }
+        }
     }
 
     @SuppressLint("NewApi")
     suspend fun initializeEqualizer(
         engineMode: EqEngineMode? = null
-    ) = withContext(IO) {
-        try {
-            val effects = AudioEffect.queryEffects().orEmpty()
-            context.eqDataStore.edit { prefs ->
-                val resolvedEngineMode = engineMode
-                    ?: prefs[Keys.EQ_ENGINE_MODE]?.toEnum<EqEngineMode>()
-                    ?: EqEngineMode.Auto
-                val eqInitialized = prefs[Keys.EQ_INITIALIZED]
-                if (eqInitialized != true || prefs[Keys.PROFILES].isNullOrBlank()) {
-                    prefs[Keys.EQ_ENGINE_MODE] = resolvedEngineMode.ordinal
-                    prefs[Keys.PROFILES] = Json.encodeToString(
-                        getProfilesByBandCount(resolvedEngineMode.defaultBandCount)
+    ) = withContext(NonCancellable + IO) {
+        configMutex.withLock {
+            val availableEffectTypes = queryAvailableEffectTypes()
+            var shouldRetryQuery = false
+            try {
+                context.eqDataStore.edit { prefs ->
+                    val resolved = applyEqualizerInitialization(
+                        prefs = prefs,
+                        requestedEngineMode = engineMode,
+                        availableEffectTypes = availableEffectTypes,
+                        previousEqSupported = prefs[Keys.EQ_SUPPORTED] ?: false,
+                        previousVirtualizerSupported = prefs[Keys.VIRTUALIZER_SUPPORTED] ?: false,
+                        previousBassBoostSupported = prefs[Keys.BASS_BOOST_SUPPORTED] ?: false,
+                        previousLoudnessSupported = prefs[Keys.LOUDNESS_SUPPORTED] ?: false,
+                        forceResetProfiles = false
                     )
-                    prefs[Keys.EQ_INITIALIZED] = true
+                    shouldRetryQuery = !resolved.hasQueriedEffects && !resolved.eqSupported
                 }
-                prefs[Keys.EQ_SUPPORTED] = effects.any {
-                    it.type == resolvedEngineMode.type
-                }
-                prefs[Keys.VIRTUALIZER_SUPPORTED] = effects.any {
-                    it.type == AudioEffect.EFFECT_TYPE_VIRTUALIZER
-                }
-                prefs[Keys.BASS_BOOST_SUPPORTED] = effects.any {
-                    it.type == AudioEffect.EFFECT_TYPE_BASS_BOOST
-                }
-                prefs[Keys.LOUDNESS_SUPPORTED] = effects.any {
-                    it.type == AudioEffect.EFFECT_TYPE_LOUDNESS_ENHANCER
-                }
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                Log.e(TAG, "The EQ couldn't be initialized. Maybe audio effects aren't available on this device?", e)
             }
-        } catch (e: Exception) {
-            Log.e(TAG, "The EQ couldn't be initialized. Maybe audio effects aren't available on this device?", e)
+            if (shouldRetryQuery) {
+                scheduleSupportRecheck()
+            } else {
+                supportRecheckAttempts = 0
+            }
         }
+    }
+
+    private suspend fun queryAvailableEffectTypes(): Set<UUID> {
+        for (attempt in EFFECT_QUERY_RETRY_DELAYS_MS.indices) {
+            val retryDelayMs = EFFECT_QUERY_RETRY_DELAYS_MS[attempt]
+            if (retryDelayMs > 0L) {
+                delay(retryDelayMs.milliseconds)
+            }
+            val effects = try {
+                AudioEffect.queryEffects()
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                Log.w(TAG, "AudioEffect.queryEffects() failed on attempt ${attempt + 1}", e)
+                null
+            }
+            if (!effects.isNullOrEmpty()) {
+                return effects.mapTo(HashSet(effects.size)) { it.type }
+            }
+        }
+        return emptySet()
+    }
+
+    private fun scheduleSupportRecheck() {
+        if ((supportRecheckJob?.isActive == true) || (supportRecheckAttempts >= MAX_SUPPORT_RECHECK_ATTEMPTS)) {
+            return
+        }
+        supportRecheckAttempts++
+        supportRecheckJob = eqScope.launch {
+            delay(SUPPORT_RECHECK_DELAY_MS.milliseconds)
+            if (!equalizerSettings.value.eqState.supported) {
+                initializeEqualizer()
+            }
+        }
+    }
+
+    private fun applyEqualizerInitialization(
+        prefs: MutablePreferences,
+        requestedEngineMode: EqEngineMode?,
+        availableEffectTypes: Set<UUID>,
+        previousEqSupported: Boolean,
+        previousVirtualizerSupported: Boolean,
+        previousBassBoostSupported: Boolean,
+        previousLoudnessSupported: Boolean,
+        forceResetProfiles: Boolean
+    ): ResolvedEqualizerSupport {
+        val persistedMode = prefs[Keys.EQ_ENGINE_MODE]?.toEnum<EqEngineMode>()
+        val resolved = resolveEqualizerSupport(
+            requestedEngineMode = requestedEngineMode,
+            persistedEngineMode = persistedMode,
+            availableEffectTypes = availableEffectTypes,
+            previouslyEqSupported = previousEqSupported,
+            previouslyVirtualizerSupported = previousVirtualizerSupported,
+            previouslyBassBoostSupported = previousBassBoostSupported,
+            previouslyLoudnessSupported = previousLoudnessSupported,
+            virtualizerType = AudioEffect.EFFECT_TYPE_VIRTUALIZER,
+            bassBoostType = AudioEffect.EFFECT_TYPE_BASS_BOOST,
+            loudnessType = AudioEffect.EFFECT_TYPE_LOUDNESS_ENHANCER
+        )
+
+        val eqInitialized = prefs[Keys.EQ_INITIALIZED]
+        val engineChanged = persistedMode != null && persistedMode != resolved.engineMode
+        if (forceResetProfiles || eqInitialized != true || prefs[Keys.PROFILES].isNullOrBlank() || engineChanged) {
+            prefs[Keys.EQ_ENGINE_MODE] = resolved.engineMode.ordinal
+            prefs[Keys.PROFILES] = Json.encodeToString(
+                getProfilesByBandCount(resolved.engineMode.defaultBandCount)
+            )
+            prefs[Keys.EQ_INITIALIZED] = true
+        }
+
+        if (resolved.hasQueriedEffects || forceResetProfiles) {
+            prefs[Keys.EQ_SUPPORTED] = resolved.eqSupported
+            prefs[Keys.VIRTUALIZER_SUPPORTED] = resolved.virtualizerSupported
+            prefs[Keys.BASS_BOOST_SUPPORTED] = resolved.bassBoostSupported
+            prefs[Keys.LOUDNESS_SUPPORTED] = resolved.loudnessSupported
+        }
+        return resolved
     }
 
     fun release() {
         synchronized(sessionLock) {
-            setSessionLocked(EqSession(SessionType.Internal, NO_SESSION_ID, false))
-            eqEngine?.release()
-            eqEngine = null
+            externalHandoffCheckJob?.cancel()
+            externalHandoffCheckJob = null
+            closeExternalSessionLocked()
+            releaseEngineLocked()
+            eqSession = EqSession(SessionType.Internal, NO_SESSION_ID, false)
         }
     }
 
@@ -590,11 +687,14 @@ class EqualizerManager(
 
     suspend fun setCurrentProfile(eqProfile: EqProfile) {
         val targetBandCount = equalizerSettings.value.eqState.preferredBandCount
-        val adaptedProfile = if (eqProfile.numberOfBands == targetBandCount) {
-            eqProfile
-        } else if (equalizerSettings.value.bandCapabilities.isBandCountSupported(eqProfile.numberOfBands) &&
+        if (eqProfile.numberOfBands != targetBandCount &&
+            equalizerSettings.value.bandCapabilities.isBandCountSupported(eqProfile.numberOfBands) &&
             setBandCount(eqProfile.numberOfBands, eqProfile)
         ) {
+            return
+        }
+
+        val adaptedProfile = if (eqProfile.numberOfBands == targetBandCount) {
             eqProfile
         } else {
             eqProfile.adaptToBandCount(targetBandCount)
@@ -625,7 +725,6 @@ class EqualizerManager(
             isCustom = true
         )
         setCustomProfile(newCustomProfile, fromUser = true)
-        eqEngine?.setBandGain(band, gainInDb)
     }
 
     suspend fun flattenEqualizerBands() {
@@ -640,9 +739,6 @@ class EqualizerManager(
             isCustom = true
         )
         setCustomProfile(flatProfile, fromUser = true)
-        levels.indices.forEach { band ->
-            eqEngine?.setBandGain(band, 0f)
-        }
     }
 
     private suspend fun setCustomProfile(profile: EqProfile, fromUser: Boolean) {
@@ -662,25 +758,15 @@ class EqualizerManager(
 
     fun setSessionId(audioSessionId: Int, eqState: EqState = this.equalizerSettings.value.eqState) {
         val normalizedSessionId = if (audioSessionId > 0) audioSessionId else NO_SESSION_ID
-        var deviceToApply: AudioDevice? = null
-        synchronized(sessionLock) {
-            if (normalizedSessionId == NO_SESSION_ID) {
-                eqEngine?.release()
-                eqEngine = null
-            } else {
-                deviceToApply = ensureEngineLocked(normalizedSessionId, eqState)
-            }
-            setSessionLocked(
-                newSession = eqSession.copy(
-                    id = normalizedSessionId,
-                    type = if (eqState.isUsable) {
-                        SessionType.Internal
-                    } else {
-                        SessionType.External
-                    }
-                ),
+        val deviceToApply = synchronized(sessionLock) {
+            syncSessionAndEngineLocked(
+                sessionId = normalizedSessionId,
+                isActive = eqSession.active,
                 eqState = eqState
             )
+        }
+        if (normalizedSessionId != NO_SESSION_ID && !eqState.supported) {
+            initializeEqualizerInBackground()
         }
         if (deviceToApply != null) {
             eqScope.launch(IO) {
@@ -690,20 +776,10 @@ class EqualizerManager(
     }
 
     fun setSessionIsActive(isActive: Boolean, eqState: EqState = this.equalizerSettings.value.eqState) {
-        var deviceToApply: AudioDevice? = null
-        synchronized(sessionLock) {
-            if (isActive) {
-                deviceToApply = ensureEngineLocked(eqSession.id, eqState)
-            }
-            setSessionLocked(
-                newSession = eqSession.copy(
-                    active = isActive,
-                    type = if (eqState.isUsable) {
-                        SessionType.Internal
-                    } else {
-                        SessionType.External
-                    }
-                ),
+        val deviceToApply = synchronized(sessionLock) {
+            syncSessionAndEngineLocked(
+                sessionId = eqSession.id,
+                isActive = isActive,
                 eqState = eqState
             )
         }
@@ -714,78 +790,188 @@ class EqualizerManager(
         }
     }
 
-    private fun ensureEngineLocked(sessionId: Int, eqState: EqState): AudioDevice? {
-        if (!shouldCreateEqEngine(sessionId, eqEngine?.sessionId, eqState)) {
+    private fun syncSessionAndEngineLocked(
+        sessionId: Int,
+        isActive: Boolean,
+        eqState: EqState,
+        profileOverride: EqProfile? = null
+    ): AudioDevice? {
+        if (eqSession.id != sessionId) {
+            externalHandoffCheckJob?.cancel()
+            externalHandoffCheckJob = null
+        }
+
+        if (eqState == EqState.Unspecified) {
+            eqSession = eqSession.copy(id = sessionId, active = isActive)
+            if (sessionId == NO_SESSION_ID) {
+                externalHandoffCheckJob?.cancel()
+                externalHandoffCheckJob = null
+                closeExternalSessionLocked()
+                releaseEngineLocked()
+            }
             return null
         }
-        eqEngine?.release()
+
+        eqSession = EqSession(
+            type = if (eqState.isUsable) SessionType.Internal else SessionType.External,
+            id = sessionId,
+            active = isActive
+        )
+
+        publishBandCapabilitiesLocked(sessionId, eqState)
+
+        if (sessionId == NO_SESSION_ID || eqState.isDisabledByReason) {
+            externalHandoffCheckJob?.cancel()
+            externalHandoffCheckJob = null
+            closeExternalSessionLocked()
+            releaseEngineLocked()
+            return pendingDevice?.takeIf { eqState.supported }
+        }
+
+        if (eqState.isUsable) {
+            val closedExternal = closeExternalSessionLocked()
+            val engine = eqEngine
+            if (shouldCreateEqEngine(
+                    sessionId = sessionId,
+                    eqState = eqState,
+                    isSessionActive = isActive,
+                    currentEngineSessionId = engine?.sessionId,
+                    currentEngineMode = engine?.engineMode,
+                    currentEngineBandCount = engine?.bandCount,
+                    currentEngineReady = engine?.isReady == true,
+                    currentEngineHasControl = engine?.hasControl == true
+                )
+            ) {
+                recreateEngineLocked(sessionId, eqState)
+            }
+
+            if (isActive) {
+                applyEngineWithRecoveryLocked(
+                    sessionId = sessionId,
+                    state = eqState,
+                    profile = profileOverride ?: equalizerSettings.value.currentProfile
+                )
+                if (closedExternal) {
+                    scheduleExternalHandoffCheckLocked(sessionId)
+                }
+            } else {
+                externalHandoffCheckJob?.cancel()
+                externalHandoffCheckJob = null
+                disableEngineLocked(eqEngine)
+            }
+        } else {
+            externalHandoffCheckJob?.cancel()
+            externalHandoffCheckJob = null
+            releaseEngineLocked()
+            if (isActive) {
+                openExternalSessionLocked(sessionId)
+            } else {
+                closeExternalSessionLocked()
+            }
+        }
+
+        return pendingDevice?.takeIf { eqState.supported }
+    }
+
+    private fun publishBandCapabilitiesLocked(sessionId: Int, eqState: EqState) {
+        if (eqState == EqState.Unspecified || !eqState.supported) {
+            return
+        }
+        when (eqState.engineMode) {
+            EqEngineMode.DynamicsProcessing -> {
+                if (_bandCapabilities.value != DynamicsProcessingEngine.BAND_CAPABILITIES) {
+                    setBandCapabilities(DynamicsProcessingEngine.BAND_CAPABILITIES)
+                }
+            }
+
+            EqEngineMode.Basic -> {
+                if (_bandCapabilities.value == EqBandCapabilities.Empty) {
+                    val activeBasicEngine = eqEngine?.takeIf {
+                        it.isReady && it.engineMode == EqEngineMode.Basic
+                    }
+                    if (activeBasicEngine != null) {
+                        setBandCapabilities(activeBasicEngine.bandCapabilities)
+                    } else if (sessionId != NO_SESSION_ID && !eqState.isDisabledByReason && !eqState.isUsable) {
+                        runCatching {
+                            val probe = BasicEQEngine(sessionId)
+                            try {
+                                if (probe.isReady) {
+                                    setBandCapabilities(probe.bandCapabilities)
+                                }
+                            } finally {
+                                probe.release()
+                            }
+                        }.onFailure {
+                            Log.w(TAG, "Failed to probe Basic EQ capabilities", it)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private fun openExternalSessionLocked(sessionId: Int) {
+        if (sessionId == NO_SESSION_ID || openedExternalSessionId == sessionId) {
+            return
+        }
+        closeExternalSessionLocked()
+        val intent = Intent(AudioEffect.ACTION_OPEN_AUDIO_EFFECT_CONTROL_SESSION)
+            .putExtra(AudioEffect.EXTRA_AUDIO_SESSION, sessionId)
+            .putExtra(AudioEffect.EXTRA_PACKAGE_NAME, context.packageName)
+            .putExtra(AudioEffect.EXTRA_CONTENT_TYPE, AudioEffect.CONTENT_TYPE_MUSIC)
+        context.sendBroadcast(intent)
+        openedExternalSessionId = sessionId
+    }
+
+    private fun closeExternalSessionLocked(): Boolean {
+        val sessionToClose = openedExternalSessionId
+        if (sessionToClose == NO_SESSION_ID) {
+            return false
+        }
+        val intent = Intent(AudioEffect.ACTION_CLOSE_AUDIO_EFFECT_CONTROL_SESSION)
+            .putExtra(AudioEffect.EXTRA_PACKAGE_NAME, context.packageName)
+            .putExtra(AudioEffect.EXTRA_AUDIO_SESSION, sessionToClose)
+        context.sendBroadcast(intent)
+        openedExternalSessionId = NO_SESSION_ID
+        return true
+    }
+
+    private fun scheduleExternalHandoffCheckLocked(sessionId: Int) {
+        externalHandoffCheckJob?.cancel()
+        externalHandoffCheckJob = eqScope.launch {
+            delay(EXTERNAL_HANDOFF_CHECK_DELAY_MS.milliseconds)
+            synchronized(sessionLock) {
+                val currentState = equalizerSettings.value.eqState
+                if (!eqSession.active || eqSession.id != sessionId || !currentState.isUsable) {
+                    return@synchronized
+                }
+                val engine = eqEngine
+                if (engine == null || !engine.isReady || !engine.hasControl || !engine.isEnabled) {
+                    Log.w(
+                        TAG,
+                        "EQ engine lost control after closing external session $sessionId; recreating"
+                    )
+                    recreateEngineLocked(sessionId, currentState)
+                    applyEngineWithRecoveryLocked(sessionId = sessionId, state = currentState)
+                }
+            }
+        }
+    }
+
+    private fun recreateEngineLocked(sessionId: Int, eqState: EqState) {
+        releaseEngineLocked()
         val resolvedBandCount = eqState.preferredBandCount.takeIf { it > 0 }
             ?: eqState.engineMode.defaultBandCount
         eqEngine = createEngine(
             mode = eqState.engineMode,
             sessionId = sessionId,
-            bandCount = resolvedBandCount,
-            state = eqState
+            bandCount = resolvedBandCount
         )
-        if (!eqSession.active) {
-            eqEngine?.setEnabled(false)
-        }
-        return pendingDevice
     }
 
-    private fun setSessionLocked(newSession: EqSession, eqState: EqState = this.equalizerSettings.value.eqState) {
-        val oldSession = this.eqSession
-        if (newSession == oldSession)
-            return
-
-        this.eqSession = newSession
-        when (oldSession.type) {
-            SessionType.Internal -> {
-                eqEngine?.setEnabled(false)
-                if (eqState.isDisabledByReason) {
-                    eqEngine?.release()
-                    eqEngine = null
-                }
-            }
-
-            SessionType.External -> {
-                if (oldSession.active && oldSession.id != NO_SESSION_ID) {
-                    val intent = Intent(AudioEffect.ACTION_CLOSE_AUDIO_EFFECT_CONTROL_SESSION)
-                        .putExtra(AudioEffect.EXTRA_PACKAGE_NAME, context.packageName)
-                        .putExtra(AudioEffect.EXTRA_AUDIO_SESSION, oldSession.id)
-
-                    context.sendBroadcast(intent)
-                }
-            }
-        }
-
-        if (!eqState.isDisabledByReason && newSession.active && newSession.id != NO_SESSION_ID) {
-            when (newSession.type) {
-                SessionType.Internal -> {
-                    if (newSession.id != this.eqEngine?.sessionId) {
-                        eqEngine?.release()
-                        val resolvedBandCount = eqState.preferredBandCount.takeIf { it > 0 }
-                            ?: eqState.engineMode.defaultBandCount
-                        eqEngine = createEngine(
-                            mode = eqState.engineMode,
-                            sessionId = newSession.id,
-                            bandCount = resolvedBandCount,
-                            state = eqState
-                        )
-                    }
-                    eqEngine?.setEnabled(true)
-                }
-
-                SessionType.External -> {
-                    val intent = Intent(AudioEffect.ACTION_OPEN_AUDIO_EFFECT_CONTROL_SESSION)
-                        .putExtra(AudioEffect.EXTRA_AUDIO_SESSION, newSession.id)
-                        .putExtra(AudioEffect.EXTRA_PACKAGE_NAME, context.packageName)
-                        .putExtra(AudioEffect.EXTRA_CONTENT_TYPE, AudioEffect.CONTENT_TYPE_MUSIC)
-
-                    context.sendBroadcast(intent)
-                }
-            }
-        }
+    private fun releaseEngineLocked() {
+        eqEngine?.release()
+        eqEngine = null
     }
 
     suspend fun setEqualizerState(state: EqState, newProfile: EqProfile? = null) {
@@ -802,23 +988,50 @@ class EqualizerManager(
                 }
             }
         }
-        if (newProfile != null) {
-            applyChangesToEngine(state = state, profile = newProfile)
-        } else {
-            applyChangesToEngine(state = state)
+        val deviceToApply = synchronized(sessionLock) {
+            syncSessionAndEngineLocked(
+                sessionId = eqSession.id,
+                isActive = eqSession.active,
+                eqState = state,
+                profileOverride = newProfile
+            )
+        }
+        if (deviceToApply != null) {
+            setCurrentDevice(deviceToApply)
         }
     }
 
     suspend fun setProMode(proModeEnabled: Boolean) {
+        val currentSettings = equalizerSettings.value
+        val currentState = currentSettings.eqState
         if (!proModeEnabled) {
             val newBandCount = minOf(
-                equalizerSettings.value.eqState.preferredBandCount,
-                equalizerSettings.value.bandCapabilities.maxBandCountInNormalMode
+                currentState.preferredBandCount,
+                currentSettings.bandCapabilities.maxBandCountInNormalMode
             )
-            setBandCount(newBandCount)
+            if (newBandCount != currentState.preferredBandCount &&
+                currentSettings.bandCapabilities.hasMultipleBandConfigurations &&
+                currentSettings.bandCapabilities.isBandCountSupported(newBandCount)
+            ) {
+                synchronized(sessionLock) {
+                    eqEngine?.let { engine ->
+                        if (!engine.setBandCount(newBandCount)) {
+                            releaseEngineLocked()
+                        }
+                    }
+                }
+                setEqualizerState(
+                    state = currentState.copy(
+                        proMode = false,
+                        preferredBandCount = newBandCount
+                    ),
+                    newProfile = getEmptyCustomProfile(bandCount = newBandCount)
+                )
+                return
+            }
         }
         setEqualizerState(
-            state = equalizerSettings.value.eqState.copy(
+            state = currentState.copy(
                 proMode = proModeEnabled
             )
         )
@@ -857,16 +1070,20 @@ class EqualizerManager(
 
         val bandCapabilities = equalizerSettings.value.bandCapabilities
         if (bandCapabilities.hasMultipleBandConfigurations &&
-            bandCapabilities.isBandCountSupported(bandCount)) {
-            eqEngine?.let { engine ->
-                if (engine.setBandCount(bandCount)) {
-                    setEqualizerState(
-                        state = equalizerSettings.value.eqState.copy(preferredBandCount = bandCount),
-                        newProfile = profileAfterChange
-                    )
-                    return true
+            bandCapabilities.isBandCountSupported(bandCount)
+        ) {
+            synchronized(sessionLock) {
+                eqEngine?.let { engine ->
+                    if (!engine.setBandCount(bandCount)) {
+                        releaseEngineLocked()
+                    }
                 }
             }
+            setEqualizerState(
+                state = equalizerSettings.value.eqState.copy(preferredBandCount = bandCount),
+                newProfile = profileAfterChange
+            )
+            return true
         }
         return false
     }
@@ -1066,7 +1283,6 @@ class EqualizerManager(
 
     suspend fun searchAutoEqHeadphones(query: String) = eqRepository.searchHeadphones(query)
 
-    @OptIn(ExperimentalSerializationApi::class)
     suspend fun parseProfilesFromUri(uri: Uri): Result<List<EqProfile>> = withContext(IO) {
         runCatching {
             val mimeType = context.contentResolver.getType(uri)
@@ -1077,17 +1293,10 @@ class EqualizerManager(
                 throw IllegalArgumentException("Invalid MIME type: $mimeType")
             }
 
-            context.contentResolver.openInputStream(uri)?.buffered()?.use { bufferedStream ->
-                bufferedStream.mark(1024)
-                val reader = JsonReader(bufferedStream.reader())
-                if (reader.peek() != JsonToken.BEGIN_ARRAY) {
-                    throw IllegalArgumentException("Not a JSON array")
-                }
-
-                bufferedStream.reset()
-
-                Json.decodeFromStream<List<EqProfile>>(bufferedStream)
+            val rawJson = context.contentResolver.openInputStream(uri)?.use { stream ->
+                stream.readBytes().decodeToString()
             } ?: throw IllegalStateException("Could not open stream for $uri")
+            parseEqProfilesJson(rawJson)
         }
     }
 
@@ -1139,26 +1348,29 @@ class EqualizerManager(
     private fun createEngine(
         mode: EqEngineMode,
         sessionId: Int,
-        bandCount: Int,
-        state: EqState = this.equalizerSettings.value.eqState
+        bandCount: Int
     ): EQEngine? {
         return runCatching {
-            if (EqEngineMode.isSwitchingSupported()) when (mode) {
+            val candidate = if (EqEngineMode.isSwitchingSupported()) when (mode) {
                 EqEngineMode.Basic -> BasicEQEngine(sessionId)
                 EqEngineMode.DynamicsProcessing -> DynamicsProcessingEngine(sessionId, bandCount)
             } else {
                 BasicEQEngine(sessionId)
             }
-        }.onSuccess { newEngine ->
-            applyChangesToEngine(engine = newEngine, state = state)
-            setBandCapabilities(newEngine.bandCapabilities)
+            if (!candidate.isReady) {
+                Log.w(TAG, "Created EQ engine ($mode) on session $sessionId is not ready; releasing")
+                candidate.release()
+                null
+            } else {
+                setBandCapabilities(candidate.bandCapabilities)
+                candidate
+            }
         }.onFailure {
             Log.e(TAG, "Failed to open EQ session", it)
         }.getOrNull()
     }
 
     private fun applyChangesToEngine(
-        engine: EQEngine? = this.eqEngine,
         state: EqState = this.equalizerSettings.value.eqState,
         profile: EqProfile = this.equalizerSettings.value.currentProfile,
         bassBoostState: BassBoostState = this.equalizerSettings.value.bassBoost,
@@ -1167,9 +1379,28 @@ class EqualizerManager(
         compressorState: CompressorState = this.equalizerSettings.value.compressor,
         limiterState: LimiterState = this.equalizerSettings.value.limiter
     ) {
-        engine?.let {
-            applyEngine(
-                engine = it,
+        synchronized(sessionLock) {
+            val sessionId = eqSession.id
+            if (!state.isUsable || !eqSession.active || sessionId == NO_SESSION_ID) {
+                disableEngineLocked(eqEngine)
+                return
+            }
+            val engine = eqEngine
+            if (shouldCreateEqEngine(
+                    sessionId = sessionId,
+                    eqState = state,
+                    isSessionActive = true,
+                    currentEngineSessionId = engine?.sessionId,
+                    currentEngineMode = engine?.engineMode,
+                    currentEngineBandCount = engine?.bandCount,
+                    currentEngineReady = engine?.isReady == true,
+                    currentEngineHasControl = engine?.hasControl == true
+                )
+            ) {
+                recreateEngineLocked(sessionId, state)
+            }
+            applyEngineWithRecoveryLocked(
+                sessionId = sessionId,
                 state = state,
                 profile = profile,
                 bassBoostState = bassBoostState,
@@ -1178,6 +1409,60 @@ class EqualizerManager(
                 compressorState = compressorState,
                 limiterState = limiterState
             )
+        }
+    }
+
+    private fun applyEngineWithRecoveryLocked(
+        sessionId: Int,
+        state: EqState,
+        profile: EqProfile = this.equalizerSettings.value.currentProfile,
+        bassBoostState: BassBoostState = this.equalizerSettings.value.bassBoost,
+        virtualizerState: VirtualizerState = this.equalizerSettings.value.virtualizer,
+        loudnessGainState: LoudnessGainState = this.equalizerSettings.value.loudnessGain,
+        compressorState: CompressorState = this.equalizerSettings.value.compressor,
+        limiterState: LimiterState = this.equalizerSettings.value.limiter
+    ): Boolean {
+        val engine = this.eqEngine ?: return false
+        if (applyEngine(
+                engine = engine,
+                state = state,
+                profile = profile,
+                bassBoostState = bassBoostState,
+                virtualizerState = virtualizerState,
+                loudnessGainState = loudnessGainState,
+                compressorState = compressorState,
+                limiterState = limiterState
+            )
+        ) {
+            return true
+        }
+
+        Log.w(TAG, "EQ engine failed to activate on session $sessionId; recreating engine")
+        recreateEngineLocked(sessionId, state)
+        val recoveredEngine = this.eqEngine ?: return false
+        return applyEngine(
+            engine = recoveredEngine,
+            state = state,
+            profile = profile,
+            bassBoostState = bassBoostState,
+            virtualizerState = virtualizerState,
+            loudnessGainState = loudnessGainState,
+            compressorState = compressorState,
+            limiterState = limiterState
+        )
+    }
+
+    private fun disableEngineLocked(engine: EQEngine?) {
+        if (engine == null) return
+        runCatching {
+            engine.setEnabled(false)
+            engine.setVirtualizerState(VirtualizerState.Unspecified)
+            engine.setBassBoostState(BassBoostState.Unspecified)
+            engine.setLoudnessGainState(LoudnessGainState.Unspecified)
+            engine.setCompressorState(CompressorState.Unspecified)
+            engine.setLimiterState(LimiterState.Unspecified)
+        }.onFailure {
+            Log.w(TAG, "Error disabling EQ engine", it)
         }
     }
 
@@ -1190,11 +1475,13 @@ class EqualizerManager(
         loudnessGainState: LoudnessGainState,
         compressorState: CompressorState,
         limiterState: LimiterState
-    ) {
-        runCatching {
+    ): Boolean {
+        return runCatching {
             if (state.isUsable) {
                 // Apply EQ
-                engine.setEnabled(true)
+                if (!engine.setEnabled(true) || !engine.hasControl) {
+                    return@runCatching false
+                }
                 engine.setProfile(profile)
 
                 // Apply Bass Boost
@@ -1241,17 +1528,15 @@ class EqualizerManager(
                         engine.setLimiterState(LimiterState.Unspecified)
                     }
                 }.onFailure { Log.e(TAG, "Error setting up limiter!", it) }
+
+                engine.isReady && engine.hasControl && engine.isEnabled
             } else {
-                engine.setEnabled(false)
-                engine.setVirtualizerState(VirtualizerState.Unspecified)
-                engine.setBassBoostState(BassBoostState.Unspecified)
-                engine.setLoudnessGainState(LoudnessGainState.Unspecified)
-                engine.setCompressorState(CompressorState.Unspecified)
-                engine.setLimiterState(LimiterState.Unspecified)
+                disableEngineLocked(engine)
+                true
             }
         }.onFailure {
             Log.e(TAG, "Error setting up EQ engine", it)
-        }
+        }.getOrDefault(false)
     }
 
     private fun buildEqualizerSettings(
@@ -1291,10 +1576,10 @@ class EqualizerManager(
 
         val currentProfile = runCatching {
             Json.decodeFromString<EqProfile>(prefs[Keys.PROFILE].orEmpty().trim())
-        }.getOrElse {
-            profiles.firstOrNull()
-                ?: getEmptyCustomProfile(eqState.preferredBandCount)
-        }
+        }.getOrNull()
+            ?.takeIf { it.isValid }
+            ?: profiles.firstOrNull()
+            ?: getEmptyCustomProfile(eqState.preferredBandCount)
 
         val autoEqProfiles = runCatching {
             Json.decodeFromString<List<AutoEqProfile>>(prefs[Keys.AUTO_EQ_PROFILES].orEmpty().trim())
@@ -1397,17 +1682,48 @@ class EqualizerManager(
         resetConfigurationWithNewEngineMode(equalizerSettings.value.eqState.engineMode)
     }
 
-    private suspend fun resetConfigurationWithNewEngineMode(newEngineMode: EqEngineMode) {
-        setBandCapabilities(EqBandCapabilities.Empty)
-        context.eqDataStore.edit {
-            it.clear()
+    private suspend fun resetConfigurationWithNewEngineMode(newEngineMode: EqEngineMode) =
+        withContext(NonCancellable + IO) {
+            configMutex.withLock {
+                setBandCapabilities(EqBandCapabilities.Empty)
+                synchronized(sessionLock) {
+                    externalHandoffCheckJob?.cancel()
+                    externalHandoffCheckJob = null
+                    closeExternalSessionLocked()
+                    releaseEngineLocked()
+                }
+                val availableEffectTypes = queryAvailableEffectTypes()
+                var shouldRetryQuery = false
+                try {
+                    context.eqDataStore.edit { prefs ->
+                        val previousEqSupported = prefs[Keys.EQ_SUPPORTED] ?: false
+                        val previousVirtualizerSupported = prefs[Keys.VIRTUALIZER_SUPPORTED] ?: false
+                        val previousBassBoostSupported = prefs[Keys.BASS_BOOST_SUPPORTED] ?: false
+                        val previousLoudnessSupported = prefs[Keys.LOUDNESS_SUPPORTED] ?: false
+                        prefs.clear()
+                        val resolved = applyEqualizerInitialization(
+                            prefs = prefs,
+                            requestedEngineMode = newEngineMode,
+                            availableEffectTypes = availableEffectTypes,
+                            previousEqSupported = previousEqSupported,
+                            previousVirtualizerSupported = previousVirtualizerSupported,
+                            previousBassBoostSupported = previousBassBoostSupported,
+                            previousLoudnessSupported = previousLoudnessSupported,
+                            forceResetProfiles = true
+                        )
+                        shouldRetryQuery = !resolved.hasQueriedEffects && !resolved.eqSupported
+                    }
+                } catch (e: Exception) {
+                    if (e is CancellationException) throw e
+                    Log.e(TAG, "The EQ couldn't be reset cleanly.", e)
+                }
+                if (shouldRetryQuery) {
+                    scheduleSupportRecheck()
+                } else {
+                    supportRecheckAttempts = 0
+                }
+            }
         }
-        synchronized(sessionLock) {
-            eqEngine?.release()
-            eqEngine = null
-        }
-        initializeEqualizer(newEngineMode)
-    }
 
     interface Keys {
         companion object {
@@ -1470,6 +1786,10 @@ class EqualizerManager(
         private const val TAG = "EqualizerManager"
 
         private const val NO_SESSION_ID = 0
+        private const val EXTERNAL_HANDOFF_CHECK_DELAY_MS = 200L
+        private const val SUPPORT_RECHECK_DELAY_MS = 1000L
+        private const val MAX_SUPPORT_RECHECK_ATTEMPTS = 5
+        private val EFFECT_QUERY_RETRY_DELAYS_MS = longArrayOf(0L, 150L, 350L)
 
         const val MINIMUM_LOUDNESS_GAIN = 0f
         const val MAXIMUM_LOUDNESS_GAIN = 40f
@@ -1491,13 +1811,96 @@ class EqualizerManager(
     }
 }
 
+internal data class ResolvedEqualizerSupport(
+    val engineMode: EqEngineMode,
+    val eqSupported: Boolean,
+    val virtualizerSupported: Boolean,
+    val bassBoostSupported: Boolean,
+    val loudnessSupported: Boolean,
+    val hasQueriedEffects: Boolean
+)
+
+internal fun resolveEqualizerSupport(
+    requestedEngineMode: EqEngineMode?,
+    persistedEngineMode: EqEngineMode?,
+    availableEffectTypes: Set<UUID>,
+    previouslyEqSupported: Boolean,
+    previouslyVirtualizerSupported: Boolean,
+    previouslyBassBoostSupported: Boolean,
+    previouslyLoudnessSupported: Boolean,
+    virtualizerType: UUID,
+    bassBoostType: UUID,
+    loudnessType: UUID
+): ResolvedEqualizerSupport {
+    val preferredMode = requestedEngineMode ?: persistedEngineMode ?: EqEngineMode.Auto
+    if (availableEffectTypes.isEmpty()) {
+        return ResolvedEqualizerSupport(
+            engineMode = preferredMode,
+            eqSupported = previouslyEqSupported,
+            virtualizerSupported = previouslyVirtualizerSupported,
+            bassBoostSupported = previouslyBassBoostSupported,
+            loudnessSupported = previouslyLoudnessSupported,
+            hasQueriedEffects = false
+        )
+    }
+
+    val effectiveMode = if (
+        requestedEngineMode == null &&
+        preferredMode == EqEngineMode.DynamicsProcessing &&
+        preferredMode.type !in availableEffectTypes &&
+        EqEngineMode.Basic.type in availableEffectTypes
+    ) {
+        EqEngineMode.Basic
+    } else {
+        preferredMode
+    }
+
+    return ResolvedEqualizerSupport(
+        engineMode = effectiveMode,
+        eqSupported = effectiveMode.type in availableEffectTypes,
+        virtualizerSupported = virtualizerType in availableEffectTypes,
+        bassBoostSupported = bassBoostType in availableEffectTypes,
+        loudnessSupported = loudnessType in availableEffectTypes,
+        hasQueriedEffects = true
+    )
+}
+
 internal fun shouldCreateEqEngine(
     sessionId: Int,
+    eqState: EqState,
+    isSessionActive: Boolean,
     currentEngineSessionId: Int?,
-    eqState: EqState
+    currentEngineMode: EqEngineMode?,
+    currentEngineBandCount: Int?,
+    currentEngineReady: Boolean,
+    currentEngineHasControl: Boolean
 ): Boolean {
-    return sessionId > 0 &&
-        eqState != EqState.Unspecified &&
-        !eqState.isDisabledByReason &&
-        currentEngineSessionId != sessionId
+    if (sessionId <= 0 || eqState == EqState.Unspecified || !eqState.isUsable) {
+        return false
+    }
+    if (currentEngineSessionId != sessionId || !currentEngineReady) {
+        return true
+    }
+    if (currentEngineMode != eqState.engineMode) {
+        return true
+    }
+    if (eqState.engineMode == EqEngineMode.DynamicsProcessing) {
+        val expectedBandCount = eqState.preferredBandCount.takeIf { it > 0 }
+            ?: eqState.engineMode.defaultBandCount
+        if (currentEngineBandCount != expectedBandCount) {
+            return true
+        }
+    }
+    if (isSessionActive && !currentEngineHasControl) {
+        return true
+    }
+    return false
+}
+
+internal fun parseEqProfilesJson(rawJson: String): List<EqProfile> {
+    val trimmed = rawJson.trimStart('\uFEFF', ' ', '\t', '\r', '\n')
+    if (!trimmed.startsWith('[')) {
+        throw IllegalArgumentException("Not a JSON array")
+    }
+    return Json.decodeFromString<List<EqProfile>>(trimmed)
 }

@@ -22,6 +22,7 @@ import com.ttop.audiodeck.data.model.lyrics.LyricsFile
 import com.ttop.audiodeck.data.model.lyrics.LyricsSource
 import com.ttop.audiodeck.data.model.lyrics.ParsedLyrics
 import com.ttop.audiodeck.data.model.lyrics.RawLyrics
+import com.ttop.audiodeck.data.model.lyrics.SyncedLyrics
 import com.ttop.audiodeck.data.remote.lyrics.LyricsDownloadService
 import com.ttop.audiodeck.data.remote.lyrics.LyricsProviderParams
 import com.ttop.audiodeck.extensions.media.isArtistNameUnknown
@@ -29,10 +30,10 @@ import com.ttop.audiodeck.util.GLOBAL_LYRICS_DELAY
 import com.ttop.audiodeck.util.MARK_INSTRUMENTAL_TRACKS_BY_TITLE
 import com.ttop.audiodeck.util.USE_GLOBAL_LYRICS_DELAY
 import org.mozilla.universalchardet.UniversalDetector
-import java.io.BufferedInputStream
 import java.io.File
+import java.io.InputStream
+import java.net.URLDecoder
 import java.nio.charset.Charset
-import java.util.regex.Pattern
 
 interface LyricsRepository {
     suspend fun parseRawLyrics(song: Song, rawLyrics: RawLyrics): ParsedLyrics
@@ -51,6 +52,30 @@ interface LyricsRepository {
 
     suspend fun writableUris(song: Song): List<Uri>
     suspend fun deleteAllLyrics()
+}
+
+suspend fun LyricsRepository.findFirstSyncedLyrics(
+    song: Song,
+    allowDownload: Boolean = true
+): SyncedLyrics? {
+    val sources = listOf(
+        LyricsSource.File,
+        LyricsSource.Embedded,
+        LyricsSource.Downloaded
+    )
+    for (source in sources) {
+        val rawLyrics = when (source) {
+            LyricsSource.File -> fileLyrics(song)
+            LyricsSource.Embedded -> embeddedLyrics(song)
+            LyricsSource.Downloaded -> storedLyrics(song, allowDownload)
+        } ?: continue
+        when (val parsed = parseRawLyrics(song, rawLyrics)) {
+            is ParsedLyrics.Instrumental -> return null
+            is ParsedLyrics.Synced -> return parsed.lyrics
+            else -> continue
+        }
+    }
+    return null
 }
 
 class RealLyricsRepository(
@@ -75,17 +100,16 @@ class RealLyricsRepository(
         try {
             return when (rawLyrics) {
                 is RawLyrics.File -> {
+                    val orderedParsers = when (rawLyrics.file.format) {
+                        LyricsFile.Format.LRC -> listOf(lrcLyricsParser, ttmlLyricsParser)
+                        LyricsFile.Format.TTML -> listOf(ttmlLyricsParser, lrcLyricsParser)
+                    }
                     parseTextLyrics(
                         song = song,
                         lyrics = rawLyrics.lyrics,
                         ignoreBlankLines = ignoreBlankLines,
                         markInstrumentalByTitle = markInstrumentalByTitle,
-                        lyricsParsers = listOf(
-                            when (rawLyrics.file.format) {
-                                LyricsFile.Format.LRC -> lrcLyricsParser
-                                LyricsFile.Format.TTML -> ttmlLyricsParser
-                            }
-                        )
+                        lyricsParsers = orderedParsers
                     )
                 }
 
@@ -205,15 +229,10 @@ class RealLyricsRepository(
                     ?.let { runCatching { it.toUri() }.getOrNull() }
             if (safLyricsUri != null) {
                 val uriText = safLyricsUri.toString()
-                val format = if (uriText.lowercase().endsWith(".ttml")) {
-                    LyricsFile.Format.TTML
-                } else {
-                    LyricsFile.Format.LRC
-                }
+                val format = detectLyricsFormatFromUri(uriText)
                 val lyrics = runCatching {
-                    context.contentResolver.openInputStream(safLyricsUri)?.buffered()?.use { stream ->
-                        val charset = detectEncoding(stream)
-                        stream.reader(charset).use { it.readText() }
+                    context.contentResolver.openInputStream(safLyricsUri)?.use { stream ->
+                        readLyricsText(stream)
                     }
                 }.getOrNull()
                 if (!lyrics.isNullOrEmpty()) {
@@ -225,9 +244,8 @@ class RealLyricsRepository(
             for (file in findLyricsFiles(song)) {
                 val actualFile = File(file.path)
                 val lyrics = runCatching {
-                    actualFile.inputStream().buffered().use { stream ->
-                        val charset = detectEncoding(stream)
-                        stream.reader(charset).use { it.readText() }
+                    actualFile.inputStream().use { stream ->
+                        readLyricsText(stream)
                     }
                 }.getOrNull() ?: continue
 
@@ -341,7 +359,7 @@ class RealLyricsRepository(
                     LyricsSource.Embedded -> RawLyrics.Embedded(null)
                     LyricsSource.Downloaded -> RawLyrics.Stored()
                 }
-                if (originalLyrics.lyrics != content) {
+                if (originalLyrics.lyrics.orEmpty() != content) {
                     RawLyrics.Edited(
                         originalLyrics = originalLyrics,
                         newContent = content
@@ -353,12 +371,18 @@ class RealLyricsRepository(
                 return null
             }
 
-            return editedLyrics.all {
-                when (it.originalLyrics) {
+            var allSucceeded = true
+            for (edited in editedLyrics) {
+                val succeeded = when (edited.originalLyrics) {
                     is RawLyrics.Embedded -> {
                         runCatching {
                             val metadataWriter = MetadataWriter()
-                            metadataWriter.propertyMap(hashMapOf(MetadataReader.LYRICS to it.newContent))
+                            metadataWriter.propertyMap(
+                                hashMapOf(
+                                    MetadataReader.LYRICS to edited.newContent,
+                                    "UNSYNCEDLYRICS" to null
+                                )
+                            )
                             metadataWriter.write(this.context, EditTarget.song(song)).isSuccess
                         }.getOrDefault(false).also { success ->
                             if (success) removeCachedLyrics(LyricsSource.Embedded, song.id)
@@ -369,9 +393,9 @@ class RealLyricsRepository(
                         runCatching {
                             lyricsDao.upsertDownloadedLyrics(
                                 songId = song.id,
-                                lyrics = it.newContent,
-                                provider = it.newContentProvider,
-                                instrumental = it.instrumental
+                                lyrics = edited.newContent,
+                                provider = edited.newContentProvider,
+                                instrumental = edited.instrumental
                             )
                             true
                         }.getOrDefault(false).also { success ->
@@ -381,7 +405,11 @@ class RealLyricsRepository(
 
                     else -> false
                 }
+                if (!succeeded) {
+                    allSucceeded = false
+                }
             }
+            return allSucceeded
         } catch (e: Exception) {
             Log.e(TAG, "Error while saving lyrics for song ${song.data}", e)
         }
@@ -397,6 +425,9 @@ class RealLyricsRepository(
         lyricsDao.removeLyrics()
         synchronized(cachedRawLyrics) {
             cachedRawLyrics.evictAll()
+        }
+        synchronized(cachedUserOffsets) {
+            cachedUserOffsets.evictAll()
         }
     }
 
@@ -441,53 +472,32 @@ class RealLyricsRepository(
     private fun findLyricsFiles(song: Song): List<LyricsFile> {
         val songFile = File(song.data)
         val parentDir = songFile.parentFile ?: return emptyList()
-
-        val baseNames = listOf(
-            songFile.nameWithoutExtension,
-            "${song.artistName} - ${song.title}"
-        ).filter { it.isNotBlank() }.map { Pattern.quote(it) }
-
-        val patterns = baseNames.map { base ->
-            Regex(".*$base.*\\.(lrc|ttml)", RegexOption.IGNORE_CASE)
-        }
-
-        return parentDir.listFiles()
-            ?.filter { file -> file.isFile && patterns.any { it.matches(file.name) } }
-            ?.mapNotNull { file ->
-                val extension = file.extension.lowercase()
-                LyricsFile.Format.entries.firstOrNull { it.value == extension }?.let { format ->
-                    LyricsFile(file.absolutePath, format)
-                }
-            }
+        val filesByName = parentDir.listFiles()
+            ?.filter { it.isFile }
+            ?.associateBy { it.name }
             .orEmpty()
+        if (filesByName.isEmpty()) return emptyList()
+
+        val matchedNames = selectMatchingLyricsFileNames(
+            candidateFileNames = filesByName.keys.toList(),
+            songFileBaseName = songFile.nameWithoutExtension,
+            artistName = song.artistName,
+            title = song.title
+        )
+
+        return matchedNames.mapNotNull { fileName ->
+            val file = filesByName[fileName] ?: return@mapNotNull null
+            val extension = file.extension.lowercase()
+            LyricsFile.Format.entries.firstOrNull { it.value == extension }?.let { format ->
+                LyricsFile(file.absolutePath, format)
+            }
+        }
     }
 
-    private fun detectEncoding(bis: BufferedInputStream): Charset {
-        return if (preferences.getBoolean(FORCE_UTF_8_ENCODING, true)) {
-            Charsets.UTF_8
-        } else {
-            val detector = UniversalDetector()
-            try {
-                bis.mark(BUFFER_SIZE)
-
-                val buf = ByteArray(BUFFER_SIZE)
-                var nread: Int
-                while ((bis.read(buf).also { nread = it }) > 0 && !detector.isDone) {
-                    detector.handleData(buf, 0, nread)
-                }
-
-                detector.dataEnd()
-                detector.detectedCharset?.let {
-                    Charset.forName(it)
-                } ?: Charsets.UTF_8
-            } catch (e: java.io.IOException) {
-                Log.e(TAG, "Couldn't detect lyrics file encoding", e)
-                Charsets.UTF_8
-            } finally {
-                bis.reset()
-                detector.reset()
-            }
-        }
+    private fun readLyricsText(stream: InputStream): String {
+        val bytes = stream.readBytes()
+        val forceUtf8 = preferences.getBoolean(FORCE_UTF_8_ENCODING, true)
+        return decodeLyricsBytes(bytes, forceUtf8)
     }
 
     companion object {
@@ -498,5 +508,82 @@ class RealLyricsRepository(
         private const val BUFFER_SIZE = 4096
         private const val FORCE_UTF_8_ENCODING = "force_utf8_encoding_for_lyrics"
         private const val IGNORE_BLANK_LINES = "ignore_blank_lines_in_lyrics"
+
+        internal fun detectLyricsFormatFromUri(uriString: String): LyricsFile.Format {
+            val base = uriString.substringBefore('?').substringBefore('#')
+            val decoded = runCatching { URLDecoder.decode(base, Charsets.UTF_8.name()) }.getOrDefault(base)
+            return if (decoded.endsWith(".ttml", ignoreCase = true)) {
+                LyricsFile.Format.TTML
+            } else {
+                LyricsFile.Format.LRC
+            }
+        }
+
+        internal fun selectMatchingLyricsFileNames(
+            candidateFileNames: List<String>,
+            songFileBaseName: String,
+            artistName: String,
+            title: String
+        ): List<String> {
+            val supportedExtensions = LyricsFile.Format.entries.map { it.value }.toSet()
+            val normalizedTargets = buildList {
+                songFileBaseName.trim().takeIf { it.isNotEmpty() }?.let { add(it) }
+                if (artistName.isNotBlank() && title.isNotBlank()) {
+                    add("${artistName.trim()} - ${title.trim()}")
+                }
+                title.trim().takeIf { it.isNotEmpty() }?.let { add(it) }
+            }.distinctBy { it.lowercase() }
+
+            if (normalizedTargets.isEmpty()) return emptyList()
+
+            return candidateFileNames
+                .mapNotNull { fileName ->
+                    val dotIndex = fileName.lastIndexOf('.')
+                    if (dotIndex <= 0) return@mapNotNull null
+                    val ext = fileName.substring(dotIndex + 1).lowercase()
+                    if (ext !in supportedExtensions) return@mapNotNull null
+                    val stem = fileName.substring(0, dotIndex)
+
+                    // Priority: exact stem match first, then dot-delimited suffix (e.g. "Song.en.lrc")
+                    val exactIndex = normalizedTargets.indexOfFirst { stem.equals(it, ignoreCase = true) }
+                    if (exactIndex >= 0) {
+                        return@mapNotNull Triple(0, exactIndex, fileName)
+                    }
+                    val suffixIndex = normalizedTargets.indexOfFirst { target ->
+                        stem.length > target.length &&
+                            stem.startsWith(target, ignoreCase = true) &&
+                            stem[target.length] == '.'
+                    }
+                    if (suffixIndex >= 0) {
+                        return@mapNotNull Triple(1, suffixIndex, fileName)
+                    }
+                    null
+                }
+                .sortedWith(compareBy<Triple<Int, Int, String>>({ it.first }, { it.second }, { it.third.lowercase() }))
+                .map { it.third }
+        }
+
+        internal fun decodeLyricsBytes(bytes: ByteArray, forceUtf8: Boolean): String {
+            val charset = if (forceUtf8 || bytes.isEmpty()) {
+                Charsets.UTF_8
+            } else {
+                val detector = UniversalDetector()
+                try {
+                    var offset = 0
+                    while (offset < bytes.size && !detector.isDone) {
+                        val len = minOf(BUFFER_SIZE, bytes.size - offset)
+                        detector.handleData(bytes, offset, len)
+                        offset += len
+                    }
+                    detector.dataEnd()
+                    detector.detectedCharset?.let { detected ->
+                        runCatching { Charset.forName(detected) }.getOrNull()
+                    } ?: Charsets.UTF_8
+                } finally {
+                    detector.reset()
+                }
+            }
+            return String(bytes, charset)
+        }
     }
 }

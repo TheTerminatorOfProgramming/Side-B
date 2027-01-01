@@ -5,12 +5,14 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Process
 import android.provider.MediaStore
+import android.util.Log
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.data.local.ReplayGainTagExtractor
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.data.model.replaygain.ReplayGain
 import com.ttop.audiodeck.data.repository.SongRepository
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -27,9 +29,10 @@ import kotlinx.coroutines.launch
  * in the background across screen transitions.
  */
 class ReplayGainScanManager(
-    private val songRepository: SongRepository
+    private val songRepository: SongRepository,
+    ioDispatcher: CoroutineDispatcher = Dispatchers.IO
 ) {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val scope = CoroutineScope(SupervisorJob() + ioDispatcher)
 
     private val _scanState = MutableStateFlow(ReplayGainScanState())
     val scanState: StateFlow<ReplayGainScanState> = _scanState.asStateFlow()
@@ -46,50 +49,66 @@ class ReplayGainScanManager(
         val appContext = context.applicationContext
         scanJob?.cancel()
         scanJob = scope.launch {
-            _scanState.value = ReplayGainScanState(
-                isPreparing = true,
-                statusMessage = appContext.getString(R.string.rg_scan_preparing)
-            )
-            // Ensure initial library indexing has completed (important during first-launch onboarding).
-            songRepository.initializeWhitelist()
-            val allSongs = songRepository.songs()
-            if (allSongs.isEmpty()) {
+            try {
                 _scanState.value = ReplayGainScanState(
-                    statusMessage = appContext.getString(R.string.rg_scan_no_tracks)
+                    isPreparing = true,
+                    statusMessage = appContext.getString(R.string.rg_scan_preparing)
                 )
-                return@launch
-            }
-            val untagged = allSongs.filter { song ->
-                isUntaggedForReplayGain(ReplayGainTagExtractor.getReplayGain(song))
-            }
-            if (untagged.isEmpty()) {
+                // Ensure initial library indexing has completed (important during first-launch onboarding).
+                songRepository.initializeWhitelist()
+                val allSongs = songRepository.songs()
+                if (allSongs.isEmpty()) {
+                    _scanState.value = ReplayGainScanState(
+                        statusMessage = appContext.getString(R.string.rg_scan_no_tracks)
+                    )
+                    return@launch
+                }
+                val untagged = allSongs.filter { song ->
+                    isUntaggedForReplayGain(ReplayGainTagExtractor.getReplayGain(song))
+                }
+                if (untagged.isEmpty()) {
+                    _scanState.value = ReplayGainScanState(
+                        statusMessage = appContext.getString(R.string.rg_scan_all_tagged)
+                    )
+                    return@launch
+                }
+                val (needsMediaStorePermission, directlyWritable) = untagged.partition { song ->
+                    song.uri.authority == MediaStore.AUTHORITY &&
+                        appContext.checkUriPermission(
+                            song.uri,
+                            Process.myPid(),
+                            Process.myUid(),
+                            Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                        ) != PackageManager.PERMISSION_GRANTED
+                }
+                if (needsMediaStorePermission.isEmpty()) {
+                    // All tracks are already writable (SAF or previously granted MediaStore URIs)
+                    pendingSongs = directlyWritable
+                    startScanInternal(appContext, directlyWritable)
+                } else {
+                    // Limit each MediaStore write permission batch to 200 tracks to keep the system dialog responsive
+                    val mediaStoreBatch = needsMediaStorePermission.take(MAX_MEDIASTORE_WRITE_BATCH)
+                    val batch = directlyWritable + mediaStoreBatch
+                    pendingSongs = batch
+                    _scanState.value = ReplayGainScanState(
+                        isPreparing = false,
+                        totalCount = batch.size,
+                        pendingWriteUris = mediaStoreBatch.map { it.uri }
+                    )
+                }
+            } catch (e: CancellationException) {
+                pendingSongs = emptyList()
                 _scanState.value = ReplayGainScanState(
-                    statusMessage = appContext.getString(R.string.rg_scan_all_tagged)
+                    statusMessage = appContext.getString(R.string.rg_scan_cancelled)
                 )
-                return@launch
-            }
-            val (needsMediaStorePermission, directlyWritable) = untagged.partition { song ->
-                song.uri.authority == MediaStore.AUTHORITY &&
-                    appContext.checkUriPermission(
-                        song.uri,
-                        Process.myPid(),
-                        Process.myUid(),
-                        Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-                    ) != PackageManager.PERMISSION_GRANTED
-            }
-            if (needsMediaStorePermission.isEmpty()) {
-                // All tracks are already writable (SAF or previously granted MediaStore URIs)
-                pendingSongs = directlyWritable
-                startScanInternal(appContext, directlyWritable)
-            } else {
-                // Limit each MediaStore write permission batch to 200 tracks to keep the system dialog responsive
-                val mediaStoreBatch = needsMediaStorePermission.take(MAX_MEDIASTORE_WRITE_BATCH)
-                val batch = directlyWritable + mediaStoreBatch
-                pendingSongs = batch
+                throw e
+            } catch (t: Throwable) {
+                Log.w(TAG, "Failed to prepare ReplayGain scan", t)
+                pendingSongs = emptyList()
                 _scanState.value = ReplayGainScanState(
                     isPreparing = false,
-                    totalCount = batch.size,
-                    pendingWriteUris = mediaStoreBatch.map { it.uri }
+                    isScanning = false,
+                    statusMessage = appContext.getString(R.string.rg_scan_failed)
                 )
             }
         }
@@ -160,6 +179,16 @@ class ReplayGainScanManager(
                 statusMessage = appContext.getString(R.string.rg_scan_cancelled)
             )
             throw e
+        } catch (t: Throwable) {
+            Log.w(TAG, "ReplayGain scan failed unexpectedly", t)
+            pendingSongs = emptyList()
+            _scanState.value = ReplayGainScanState(
+                isScanning = false,
+                isPreparing = false,
+                taggedCount = tagged,
+                skippedCount = skipped,
+                statusMessage = appContext.getString(R.string.rg_scan_failed)
+            )
         }
     }
 
@@ -173,6 +202,7 @@ class ReplayGainScanManager(
     }
 
     companion object {
+        private const val TAG = "ReplayGainScanManager"
         private const val MAX_MEDIASTORE_WRITE_BATCH = 200
 
         internal fun isUntaggedForReplayGain(rg: ReplayGain): Boolean =

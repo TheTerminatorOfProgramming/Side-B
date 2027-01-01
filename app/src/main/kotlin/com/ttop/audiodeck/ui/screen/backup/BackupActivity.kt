@@ -208,7 +208,11 @@ class BackupActivity : AbsThemeActivity() {
         }
 
         ObserveAsEvent(viewModel.backupInfoEvent) { backupFileWithMetadata ->
-            viewModel.setBackupToRestore(backupFileWithMetadata)
+            if (backupFileWithMetadata != null) {
+                viewModel.setBackupToRestore(backupFileWithMetadata)
+            } else {
+                context.showToast(R.string.could_not_restore_data)
+            }
         }
 
         ObserveAsEvent(viewModel.createBackupEvent) { success ->

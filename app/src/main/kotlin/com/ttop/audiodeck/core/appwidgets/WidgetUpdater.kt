@@ -49,7 +49,7 @@ object WidgetUpdater {
                     val glanceId = runCatching { manager.getGlanceIdBy(appWidgetId) }
                         .getOrNull() ?: continue
                     val config = WidgetConfigStore.read(context, appWidgetId, widget.settings)
-                    add(Placed(widget, glanceId, config.dataNeeds(widget.settings)))
+                    add(Placed(widget, glanceId, config.dataNeeds(widget.settings) + widget.requiredData))
                 }
             }
         }
@@ -108,6 +108,9 @@ object WidgetUpdater {
     /** shuffle or repeat button must not wait for a snapshot */
     suspend fun pushModes(context: Context, shuffleMode: Boolean, repeatMode: Int) =
         publish(context) { it.copy(isShuffleMode = shuffleMode, repeatMode = repeatMode) }
+
+    suspend fun pushIsPlaying(context: Context, isPlaying: Boolean) =
+        publish(context) { it.copy(isPlaying = isPlaying) }
 
     private suspend fun publish(
         context: Context,

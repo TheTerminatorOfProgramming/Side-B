@@ -97,7 +97,10 @@ class ImportPlaylistDialog : BottomSheetDialogFragment() {
                 if (importSongs.isEmpty()) {
                     showToast(getString(R.string.playlist_x_not_imported, selected.playlistName))
                 } else {
-                    viewModel.importPlaylist(requireContext(), selected).observe(this) { result ->
+                    viewModel.importPlaylist(
+                        requireContext(),
+                        ImportablePlaylistResult(selected.playlistName, importSongs)
+                    ).observe(this) { result ->
                         showToast(result.resultMessage)
                         dismiss()
                     }
@@ -115,13 +118,12 @@ fun ImportPlaylistBottomSheet(
     onEmpty: () -> Unit
 ) {
     val context = LocalContext.current
-    val playlists by viewModel.getDevicePlaylists().observeAsState(emptyList())
-    var hasCheckedEmpty by remember { mutableStateOf(false) }
+    val playlists by viewModel.getDevicePlaylists().observeAsState(initial = null)
+    var emptyHandled by remember { mutableStateOf(false) }
 
     LaunchedEffect(playlists) {
-        if (!hasCheckedEmpty && playlists.isNotEmpty()) {
-            hasCheckedEmpty = true
-        } else if (hasCheckedEmpty && playlists.isEmpty()) {
+        if (playlists != null && playlists!!.isEmpty() && !emptyHandled) {
+            emptyHandled = true
             onEmpty()
         }
     }
@@ -135,7 +137,8 @@ fun ImportPlaylistBottomSheet(
         },
         titleStyle = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
     ) {
-        if (playlists.isEmpty()) {
+        val loadedPlaylists = playlists
+        if (loadedPlaylists == null) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -152,7 +155,7 @@ fun ImportPlaylistBottomSheet(
                     .padding(horizontal = 24.dp, vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                items(playlists) { playlist ->
+                items(loadedPlaylists) { playlist ->
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()

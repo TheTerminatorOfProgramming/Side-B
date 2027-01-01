@@ -58,4 +58,19 @@ class WaveformExtractorTest {
         assertEquals(0f, healed[4], 0.001f)
         assertEquals(0.4f, healed[5], 0.001f)
     }
+
+    @Test
+    fun `normalizePeaks and resamplePeaks sanitize NaN and infinite values`() {
+        val raw = floatArrayOf(0.2f, Float.NaN, 0.8f, Float.POSITIVE_INFINITY, 0.5f)
+        val normalized = WaveformExtractor.normalizePeaks(raw, minHeight = 0.14f)
+
+        assertEquals(raw.size, normalized.size)
+        assertTrue(normalized.all { it.isFinite() && it in 0.14f..1.0f })
+
+        val dirtyPeaks = floatArrayOf(Float.NaN, 0.6f, Float.NEGATIVE_INFINITY, 0.9f)
+        val upsampled = WaveformExtractor.resamplePeaks(dirtyPeaks, targetCount = 8)
+        val downsampled = WaveformExtractor.resamplePeaks(dirtyPeaks, targetCount = 2)
+        assertTrue(upsampled.all { it.isFinite() && it in 0.05f..1.0f })
+        assertTrue(downsampled.all { it.isFinite() && it in 0.05f..1.0f })
+    }
 }

@@ -38,6 +38,8 @@ import com.ttop.audiodeck.data.model.Artist
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.data.model.UnindexedSong
 import com.ttop.audiodeck.playback.resolvedFromFile
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -71,7 +73,8 @@ class RealSongRepository(
     private val libraryScanner: CustomLibraryScanner
 ) : SongRepository {
 
-    private val nonIndexedFiles = mutableMapOf<String, UnindexedSong>()
+    private val nonIndexedFiles = ConcurrentHashMap<String, UnindexedSong>()
+    private val nextUnindexedSongId = AtomicLong(-2L)
 
     override fun song(songId: Long): Song {
         return resolveSongById(songId)
@@ -379,7 +382,8 @@ class RealSongRepository(
                     val resolvedTitle = title ?: fallbackName.substringBeforeLast('.').ifBlank { fallbackName }
                     val resolvedArtist = artist ?: Artist.UNKNOWN
                     val resolvedAlbum = album ?: Album.UNKNOWN_ALBUM_DISPLAY_NAME
-                    val id = (nonIndexedFiles.size + 1).toLong()
+                    val existing = nonIndexedFiles[uriKey]
+                    val id = existing?.id ?: nextUnindexedSongId.getAndDecrement()
                     song = UnindexedSong(
                         uri,
                         id,

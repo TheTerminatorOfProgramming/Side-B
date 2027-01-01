@@ -28,6 +28,7 @@ import com.ttop.audiodeck.data.remote.lyrics.api.lyrically.LyricallyApi
 import com.ttop.audiodeck.extensions.media.albumArtistName
 import com.ttop.audiodeck.extensions.media.extractMainArtistName
 import io.ktor.client.HttpClient
+import kotlinx.coroutines.CancellationException
 import java.io.IOException
 
 class LyricsProviderParams(
@@ -64,16 +65,20 @@ class LyricsDownloadService(client: HttpClient) {
                     (!provider.isEnabled && !providerParams.ignoreProviderSetting)) continue
 
                 val api = apiByProvider.getValue(provider)
-                val apiResult = runCatching { api.downloadLyrics(song, cleanedTitle, cleanedArtist) }
-                if (apiResult.isFailure) {
-                    Log.e(TAG, "Error during lyrics request", apiResult.exceptionOrNull())
-                }
-
-                val response = apiResult.getOrNull() ?: continue
+                val response = try {
+                    api.downloadLyrics(song, cleanedTitle, cleanedArtist)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.e(TAG, "Error during lyrics request", e)
+                    null
+                } ?: continue
 
                 result = result.accept(response)
                 if (result.hasBoth) break
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.e(TAG, "Lyrics download failed with error:", e)
         }

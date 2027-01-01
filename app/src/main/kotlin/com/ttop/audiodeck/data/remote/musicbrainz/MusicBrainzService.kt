@@ -29,7 +29,7 @@ import io.ktor.client.request.parameter
 class MusicBrainzService(private val client: HttpClient) {
 
     suspend fun searchRecording(title: String, artist: String): MusicBrainzSearchResponse {
-        val query = "recording:\"$title\" AND artist:\"$artist\""
+        val query = buildRecordingQuery(title, artist)
         val body = client.get("${BASE_URL}recording") {
             parameter("query", query)
             parameter("fmt", "json")
@@ -40,7 +40,7 @@ class MusicBrainzService(private val client: HttpClient) {
 
     suspend fun getRecordingDetails(id: String): MusicBrainzRecording {
         val body = client.get("${BASE_URL}recording/$id") {
-            parameter("inc", "artist-credits+releases+genres+work-rels+artist-rels+work-level-rels+media")
+            parameter("inc", RECORDING_DETAILS_INC)
             parameter("fmt", "json")
             header("User-Agent", USER_AGENT)
         }.body<MusicBrainzRecording>()
@@ -50,5 +50,13 @@ class MusicBrainzService(private val client: HttpClient) {
     companion object {
         const val BASE_URL = "https://musicbrainz.org/ws/2/"
         const val COVER_ARCHIVE_URL = "https://coverartarchive.org/"
+        internal const val RECORDING_DETAILS_INC =
+            "artist-credits releases genres work-rels artist-rels work-level-rels media"
+
+        internal fun escapeLucenePhrase(value: String): String =
+            value.replace("\\", "\\\\").replace("\"", "\\\"")
+
+        internal fun buildRecordingQuery(title: String, artist: String): String =
+            "recording:\"${escapeLucenePhrase(title)}\" AND artist:\"${escapeLucenePhrase(artist)}\""
     }
 }

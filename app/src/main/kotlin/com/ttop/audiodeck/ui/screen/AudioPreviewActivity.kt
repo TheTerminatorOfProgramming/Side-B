@@ -267,17 +267,23 @@ class AudioPreviewActivity : ComponentActivity(), MediaController.Listener {
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column(Modifier.weight(1f)) {
+                                val safeDuration = duration.coerceAtLeast(0L)
                                 NowPlayingSlider(
                                     sliderState = sliderState,
                                     isPlaying = isPlaying,
                                     onValueChangeFinished = {
-                                        playerViewModel.seekTo((duration * sliderState.value).toLong())
+                                        if (safeDuration > 0L) {
+                                            val targetPosition = (safeDuration * sliderState.value)
+                                                .toLong()
+                                                .coerceIn(0L, safeDuration)
+                                            playerViewModel.seekTo(targetPosition)
+                                        }
                                     }
                                 )
                                 val displayedProgressText = if (sliderState.isDragging) {
-                                    (duration * sliderState.value)
+                                    (safeDuration * sliderState.value)
                                         .toLong()
-                                        .coerceIn(0L, duration)
+                                        .coerceIn(0L, safeDuration)
                                         .asReadableDuration()
                                 } else {
                                     progressState.progressAsString

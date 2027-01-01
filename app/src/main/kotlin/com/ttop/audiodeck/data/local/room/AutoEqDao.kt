@@ -21,6 +21,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Transaction
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -48,6 +49,14 @@ interface AutoEqDao {
 
     @Query("DELETE FROM AutoEqEntity")
     suspend fun clearAll()
+
+    @Transaction
+    suspend fun replaceAll(entities: List<AutoEqEntity>) {
+        clearAll()
+        if (entities.isNotEmpty()) {
+            insertAll(entities)
+        }
+    }
 
     @Query("SELECT COUNT(*) FROM AutoEqEntity")
     suspend fun count(): Int

@@ -346,14 +346,6 @@ object Preferences : KoinComponent {
         get() = !isLimitedExperience && preferences.getBoolean(AUTO_LAUNCH_DESK_MODE, false)
         set(value) = preferences.edit { putBoolean(AUTO_LAUNCH_DESK_MODE, value) }
 
-    var showSideQueue: Boolean
-        get() = preferences.getBoolean(SHOW_SIDE_QUEUE, true)
-        set(value) = preferences.edit { putBoolean(SHOW_SIDE_QUEUE, value) }
-
-    var alwaysShowQueueLargeScreen: Boolean
-        get() = preferences.getBoolean(ALWAYS_SHOW_QUEUE_LARGE_SCREEN, false)
-        set(value) = preferences.edit { putBoolean(ALWAYS_SHOW_QUEUE_LARGE_SCREEN, value) }
-
     var playOnQueueSelection: Boolean
         get() = preferences.getBoolean(PLAY_ON_QUEUE_SELECTION, false)
         set(value) = preferences.edit { putBoolean(PLAY_ON_QUEUE_SELECTION, value) }
@@ -365,7 +357,7 @@ object Preferences : KoinComponent {
     var sideQueuePosition: SideQueuePosition
         get() {
             return preferences.nullString(SIDE_QUEUE_POSITION)?.toEnum<SideQueuePosition>()
-                ?: if (preferences.getBoolean(SIDE_QUEUE_ON_LEFT, false)) {
+                ?: if (preferences.getBoolean(SIDE_QUEUE_ON_LEFT, true)) {
                     SideQueuePosition.Left
                 } else {
                     SideQueuePosition.Right
@@ -627,7 +619,7 @@ object Preferences : KoinComponent {
     ): Cutoff {
         val cutoff = PlaylistCutoff.THIS_MONTH
         val description = context.getString(R.string.this_month)
-        val interval = calendarSingleton.getCutoffTimeMillis(cutoff).let { cutoffTimeMillis ->
+        val interval = java.util.Calendar.getInstance().getCutoffTimeMillis(cutoff).let { cutoffTimeMillis ->
             if (asSeconds) cutoffTimeMillis / 1000 else cutoffTimeMillis
         }
         return Cutoff(description, interval)
@@ -998,7 +990,6 @@ const val DASHBOARD_DESK_SHOW_LYRICS = "dashboard_desk_show_lyrics"
 const val AUTO_LAUNCH_CAR_MODE = "auto_launch_car_mode"
 const val AUTO_LAUNCH_CAR_BT_DEVICE = "auto_launch_car_bt_device"
 const val AUTO_LAUNCH_DESK_MODE = "auto_launch_desk_mode"
-const val SHOW_SIDE_QUEUE = "show_side_queue"
 const val SIDE_QUEUE_ON_LEFT = "side_queue_on_left"
 const val SIDE_QUEUE_POSITION = "side_queue_position"
 const val HIDE_SEARCH_BAR = "hide_search_bar"
@@ -1017,7 +1008,6 @@ const val LYRICS_PINCH_TO_ZOOM = "lyrics_pinch_to_zoom"
 const val ROUND_ALBUM_COVER = "round_album_cover"
 const val BOTTOM_BUTTONS_ON_TOP = "bottom_buttons_on_top"
 const val HIDE_NAV_LABELS = "hide_nav_labels"
-const val ALWAYS_SHOW_QUEUE_LARGE_SCREEN = "always_show_queue_large_screen"
 const val QUEUE_HEADER_AT_BOTTOM = "queue_header_at_bottom"
 const val PLAY_ON_QUEUE_SELECTION = "play_on_queue_selection"
 const val DISCOGS_API_ENABLED = "discogs_api_enabled"

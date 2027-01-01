@@ -228,13 +228,13 @@ object PaletteProcessor {
         }
     }
 
-    private fun selectMutedCandidate(first: Palette.Swatch?, second: Palette.Swatch?): Palette.Swatch? {
+    internal fun selectMutedCandidate(first: Palette.Swatch?, second: Palette.Swatch?): Palette.Swatch? {
         val firstValid = first != null && hasEnoughPopulation(first)
         val secondValid = second != null && hasEnoughPopulation(second)
         if (firstValid && secondValid) {
             val firstSaturation = first.hsl[1]
             val secondSaturation = second.hsl[1]
-            val populationFraction = (first.population / second.population).toFloat()
+            val populationFraction = first.population / second.population.toFloat()
             return if (firstSaturation * populationFraction > secondSaturation) first else second
         } else if (firstValid) {
             return first

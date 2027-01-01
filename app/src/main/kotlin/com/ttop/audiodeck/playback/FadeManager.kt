@@ -30,7 +30,8 @@ import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds
 
 /**
- * Manages smooth Play/Pause Fade In and Fade Out effects without ever fading during seeks.
+ * Manages smooth Play/Pause Fade In and Fade Out effects without ever fading during seeks
+ * or when starting a new track from the beginning.
  */
 @OptIn(UnstableApi::class)
 class FadeManager(
@@ -62,9 +63,18 @@ class FadeManager(
     private var pendingPauseAction: (() -> Unit)? = null
     private var pendingResumeFadeIn = false
     private var lastPlayWhenReady = player.playWhenReady
+    private var awaitingNewTrackStart = !player.isPlaying && (player.currentPosition <= 0L)
 
     private val targetVolume: Float
         get() = getTargetVolume().coerceIn(0f, 1f)
+
+    private fun canFadeInOnResume(): Boolean {
+        val state = player.playbackState
+        return !awaitingNewTrackStart &&
+            state != Player.STATE_IDLE &&
+            state != Player.STATE_ENDED &&
+            player.currentPosition > 0L
+    }
 
     private fun cancelFadesAndRestoreVolume(restoreAlways: Boolean = false) {
         val hadActiveFade = isFading ||
@@ -92,6 +102,9 @@ class FadeManager(
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             cancelFadesAndRestoreVolume()
             lastPlayWhenReady = player.playWhenReady
+            awaitingNewTrackStart = !player.isPlaying &&
+                !player.playWhenReady &&
+                player.currentPosition <= 0L
         }
 
         override fun onPositionDiscontinuity(
@@ -116,7 +129,11 @@ class FadeManager(
                 if (isPauseFadeEnabled()) {
                     val isResumeReason = reason == Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST ||
                         reason == Player.PLAY_WHEN_READY_CHANGE_REASON_REMOTE
-                    if (isResumeReason && !pendingResumeFadeIn && fadeInJob?.isActive != true) {
+                    if (isResumeReason &&
+                        !pendingResumeFadeIn &&
+                        fadeInJob?.isActive != true &&
+                        canFadeInOnResume()
+                    ) {
                         pendingResumeFadeIn = true
                         isFading = true
                         player.volume = 0f
@@ -135,6 +152,7 @@ class FadeManager(
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             if (isPlaying) {
+                awaitingNewTrackStart = false
                 if (pendingResumeFadeIn && isPauseFadeEnabled()) {
                     pendingResumeFadeIn = false
                     triggerPauseFadeIn(startVolume = 0f)
@@ -180,10 +198,14 @@ class FadeManager(
             // fade back up smoothly from the current attenuated volume.
             pendingResumeFadeIn = false
             triggerPauseFadeIn(startVolume = currentVol)
-        } else if (!player.playWhenReady || !player.isPlaying) {
+        } else if ((!player.playWhenReady || !player.isPlaying) && canFadeInOnResume()) {
             pendingResumeFadeIn = true
             isFading = true
             player.volume = 0f
+        } else if (wasFadingOut || pendingResumeFadeIn || isFading) {
+            pendingResumeFadeIn = false
+            isFading = false
+            player.volume = targetVolume
         }
     }
 
@@ -306,6 +328,7 @@ class FadeManager(
         fadeInJob = null
         fadeOutJob = null
         pendingResumeFadeIn = false
+        awaitingNewTrackStart = false
         isFading = false
     }
 

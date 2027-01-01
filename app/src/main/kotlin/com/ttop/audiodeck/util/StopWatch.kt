@@ -24,7 +24,9 @@ import java.util.Locale
  *
  * @author Karim Abou Zeid (kabouzeid)
  */
-class StopWatch {
+class StopWatch(
+    private val nowMillis: () -> Long = { System.nanoTime() / 1_000_000L }
+) {
     /**
      * The time the stop watch was last started.
      */
@@ -48,7 +50,8 @@ class StopWatch {
      */
     fun start() {
         synchronized(this) {
-            startTime = System.currentTimeMillis()
+            if (isRunning) return
+            startTime = nowMillis()
             isRunning = true
         }
     }
@@ -61,7 +64,8 @@ class StopWatch {
      */
     fun pause() {
         synchronized(this) {
-            previousElapsedTime += System.currentTimeMillis() - startTime
+            if (!isRunning) return
+            previousElapsedTime += (nowMillis() - startTime).coerceAtLeast(0L)
             isRunning = false
         }
     }
@@ -88,13 +92,13 @@ class StopWatch {
             synchronized(this) {
                 var currentElapsedTime: Long = 0
                 if (isRunning) {
-                    currentElapsedTime = System.currentTimeMillis() - startTime
+                    currentElapsedTime = (nowMillis() - startTime).coerceAtLeast(0L)
                 }
                 return previousElapsedTime + currentElapsedTime
             }
         }
 
-    override fun toString(): String {
-        return String.format(Locale.getDefault(), "%d millis, is running: %s", elapsedTime, isRunning.toString())
+    override fun toString(): String = synchronized(this) {
+        String.format(Locale.getDefault(), "%d millis, is running: %s", elapsedTime, isRunning.toString())
     }
 }

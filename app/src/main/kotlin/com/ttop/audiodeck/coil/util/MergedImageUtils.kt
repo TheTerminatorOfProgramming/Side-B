@@ -31,7 +31,8 @@ internal object MergedImageUtils {
     private const val PARTS = 3
     private const val DEGREES = 9f
 
-    fun joinImages(list: List<Bitmap>): Bitmap {
+    fun joinImages(list: List<Bitmap>): Bitmap? {
+        if (list.isEmpty()) return null
         val arranged = arrangeBitmaps(list)
 
         val mergedImage = create(
@@ -39,13 +40,11 @@ internal object MergedImageUtils {
             IMAGE_SIZE,
             PARTS
         )
-        val finalImage = rotate(
+        return rotate(
             mergedImage,
             IMAGE_SIZE,
             DEGREES
         )
-        mergedImage.recycle()
-        return finalImage
     }
 
     private fun arrangeBitmaps(list: List<Bitmap>): List<Bitmap> {
@@ -80,7 +79,7 @@ internal object MergedImageUtils {
                 val item5 = list[4]
                 listOf(item1, item2, item3, item4, item5, item2, item3, item4, item1)
             }
-            else -> list // case 9
+            else -> list.take(9) // case 9+
         }
     }
 
@@ -98,7 +97,9 @@ internal object MergedImageUtils {
                 (onePartSize * (i / parts)).toFloat() + (i / 3) * 50,
                 paint
             )
-            bit.recycle()
+            if (bit !== bitmap) {
+                bit.recycle()
+            }
         }
         return result
     }
@@ -108,7 +109,9 @@ internal object MergedImageUtils {
         matrix.postRotate(degrees)
 
         val rotated = Bitmap.createBitmap(bitmap, 0, 0, imageSize, imageSize, matrix, true)
-        bitmap.recycle()
+        if (rotated !== bitmap) {
+            bitmap.recycle()
+        }
         val cropStart = imageSize * 25 / 100
         val cropEnd: Int = (cropStart * 1.5).toInt()
         val cropped = Bitmap.createBitmap(
@@ -118,7 +121,9 @@ internal object MergedImageUtils {
             imageSize - cropEnd,
             imageSize - cropEnd
         )
-        rotated.recycle()
+        if (cropped !== rotated) {
+            rotated.recycle()
+        }
 
         return cropped
     }

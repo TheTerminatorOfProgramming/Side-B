@@ -201,8 +201,12 @@ fun LyricsEditorScreen(
                     ) != PackageManager.PERMISSION_GRANTED
             }
             if (missingPerms.isNotEmpty()) {
-                val pendingIntent = MediaStore.createWriteRequest(contentResolver, missingPerms)
-                permissionRequestLauncher.launch(IntentSenderRequest.Builder(pendingIntent).build())
+                runCatching {
+                    val pendingIntent = MediaStore.createWriteRequest(contentResolver, missingPerms)
+                    permissionRequestLauncher.launch(IntentSenderRequest.Builder(pendingIntent).build())
+                }.onFailure {
+                    context.showToast(R.string.could_not_save_some_changes)
+                }
             }
         }
     }
@@ -352,7 +356,7 @@ fun LyricsEditorScreen(
     }
 
     fun saveContent() {
-        viewModel.saveLyrics(song, editedContent)
+        viewModel.saveLyrics(song, editedContent.toMap())
     }
 
     fun downloadLyrics() {

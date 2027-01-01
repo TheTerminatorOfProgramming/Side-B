@@ -19,7 +19,6 @@ import kotlin.text.split
 import kotlin.text.startsWith
 import kotlin.text.substring
 import kotlin.text.substringAfter
-import kotlin.text.toFloat
 import kotlin.text.trim
 
 object AutoEqParser {
@@ -29,11 +28,12 @@ object AutoEqParser {
     private const val NAME_FALLBACK = "AutoEq Preset"
 
     fun parse(context: Context, uri: Uri): AutoEqProfile? {
-        val fileName = getFileName(context, uri) ?: NAME_FALLBACK
-        val inputStream = context.contentResolver.openInputStream(uri) ?: return null
-
-        val fullText = BufferedReader(InputStreamReader(inputStream)).use { it.readText() }
-        return parseContent(fileName, fullText)
+        return runCatching {
+            val fileName = getFileName(context, uri) ?: NAME_FALLBACK
+            val inputStream = context.contentResolver.openInputStream(uri) ?: return null
+            val fullText = BufferedReader(InputStreamReader(inputStream)).use { it.readText() }
+            parseContent(fileName, fullText)
+        }.getOrNull()
     }
 
     fun parseContent(name: String, fullText: String): AutoEqProfile? {
@@ -41,9 +41,9 @@ object AutoEqParser {
             .firstOrNull { it.trim().startsWith(GRAPHIC_EQ_PREFIX, ignoreCase = true) }
             ?: return null
 
-        val dataString = graphicEqLine.substringAfter(GRAPHIC_EQ_PREFIX).trim()
+        val dataString = graphicEqLine.substringAfter(':', "").trim()
         if (dataString.isEmpty()) {
-            return AutoEqProfile(name = name, points = emptyList())
+            return null
         }
 
         val points = mutableListOf<AutoEqPoint>()
@@ -51,13 +51,10 @@ object AutoEqParser {
         for (bandStr in pointsString) {
             val parts = bandStr.trim().split(Regex("\\s+"))
             if (parts.size == 2) {
-                try {
-                    val frequency = parts[0].toFloat()
-                    val gain = parts[1].toFloat()
-                    points.add(AutoEqPoint(frequency, gain))
-                } catch (_: NumberFormatException) {
-                    continue
-                }
+                val frequency = parts[0].toFloatOrNull() ?: continue
+                val gain = parts[1].toFloatOrNull() ?: continue
+                if (!frequency.isFinite() || frequency <= 0f || !gain.isFinite()) continue
+                points.add(AutoEqPoint(frequency, gain))
             }
         }
 

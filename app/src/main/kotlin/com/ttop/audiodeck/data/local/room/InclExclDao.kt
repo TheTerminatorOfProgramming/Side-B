@@ -18,15 +18,20 @@
 package com.ttop.audiodeck.data.local.room
 
 import androidx.room.*
+import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface InclExclDao {
     companion object {
         const val WHITELIST = 0
+        const val BLACKLIST = 1
     }
 
-    @Query("SELECT * FROM InclExclEntity WHERE type = :type")
+    @Query("SELECT * FROM InclExclEntity WHERE type = :type ORDER BY path COLLATE NOCASE ASC")
     suspend fun getPaths(type: Int): List<InclExclEntity>
+
+    @Query("SELECT * FROM InclExclEntity WHERE type = :type ORDER BY path COLLATE NOCASE ASC")
+    fun getPathsFlow(type: Int): Flow<List<InclExclEntity>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertPath(blackListStoreEntity: InclExclEntity)
@@ -40,12 +45,15 @@ interface InclExclDao {
     @Delete
     suspend fun deletePath(blackListStoreEntity: InclExclEntity)
 
+    @Query("DELETE FROM InclExclEntity WHERE lower(path) = lower(:path) AND type = :type")
+    suspend fun deletePathByValue(path: String, type: Int)
+
     @Query("DELETE FROM InclExclEntity WHERE type = :type")
     suspend fun clearPaths(type: Int)
 
-    @Query("SELECT * FROM InclExclEntity WHERE type = 1")
+    @Query("SELECT * FROM InclExclEntity WHERE type = 1 ORDER BY path COLLATE NOCASE ASC")
     fun blackListPaths(): List<InclExclEntity>
 
-    @Query("SELECT * FROM InclExclEntity WHERE type = 0")
+    @Query("SELECT * FROM InclExclEntity WHERE type = 0 ORDER BY path COLLATE NOCASE ASC")
     fun whitelistPaths(): List<InclExclEntity>
 }

@@ -57,7 +57,7 @@ interface HistoryDao {
 
     @Query("""
     SELECT id FROM HistoryEntity
-    WHERE (:cutoff = 0 OR time_played < :cutoff)
+    WHERE :cutoff > 0 AND time_played < :cutoff
     ORDER BY time_played ASC
     LIMIT :limit""")
     suspend fun notPlayedSongIds(cutoff: Long = 0, limit: Int = HISTORY_LIMIT): List<Long>

@@ -64,6 +64,7 @@ class SAFDialog : BottomSheetDialogFragment() {
             } else {
                 listener?.onSAFResult(null)
             }
+            dismissAllowingStateLoss()
         }
     }
 
@@ -75,7 +76,6 @@ class SAFDialog : BottomSheetDialogFragment() {
                     SAFBottomSheet(
                         onShowFilesClick = {
                             documentTreeLauncher.launch(null)
-                            dismiss()
                         },
                         onCancelClick = {
                             listener?.onSAFResult(null)

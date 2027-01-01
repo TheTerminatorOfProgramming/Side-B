@@ -123,6 +123,7 @@ class SleepTimerTest {
         assertTrue(timer.isRunning.value)
         assertEquals(SleepTimerWaitingFor.PendingQuit, timer.waitingFor.value)
         assertNull(timer.activeMode)
+        assertTrue(timer.shakeToExtendActive.value)
 
         assertTrue(timer.extend(extraMillis = 120L))
         assertEquals(SleepTimerMode.Time, timer.activeMode)
@@ -132,6 +133,26 @@ class SleepTimerTest {
         delay(220.milliseconds)
         assertEquals(2, alarmCount.get())
         assertEquals(SleepTimerWaitingFor.PendingQuit, timer.waitingFor.value)
+        assertTrue(timer.shakeToExtendActive.value)
+        timer.release()
+    }
+
+    @Test
+    fun `shakeToExtendActive disables on alarm when PendingQuit is disabled`() = runBlocking {
+        val timer = SleepTimer(clock = System::currentTimeMillis, dispatcher = Dispatchers.Default)
+
+        timer.set(
+            millisInFuture = 50L,
+            allowPendingQuit = false,
+            fadeOut = false,
+            fadeDuration = 0L,
+            shakeToExtend = true
+        )
+        assertTrue(timer.shakeToExtendActive.value)
+
+        delay(140.milliseconds)
+        assertFalse(timer.isRunning.value)
+        assertFalse(timer.shakeToExtendActive.value)
         timer.release()
     }
 }

@@ -237,11 +237,15 @@ internal object AiffPcmDecoder {
         val channels = ((data[0].toInt() and 0xFF) shl 8) or (data[1].toInt() and 0xFF)
         val numSampleFrames = readUInt32BE(data, 2)
         val sampleSizeBits = ((data[6].toInt() and 0xFF) shl 8) or (data[7].toInt() and 0xFF)
-        val sampleRate = AiffExtractor.parseExtended80(data, 8).roundToInt()
-        if (channels <= 0 || sampleRate <= 0) return null
+        val rawSampleRate = AiffExtractor.parseExtended80(data, 8)
+        if (!rawSampleRate.isFinite() || rawSampleRate <= 0.0 || rawSampleRate > Int.MAX_VALUE) {
+            return null
+        }
+        val sampleRate = rawSampleRate.roundToInt()
+        if (channels <= 0 || sampleRate <= 0 || sampleSizeBits <= 0) return null
 
         val compression = if (isAifc && data.size >= 22) fourCc(data, 18) else "NONE"
-        val bytesPerSample = ((sampleSizeBits + 7) / 8).coerceAtLeast(1)
+        val bytesPerSample = (sampleSizeBits + 7) / 8
 
         val format = when (compression) {
             "NONE", "twos" -> when (bytesPerSample) {
@@ -363,7 +367,8 @@ internal object AiffPcmDecoder {
             SampleFormat.FLOAT32_BE -> {
                 val buf = ByteBuffer.wrap(raw, 0, byteCount).order(ByteOrder.BIG_ENDIAN).asFloatBuffer()
                 for (i in 0 until sampleCount) {
-                    out[i] = buf.get(i).toDouble().coerceIn(-1.0, 1.0)
+                    val v = buf.get(i).toDouble()
+                    out[i] = if (v.isFinite()) v.coerceIn(-1.0, 1.0) else 0.0
                 }
             }
         }

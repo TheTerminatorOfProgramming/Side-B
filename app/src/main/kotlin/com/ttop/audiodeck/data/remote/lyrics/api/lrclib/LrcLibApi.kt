@@ -12,6 +12,7 @@ import io.ktor.client.call.body
 import io.ktor.client.plugins.timeout
 import io.ktor.client.request.get
 import io.ktor.http.encodeURLParameter
+import io.ktor.http.isSuccess
 import io.ktor.http.userAgent
 import org.apache.commons.text.similarity.JaroWinklerSimilarity
 import kotlin.math.abs
@@ -37,42 +38,47 @@ class LrcLibApi(private val client: HttpClient) : LyricsApi {
         }
 
         if (rateLimiter.handleResponse(response)) return null
+        if (!response.status.isSuccess()) return null
 
         val lyrics = response.body<List<LRCLibResponse>>()
-        if (lyrics.isEmpty()) {
-            return null
-        } else {
-            val songDurationInSeconds = (song.duration / 1000).toDouble()
-            var matchingLyrics = lyrics.maxByOrNull {
-                val titleScore = JW_SIMILARITY.apply(title, it.title)
-                val artistScore = JW_SIMILARITY.apply(artist, it.artist)
-
-                val durationScore = it.durationInSeconds
-                    ?.let { resultDurationInSeconds ->
-                        val durationDiff = abs(resultDurationInSeconds - songDurationInSeconds)
-                        when {
-                            durationDiff <= 2000 -> 1.0 // Excellent match
-                            durationDiff <= 5000 -> 0.6 // Good match
-                            durationDiff <= 10000 -> 0.2 // Acceptable match
-                            else -> -1.0 // Likely wrong version
-                        }
-                    } ?: 0.0
-
-                (artistScore + titleScore + durationScore)
-            }
-            if (matchingLyrics == null) {
-                matchingLyrics = lyrics.first { !it.plainLyrics.isNullOrEmpty() }
-            }
-            return RawLyrics.Remote(
-                plain = RawLyrics.Remote.Content(provider.displayName, matchingLyrics.plainLyrics),
-                synced = RawLyrics.Remote.Content(provider.displayName, matchingLyrics.syncedLyrics),
-                instrumental = matchingLyrics.instrumental
-            )
-        }
+        val matchingLyrics = selectBestLyrics(title, artist, song.duration, lyrics) ?: return null
+        return RawLyrics.Remote(
+            plain = RawLyrics.Remote.Content(provider.displayName, matchingLyrics.plainLyrics),
+            synced = RawLyrics.Remote.Content(provider.displayName, matchingLyrics.syncedLyrics),
+            instrumental = matchingLyrics.instrumental
+        )
     }
 
     companion object {
         private const val LRCLIB_API_URL = "https://lrclib.net/api/search"
         private val JW_SIMILARITY = JaroWinklerSimilarity()
+
+        internal fun selectBestLyrics(
+            title: String,
+            artist: String,
+            songDurationMs: Long,
+            lyrics: List<LRCLibResponse>
+        ): LRCLibResponse? {
+            if (lyrics.isEmpty()) return null
+
+            val songDurationInSeconds = songDurationMs / 1000.0
+            return lyrics.maxByOrNull {
+                val titleScore = JW_SIMILARITY.apply(title, it.title)
+                val artistScore = JW_SIMILARITY.apply(artist, it.artist)
+
+                val durationScore = it.durationInSeconds
+                    ?.let { resultDurationInSeconds ->
+                        val durationDiffSeconds = abs(resultDurationInSeconds - songDurationInSeconds)
+                        when {
+                            durationDiffSeconds <= 2.0 -> 1.0 // Excellent match
+                            durationDiffSeconds <= 5.0 -> 0.6 // Good match
+                            durationDiffSeconds <= 10.0 -> 0.2 // Acceptable match
+                            else -> -1.0 // Likely wrong version
+                        }
+                    } ?: 0.0
+
+                artistScore + titleScore + durationScore
+            } ?: lyrics.firstOrNull { !it.plainLyrics.isNullOrEmpty() }
+        }
     }
 }

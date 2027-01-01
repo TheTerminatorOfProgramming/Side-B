@@ -8,13 +8,26 @@ import org.junit.Test
 class WhatsNewChangelogTest {
 
     @Test
-    fun `latest release is 3_4_0 with changelog entries`() {
+    fun `latest release is 3_5_0 with changelog entries`() {
         val latest = WhatsNewChangelog.releases.first()
-        assertEquals("3.4.0", latest.versionName)
+        assertEquals("3.5.0", latest.versionName)
         assertTrue(latest.items.isNotEmpty())
+        assertTrue(latest.items.any { it.category == ChangeCategory.NEW })
+        assertTrue(latest.items.any { it.category == ChangeCategory.IMPROVED })
+        assertTrue(latest.items.any { it.category == ChangeCategory.FIXED })
+        assertTrue(
+            "Expected Local-First Music Videos entry to be marked experimental",
+            latest.items.any { it.title.contains("Music Videos", ignoreCase = true) && it.isExperimental }
+        )
+    }
+
+    @Test
+    fun `3_4_0 release marks Local & Restricted Music Videos as experimental`() {
+        val release340 = WhatsNewChangelog.releases.first { it.versionName == "3.4.0" }
+        assertTrue(release340.items.isNotEmpty())
         assertTrue(
             "Expected Local & Restricted Music Videos entry to be marked experimental",
-            latest.items.any { it.title.contains("Music Videos", ignoreCase = true) && it.isExperimental }
+            release340.items.any { it.title.contains("Music Videos", ignoreCase = true) && it.isExperimental }
         )
     }
 

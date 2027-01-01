@@ -28,9 +28,10 @@ import androidx.core.net.toUri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ttop.audiodeck.data.local.backup.BackupContent
+import com.ttop.audiodeck.data.local.backup.BackupDirectoryHelper
+import com.ttop.audiodeck.data.local.backup.BackupFile
 import com.ttop.audiodeck.data.local.backup.BackupFileWithMetadata
 import com.ttop.audiodeck.data.local.backup.BackupManager
-import com.ttop.audiodeck.data.local.backup.BackupFile
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -97,15 +98,15 @@ class BackupViewModel(
     }
 
     private fun getBackupDirectory(): Uri {
-        var backupDirectory = preferences.getString("backup_directory", null)
+        var backupDirectory = preferences.getString(BackupDirectoryHelper.BACKUP_DIRECTORY_KEY, null)
             ?.toUri() ?: Uri.EMPTY
         if (backupDirectory != Uri.EMPTY) {
             val hasUriPermissions = contentResolver.persistedUriPermissions.any {
-                it.uri == backupDirectory  && it.isWritePermission
+                it.uri == backupDirectory && it.isReadPermission && it.isWritePermission
             }
             if (!hasUriPermissions) {
                 backupDirectory = Uri.EMPTY
-                preferences.edit { remove("backup_directory") }
+                BackupDirectoryHelper.clearBackupDirectory(preferences)
             }
         }
         return backupDirectory
@@ -118,7 +119,9 @@ class BackupViewModel(
                     val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or
                             Intent.FLAG_GRANT_WRITE_URI_PERMISSION
                     contentResolver.takePersistableUriPermission(uri, flags)
-                    preferences.edit { putString("backup_directory", uri.toString()) }
+                    preferences.edit {
+                        putString(BackupDirectoryHelper.BACKUP_DIRECTORY_KEY, uri.toString())
+                    }
                 }
                 _backupDirectory.value = uri
             } catch (e: Exception) {
@@ -130,11 +133,22 @@ class BackupViewModel(
     private fun loadBackupsFromDirectory(
         directoryUri: Uri = backupDirectory.value
     ) = viewModelScope.launch {
+        loadBackupsFromDirectorySuspend(directoryUri)
+    }
+
+    private suspend fun loadBackupsFromDirectorySuspend(
+        directoryUri: Uri = backupDirectory.value
+    ) {
         if (directoryUri == Uri.EMPTY) {
             _state.value = BackupsState.NoFolderSelected
         } else {
             _state.value = BackupsState.Loading
             try {
+                if (!backupManager.isBackupDirectoryAccessible(directoryUri)) {
+                    _backupDirectory.value = Uri.EMPTY
+                    _state.value = BackupsState.NoFolderSelected
+                    return
+                }
                 val backups = backupManager.getBackupsInDirectory(directoryUri)
                 _state.value = BackupsState.Success(backups)
             } catch (e: Exception) {
@@ -151,14 +165,16 @@ class BackupViewModel(
     }
 
     fun createBackup(name: String, backupContents: List<BackupContent>) = viewModelScope.launch {
+        if ((_state.value as? BackupsState.Success)?.isInBackupOperation == true) return@launch
         setOperationState(true)
         val success = backupManager.createBackup(backupDirectory.value, name, backupContents)
-        if (success) loadBackupsFromDirectory()
+        if (success) loadBackupsFromDirectorySuspend()
         _createBackupEvent.trySend(success)
         setOperationState(false)
     }
 
     fun shareBackup(backupFile: BackupFile) = viewModelScope.launch {
+        if ((_state.value as? BackupsState.Success)?.isInBackupOperation == true) return@launch
         setOperationState(true)
         val uri = backupManager.createShareUriForBackup(backupFile.uri)
         _shareBackupEvent.trySend(uri)
@@ -166,14 +182,16 @@ class BackupViewModel(
     }
 
     fun deleteBackup(backupFile: BackupFile) = viewModelScope.launch {
+        if ((_state.value as? BackupsState.Success)?.isInBackupOperation == true) return@launch
         setOperationState(true)
         val success = backupManager.deleteBackup(backupFile.uri)
-        if (success) loadBackupsFromDirectory()
+        if (success) loadBackupsFromDirectorySuspend()
         _deleteBackupEvent.trySend(success)
         setOperationState(false)
     }
 
     fun restoreBackup(uri: Uri, contents: List<BackupContent>) = viewModelScope.launch {
+        if ((_state.value as? BackupsState.Success)?.isInBackupOperation == true) return@launch
         setOperationState(true)
         val success = backupManager.restoreBackup(uri, contents)
         _restoreBackupEvent.trySend(success)

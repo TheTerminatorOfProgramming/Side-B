@@ -20,6 +20,8 @@ import com.kyant.taglib.TagLib
 import com.ttop.audiodeck.core.MediaEventBus
 import com.ttop.audiodeck.core.model.MediaEvent
 import com.ttop.audiodeck.data.local.MetadataReader
+import com.ttop.audiodeck.data.local.room.InclExclDao
+import com.ttop.audiodeck.data.local.room.InclExclEntity
 import com.ttop.audiodeck.data.local.room.IndexedSongEntity
 import com.ttop.audiodeck.data.local.room.LibraryDao
 import com.ttop.audiodeck.data.local.room.LibraryFolderEntity
@@ -41,6 +43,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -65,6 +68,12 @@ data class LibraryScanResult(
     val removed: Int
 )
 
+data class BrowsableSubfolder(
+    val displayName: String,
+    val displayPath: String,
+    val documentId: String? = null
+)
+
 /**
  * Custom MediaStore replacement backed by Android Storage Access Framework (SAF),
  * TagLib metadata extraction, and Room persistence ([LibraryDao]).
@@ -72,6 +81,7 @@ data class LibraryScanResult(
 class CustomLibraryScanner(
     private val context: Context,
     private val libraryDao: LibraryDao,
+    private val inclExclDao: InclExclDao,
     private val mediaEventBus: MediaEventBus
 ) {
 
@@ -96,6 +106,166 @@ class CustomLibraryScanner(
         .onEach { folders ->
             updateCachedFolderUris(folders.mapTo(HashSet(folders.size)) { it.treeUri })
         }
+
+    fun getExcludedFoldersFlow(): Flow<List<String>> =
+        inclExclDao.getPathsFlow(InclExclDao.BLACKLIST).map { entities ->
+            entities.map { normalizeFolderPath(it.path) }.filter { it.isNotEmpty() }
+        }
+
+    suspend fun getExcludedFolders(): List<String> = withContext(Dispatchers.IO) {
+        inclExclDao.getPaths(InclExclDao.BLACKLIST)
+            .map { normalizeFolderPath(it.path) }
+            .filter { it.isNotEmpty() }
+    }
+
+    suspend fun excludeFolder(folderPath: String): Boolean = withContext(Dispatchers.IO) {
+        val normalized = normalizeFolderPath(folderPath)
+        if (normalized.isEmpty()) return@withContext false
+
+        var added = false
+        scanMutex.withLock {
+            val existing = inclExclDao.blackListPaths()
+            val alreadyExcluded = existing.any { pathsMatchIgnoreCase(it.path, normalized) }
+            if (!alreadyExcluded) {
+                inclExclDao.insertPath(InclExclEntity(normalized, InclExclDao.BLACKLIST))
+                added = true
+            }
+
+            val excludedSet = setOf(normalized.lowercase(Locale.ROOT))
+            val removedIds = resolveExcludedSongIds(
+                existingSongs = libraryDao.getAllSongsUnfiltered(),
+                excludedPathsLowercase = excludedSet
+            )
+            if (removedIds.isNotEmpty()) {
+                removedIds.chunked(UPSERT_CHUNK_SIZE).forEach { chunk ->
+                    libraryDao.deleteSongsByIds(chunk)
+                }
+                LibraryContentUriCache.removeIds(removedIds)
+            }
+        }
+        notifyLibraryChanged()
+        added
+    }
+
+    suspend fun removeExcludedFolder(folderPath: String) = withContext(Dispatchers.IO) {
+        val normalized = normalizeFolderPath(folderPath)
+        if (normalized.isEmpty()) return@withContext
+
+        scanMutex.withLock {
+            inclExclDao.deletePathByValue(normalized, InclExclDao.BLACKLIST)
+        }
+        scanLibrary(forceFullRescan = false)
+    }
+
+    suspend fun clearExcludedFolders() = withContext(Dispatchers.IO) {
+        scanMutex.withLock {
+            inclExclDao.clearPaths(InclExclDao.BLACKLIST)
+        }
+        scanLibrary(forceFullRescan = false)
+    }
+
+    suspend fun listChildSubfolders(
+        folder: LibraryFolderEntity,
+        parentVirtualPath: String = folder.displayPath,
+        parentDocId: String? = null
+    ): List<BrowsableSubfolder> = withContext(Dispatchers.IO) {
+        val normalizedParent = normalizeFolderPath(parentVirtualPath)
+        if (normalizedParent.isEmpty()) return@withContext emptyList()
+
+        if (!isDirectFileFolderUri(folder.treeUri)) {
+            val treeUri = folder.treeUri.toUri()
+            val dirDocId = parentDocId
+                ?: runCatching { DocumentsContract.getTreeDocumentId(treeUri) }.getOrNull()
+                ?: return@withContext emptyList()
+            val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, dirDocId)
+            val result = ArrayList<BrowsableSubfolder>()
+            try {
+                contentResolver.query(childrenUri, SUBFOLDER_PROJECTION, null, null, null)?.use { cursor ->
+                    val idIdx = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
+                    val nameIdx = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
+                    val mimeIdx = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_MIME_TYPE)
+
+                    while (cursor.moveToNext()) {
+                        val docId = if (idIdx >= 0) cursor.getString(idIdx) else null
+                        val name = if (nameIdx >= 0) cursor.getString(nameIdx) else null
+                        val mime = if (mimeIdx >= 0) cursor.getString(mimeIdx) else null
+                        if (docId.isNullOrEmpty() || name.isNullOrEmpty()) continue
+                        if (name.startsWith(".")) continue
+                        if (mime == DocumentsContract.Document.MIME_TYPE_DIR) {
+                            result.add(
+                                BrowsableSubfolder(
+                                    displayName = name,
+                                    displayPath = "$normalizedParent/$name",
+                                    documentId = docId
+                                )
+                            )
+                        }
+                    }
+                }
+            } catch (t: Throwable) {
+                Log.w(TAG, "Failed to list SAF subfolders under $normalizedParent: ${t.message}")
+            }
+            return@withContext result.sortedBy { it.displayName.lowercase(Locale.ROOT) }
+        }
+
+        // Direct file folder: combine direct filesystem listing, MediaStore paths, and indexed songs.
+        val byLowerPath = LinkedHashMap<String, BrowsableSubfolder>()
+        fun addChild(childName: String) {
+            if (childName.isBlank() || childName.startsWith(".")) return
+            val childPath = "$normalizedParent/$childName"
+            val key = childPath.lowercase(Locale.ROOT)
+            if (key !in byLowerPath) {
+                byLowerPath[key] = BrowsableSubfolder(
+                    displayName = childName,
+                    displayPath = childPath,
+                    documentId = null
+                )
+            }
+        }
+
+        runCatching {
+            val parentDir = File(normalizedParent)
+            if (parentDir.exists() && parentDir.isDirectory) {
+                parentDir.listFiles()?.forEach { child ->
+                    if (child.isDirectory && !child.name.startsWith(".")) {
+                        addChild(child.name)
+                    }
+                }
+            }
+        }
+
+        runCatching {
+            if (hasReadMediaAudioPermission()) {
+                val selection = "${MediaStore.Audio.Media.DATA} LIKE ? ESCAPE '\\'"
+                val selectionArgs = arrayOf("${escapeSqlLikePattern(normalizedParent)}/%")
+                contentResolver.query(
+                    MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
+                    arrayOf(MediaStore.Audio.Media.DATA),
+                    selection,
+                    selectionArgs,
+                    null
+                )?.use { cursor ->
+                    val dataIdx = cursor.getColumnIndex(MediaStore.Audio.Media.DATA)
+                    while (cursor.moveToNext()) {
+                        val dataPath = if (dataIdx >= 0) cursor.getString(dataIdx) else null
+                        if (dataPath.isNullOrBlank()) continue
+                        val folderPath = dataPath.substringBeforeLast('/', "")
+                        val childName = extractImmediateChildSubfolderName(folderPath, normalizedParent)
+                        if (childName != null) addChild(childName)
+                    }
+                }
+            }
+        }
+
+        runCatching {
+            libraryDao.getAllSongsUnfiltered().forEach { song ->
+                val childName = extractImmediateChildSubfolderName(song.folderPath, normalizedParent)
+                if (childName != null) addChild(childName)
+            }
+        }
+
+        byLowerPath.values.sortedBy { it.displayName.lowercase(Locale.ROOT) }
+    }
 
     suspend fun getFolders(): List<LibraryFolderEntity> = withContext(Dispatchers.IO) {
         ensureDefaultMusicFolderSync()
@@ -271,6 +441,7 @@ class CustomLibraryScanner(
                 libraryDao.deleteFolderByUri(directFolder.treeUri)
                 LibraryContentUriCache.removeIds(removedSongs.map { it.id })
             }
+            inclExclDao.deletePathByValue(normalizeFolderPath(displayPath), InclExclDao.BLACKLIST)
             libraryDao.upsertFolder(entity)
             refreshFolderUriCache()
         }
@@ -350,6 +521,7 @@ class CustomLibraryScanner(
                     .map { it.uri.toString() }
                     .toSet()
                 val hasReadAudioPermission = hasReadMediaAudioPermission()
+                val excludedDirs = loadExcludedDirsLowercase()
 
                 val existingSongs = libraryDao.getAllSongsUnfiltered()
                 val existingByUri = existingSongs.associateBy { it.contentUri }
@@ -374,6 +546,7 @@ class CustomLibraryScanner(
                         treeUriString = folder.treeUri,
                         dirDocId = rootDocId,
                         currentVirtualPath = folder.displayPath,
+                        excludedDirsLowercase = excludedDirs,
                         out = discoveredFiles
                     )
                     scannedTreeUris.add(folder.treeUri)
@@ -385,7 +558,11 @@ class CustomLibraryScanner(
                         continue
                     }
                     _scanState.value = _scanState.value.copy(currentFolder = folder.displayName)
-                    scanDirectFileFolder(folder = folder, out = discoveredFiles)
+                    scanDirectFileFolder(
+                        folder = folder,
+                        excludedDirsLowercase = excludedDirs,
+                        out = discoveredFiles
+                    )
                     scannedTreeUris.add(folder.treeUri)
                 }
 
@@ -466,7 +643,8 @@ class CustomLibraryScanner(
                     existingSongs = existingSongs,
                     seenUris = seenUris,
                     activeTreeUris = activeTreeUris,
-                    scannedTreeUris = scannedTreeUris
+                    scannedTreeUris = scannedTreeUris,
+                    excludedPathsLowercase = excludedDirs
                 )
                 val removedIdSet = removedIds.toHashSet()
                 val preservedFromSkippedFolders = existingSongs.filter { song ->
@@ -520,51 +698,53 @@ class CustomLibraryScanner(
      */
     suspend fun reindexSongs(uris: Collection<Uri>): List<Long> = withContext(Dispatchers.IO) {
         if (uris.isEmpty()) return@withContext emptyList()
-        val updatedIds = mutableListOf<Long>()
-        val updatedEntities = mutableListOf<IndexedSongEntity>()
+        scanMutex.withLock {
+            val updatedIds = mutableListOf<Long>()
+            val updatedEntities = mutableListOf<IndexedSongEntity>()
 
-        val nowSeconds = System.currentTimeMillis() / 1000L
-        for (uri in uris) {
-            val uriStr = uri.toString()
-            val existing = libraryDao.getSongByContentUri(uriStr) ?: continue
-            val refreshedMeta = querySingleDocument(uri)
-            val refreshedModSeconds = maxOf(
-                refreshedMeta?.lastModifiedSeconds ?: nowSeconds,
-                existing.dateModified + 1L
-            )
-            val displayName = refreshedMeta?.displayName ?: existing.fileName
-            val mimeType = refreshedMeta?.mimeType ?: existing.mimeType
-            if (!LibraryIdGenerator.isAudioFile(displayName, mimeType)) continue
-            val discovered = DiscoveredAudioFile(
-                treeUri = existing.treeUri,
-                contentUri = uriStr,
-                folderPath = existing.folderPath,
-                displayName = displayName,
-                mimeType = mimeType,
-                size = refreshedMeta?.size ?: existing.size,
-                lastModifiedSeconds = refreshedModSeconds,
-                folderArtUri = existing.folderArtUri,
-                siblingLyricsFiles = existing.lyricsFileUri?.let { listOf(existing.fileName to it) }.orEmpty()
-            )
-            val entity = extractSongEntity(discovered, dateAddedSeconds = existing.dateAdded)
-            if (entity != null) {
-                // Preserve existing lyrics URI if we didn't re-walk sibling files
-                val finalEntity = if (entity.lyricsFileUri == null && existing.lyricsFileUri != null) {
-                    entity.copy(lyricsFileUri = existing.lyricsFileUri)
-                } else {
-                    entity
+            val nowSeconds = System.currentTimeMillis() / 1000L
+            for (uri in uris) {
+                val uriStr = uri.toString()
+                val existing = libraryDao.getSongByContentUri(uriStr) ?: continue
+                val refreshedMeta = querySingleDocument(uri)
+                val refreshedModSeconds = maxOf(
+                    refreshedMeta?.lastModifiedSeconds ?: nowSeconds,
+                    existing.dateModified + 1L
+                )
+                val displayName = refreshedMeta?.displayName ?: existing.fileName
+                val mimeType = refreshedMeta?.mimeType ?: existing.mimeType
+                if (!LibraryIdGenerator.isAudioFile(displayName, mimeType)) continue
+                val discovered = DiscoveredAudioFile(
+                    treeUri = existing.treeUri,
+                    contentUri = uriStr,
+                    folderPath = existing.folderPath,
+                    displayName = displayName,
+                    mimeType = mimeType,
+                    size = refreshedMeta?.size ?: existing.size,
+                    lastModifiedSeconds = refreshedModSeconds,
+                    folderArtUri = existing.folderArtUri,
+                    siblingLyricsFiles = existing.lyricsFileUri?.let { listOf(existing.fileName to it) }.orEmpty()
+                )
+                val entity = extractSongEntity(discovered, dateAddedSeconds = existing.dateAdded)
+                if (entity != null) {
+                    // Preserve existing lyrics URI if we didn't re-walk sibling files
+                    val finalEntity = if (entity.lyricsFileUri == null && existing.lyricsFileUri != null) {
+                        entity.copy(lyricsFileUri = existing.lyricsFileUri)
+                    } else {
+                        entity
+                    }
+                    updatedEntities.add(finalEntity)
+                    updatedIds.add(finalEntity.id)
                 }
-                updatedEntities.add(finalEntity)
-                updatedIds.add(finalEntity.id)
             }
-        }
 
-        if (updatedEntities.isNotEmpty()) {
-            libraryDao.upsertSongs(updatedEntities)
-            LibraryContentUriCache.putAll(updatedEntities)
-            notifyLibraryChanged()
+            if (updatedEntities.isNotEmpty()) {
+                libraryDao.upsertSongs(updatedEntities)
+                LibraryContentUriCache.putAll(updatedEntities)
+                notifyLibraryChanged()
+            }
+            updatedIds
         }
-        updatedIds
     }
 
     fun isSafeToPrune(): Boolean {
@@ -602,28 +782,41 @@ class CustomLibraryScanner(
         return false
     }
 
-    fun warmUriCache() {
-        runCatching {
-            refreshFolderUriCache()
-            val songs = libraryDao.getAllSongsUnfiltered()
-            val audioSongs = ArrayList<IndexedSongEntity>(songs.size)
-            val nonAudioIds = ArrayList<Long>()
-            for (song in songs) {
-                if (song.isSupportedAudioFile()) {
-                    audioSongs.add(song)
-                } else {
-                    nonAudioIds.add(song.id)
+    suspend fun warmUriCache() = withContext(Dispatchers.IO) {
+        scanMutex.withLock {
+            runCatching {
+                refreshFolderUriCache()
+                val excludedDirs = loadExcludedDirsLowercase()
+                val songs = libraryDao.getAllSongsUnfiltered()
+                val audioSongs = ArrayList<IndexedSongEntity>(songs.size)
+                val prunedIds = ArrayList<Long>()
+                for (song in songs) {
+                    if (song.isSupportedAudioFile() && !isPathExcluded(song.folderPath, excludedDirs)) {
+                        audioSongs.add(song)
+                    } else {
+                        prunedIds.add(song.id)
+                    }
                 }
-            }
-            if (nonAudioIds.isNotEmpty()) {
-                nonAudioIds.chunked(UPSERT_CHUNK_SIZE).forEach { chunk ->
-                    libraryDao.deleteSongsByIdsSync(chunk)
+                if (prunedIds.isNotEmpty()) {
+                    prunedIds.chunked(UPSERT_CHUNK_SIZE).forEach { chunk ->
+                        libraryDao.deleteSongsByIdsSync(chunk)
+                    }
+                    LibraryContentUriCache.removeIds(prunedIds)
+                    notifyLibraryChanged()
                 }
-                LibraryContentUriCache.removeIds(nonAudioIds)
-                notifyLibraryChanged()
+                LibraryContentUriCache.putAll(audioSongs)
             }
-            LibraryContentUriCache.putAll(audioSongs)
         }
+    }
+
+    private fun loadExcludedDirsLowercase(): Set<String> {
+        return inclExclDao.blackListPaths()
+            .mapNotNull { entity ->
+                normalizeFolderPath(entity.path)
+                    .takeIf { it.isNotEmpty() }
+                    ?.lowercase(Locale.ROOT)
+            }
+            .toHashSet()
     }
 
     fun warmCachesAsync() {
@@ -661,8 +854,11 @@ class CustomLibraryScanner(
         treeUriString: String,
         dirDocId: String,
         currentVirtualPath: String,
+        excludedDirsLowercase: Set<String>,
         out: MutableList<DiscoveredAudioFile>
     ) {
+        if (isPathExcluded(currentVirtualPath, excludedDirsLowercase)) return
+
         val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, dirDocId)
         val subDirs = mutableListOf<Pair<String, String>>()
         val audioEntries = mutableListOf<RawDocumentEntry>()
@@ -696,7 +892,9 @@ class CustomLibraryScanner(
 
                     if (mime == DocumentsContract.Document.MIME_TYPE_DIR) {
                         val childPath = "${currentVirtualPath.trimEnd('/')}/$name"
-                        subDirs.add(docId to childPath)
+                        if (!isPathExcluded(childPath, excludedDirsLowercase)) {
+                            subDirs.add(docId to childPath)
+                        }
                     } else {
                         val docUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, docId).toString()
                         val coverPriority = LibraryIdGenerator.coverArtPriority(name)
@@ -749,6 +947,7 @@ class CustomLibraryScanner(
                 treeUriString = treeUriString,
                 dirDocId = subDocId,
                 currentVirtualPath = subPath,
+                excludedDirsLowercase = excludedDirsLowercase,
                 out = out
             )
         }
@@ -756,10 +955,12 @@ class CustomLibraryScanner(
 
     private fun scanDirectFileFolder(
         folder: LibraryFolderEntity,
+        excludedDirsLowercase: Set<String>,
         out: MutableList<DiscoveredAudioFile>
     ) {
         val rootPath = folder.displayPath.trimEnd('/')
         if (rootPath.isEmpty()) return
+        if (isPathExcluded(rootPath, excludedDirsLowercase)) return
 
         val noMediaDirs = HashSet<String>()
         val folderCoverArt = HashMap<String, String>()
@@ -771,6 +972,7 @@ class CustomLibraryScanner(
             if (rootDir.exists() && rootDir.isDirectory) {
                 collectDirectDirectoryInfo(
                     dir = rootDir,
+                    excludedDirsLowercase = excludedDirsLowercase,
                     noMediaDirs = noMediaDirs,
                     folderCoverArt = folderCoverArt,
                     folderLyrics = folderLyrics,
@@ -812,6 +1014,7 @@ class CustomLibraryScanner(
                     if (displayName.isBlank() || displayName.startsWith(".")) continue
                     if (hasHiddenPathSegment(dataPath, rootPath)) continue
                     if (isPathUnderNoMedia(parentPath, noMediaDirs)) continue
+                    if (isPathExcluded(parentPath, excludedDirsLowercase)) continue
 
                     val mime = if (mimeIdx >= 0) cursor.getString(mimeIdx) else null
                     if (!LibraryIdGenerator.isAudioFile(displayName, mime)) continue
@@ -848,6 +1051,7 @@ class CustomLibraryScanner(
         // (e.g., uncommon container formats such as .dsf, .ape, .wv, .mka, .aiff).
         for (file in directAudioFiles) {
             val parentPath = file.parent?.trimEnd('/') ?: rootPath
+            if (isPathExcluded(parentPath, excludedDirsLowercase)) continue
             val displayName = file.name
             val virtualKey = normalizedVirtualPath(parentPath, displayName)
             if (virtualKey in mediaStorePaths) continue
@@ -872,13 +1076,15 @@ class CustomLibraryScanner(
 
     private fun collectDirectDirectoryInfo(
         dir: File,
+        excludedDirsLowercase: Set<String>,
         noMediaDirs: MutableSet<String>,
         folderCoverArt: MutableMap<String, String>,
         folderLyrics: MutableMap<String, MutableList<Pair<String, String>>>,
         directAudioFiles: MutableList<File>
     ) {
-        val children = dir.listFiles() ?: return
         val dirPath = dir.absolutePath.trimEnd('/')
+        if (isPathExcluded(dirPath, excludedDirsLowercase)) return
+        val children = dir.listFiles() ?: return
         if (children.any { it.isFile && it.name.equals(".nomedia", ignoreCase = true) }) {
             noMediaDirs.add(dirPath.lowercase(Locale.ROOT))
             return
@@ -893,7 +1099,9 @@ class CustomLibraryScanner(
             val name = child.name
             if (name.startsWith(".")) continue
             if (child.isDirectory) {
-                subDirs.add(child)
+                if (!isPathExcluded(child.absolutePath, excludedDirsLowercase)) {
+                    subDirs.add(child)
+                }
             } else if (child.isFile) {
                 val fileUri = Uri.fromFile(child).toString()
                 val coverPriority = LibraryIdGenerator.coverArtPriority(name)
@@ -919,6 +1127,7 @@ class CustomLibraryScanner(
         for (subDir in subDirs) {
             collectDirectDirectoryInfo(
                 dir = subDir,
+                excludedDirsLowercase = excludedDirsLowercase,
                 noMediaDirs = noMediaDirs,
                 folderCoverArt = folderCoverArt,
                 folderLyrics = folderLyrics,
@@ -1203,6 +1412,12 @@ class CustomLibraryScanner(
             DocumentsContract.Document.COLUMN_LAST_MODIFIED
         )
 
+        private val SUBFOLDER_PROJECTION = arrayOf(
+            DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+            DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+            DocumentsContract.Document.COLUMN_MIME_TYPE
+        )
+
         private val MEDIASTORE_AUDIO_PROJECTION = arrayOf(
             MediaStore.Audio.Media._ID,
             MediaStore.Audio.Media.DATA,
@@ -1246,20 +1461,73 @@ class CustomLibraryScanner(
             }
         }
 
+        fun normalizeFolderPath(path: String): String {
+            val trimmed = path.trim().replace('\\', '/')
+            if (trimmed.isEmpty()) return ""
+            return if (trimmed == "/") "/" else trimmed.trimEnd('/')
+        }
+
         internal fun pathsMatchIgnoreCase(first: String, second: String): Boolean {
-            return first.trimEnd('/').equals(second.trimEnd('/'), ignoreCase = true)
+            return normalizeFolderPath(first).equals(normalizeFolderPath(second), ignoreCase = true)
         }
 
         internal fun normalizedVirtualPath(folderPath: String, displayName: String): String {
-            return "${folderPath.trimEnd('/')}/$displayName".lowercase(Locale.ROOT)
+            return "${normalizeFolderPath(folderPath)}/$displayName".lowercase(Locale.ROOT)
         }
 
         internal fun isPathUnderNoMedia(folderPath: String, noMediaDirsLowercase: Set<String>): Boolean {
             if (noMediaDirsLowercase.isEmpty()) return false
-            val normalized = folderPath.trimEnd('/').lowercase(Locale.ROOT)
+            val normalized = normalizeFolderPath(folderPath).lowercase(Locale.ROOT)
             return noMediaDirsLowercase.any { noMediaDir ->
                 normalized == noMediaDir || normalized.startsWith("$noMediaDir/")
             }
+        }
+
+        fun isPathExcluded(folderPath: String, excludedPathsLowercase: Set<String>): Boolean {
+            if (excludedPathsLowercase.isEmpty()) return false
+            val normalized = normalizeFolderPath(folderPath).lowercase(Locale.ROOT)
+            if (normalized.isEmpty()) return false
+            return excludedPathsLowercase.any { excluded ->
+                normalized == excluded || normalized.startsWith("$excluded/")
+            }
+        }
+
+        internal fun isSubfolderOfAny(
+            candidatePath: String,
+            parentPaths: Collection<String>
+        ): Boolean {
+            val normalizedCandidate = normalizeFolderPath(candidatePath).lowercase(Locale.ROOT)
+            if (normalizedCandidate.isEmpty()) return false
+            return parentPaths.any { parent ->
+                val normalizedParent = normalizeFolderPath(parent).lowercase(Locale.ROOT)
+                normalizedParent.isNotEmpty() && normalizedCandidate.startsWith("$normalizedParent/")
+            }
+        }
+
+        internal fun extractImmediateChildSubfolderName(
+            candidatePath: String,
+            parentPath: String
+        ): String? {
+            val normalizedParent = normalizeFolderPath(parentPath)
+            val normalizedCandidate = normalizeFolderPath(candidatePath)
+            if (normalizedParent.isEmpty() || normalizedCandidate.isEmpty()) return null
+            val prefix = "$normalizedParent/"
+            if (!normalizedCandidate.startsWith(prefix, ignoreCase = true)) return null
+            val relative = normalizedCandidate.substring(prefix.length)
+            if (relative.isEmpty()) return null
+            val firstSegment = relative.substringBefore('/')
+            if (firstSegment.isEmpty() || firstSegment.startsWith(".")) return null
+            return firstSegment
+        }
+
+        internal fun resolveExcludedSongIds(
+            existingSongs: List<IndexedSongEntity>,
+            excludedPathsLowercase: Set<String>
+        ): List<Long> {
+            if (excludedPathsLowercase.isEmpty()) return emptyList()
+            return existingSongs
+                .filter { song -> isPathExcluded(song.folderPath, excludedPathsLowercase) }
+                .map { it.id }
         }
 
         internal fun hasHiddenPathSegment(filePath: String, rootPath: String): Boolean {
@@ -1276,11 +1544,13 @@ class CustomLibraryScanner(
             existingSongs: List<IndexedSongEntity>,
             seenUris: Set<String>,
             activeTreeUris: Set<String>,
-            scannedTreeUris: Set<String>
+            scannedTreeUris: Set<String>,
+            excludedPathsLowercase: Set<String> = emptySet()
         ): List<Long> {
             return existingSongs
                 .filter { song ->
                     !song.isSupportedAudioFile() ||
+                        isPathExcluded(song.folderPath, excludedPathsLowercase) ||
                         (song.contentUri !in seenUris &&
                             (song.treeUri !in activeTreeUris || song.treeUri in scannedTreeUris))
                 }

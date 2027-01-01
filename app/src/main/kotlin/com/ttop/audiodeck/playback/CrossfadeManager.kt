@@ -22,7 +22,9 @@ import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.Timeline
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
@@ -63,6 +65,15 @@ class CrossfadeManager(
     private var isInternalCrossfadeSeek = false
 
     private val playerListener = object : Player.Listener {
+        override fun onTimelineChanged(timeline: Timeline, reason: Int) {
+            if (reason == Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED) {
+                lastCrossfadedFromIndex = -1
+                if (!isInternalCrossfadeSeek && isCrossfading) {
+                    cancelActiveCrossfade()
+                }
+            }
+        }
+
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             // Reset crossfade tracker and abort any active crossfade on external track changes
             lastCrossfadedFromIndex = -1
@@ -84,6 +95,22 @@ class CrossfadeManager(
                     reason == Player.DISCONTINUITY_REASON_SEEK_ADJUSTMENT ||
                     reason == Player.DISCONTINUITY_REASON_REMOVE ||
                     reason == Player.DISCONTINUITY_REASON_SKIP)
+            ) {
+                cancelActiveCrossfade()
+            }
+        }
+
+        override fun onPlayerError(error: PlaybackException) {
+            lastCrossfadedFromIndex = -1
+            if (isCrossfading) {
+                cancelActiveCrossfade()
+            }
+        }
+
+        override fun onPlaybackStateChanged(playbackState: Int) {
+            if (!isInternalCrossfadeSeek &&
+                isCrossfading &&
+                shouldAbortCrossfadeOnState(playbackState, primaryPlayer.playerError != null)
             ) {
                 cancelActiveCrossfade()
             }
@@ -124,22 +151,33 @@ class CrossfadeManager(
         monitorJob = scope.launch {
             while (primaryPlayer.isPlaying) {
                 val crossfadeEnabled = Preferences.enableCrossfade
-                if (crossfadeEnabled && !isCrossfading) {
+                val pauseAtEnd = primaryPlayer.exoPlayer.pauseAtEndOfMediaItems
+                val repeatMode = primaryPlayer.repeatMode
+
+                if (isCrossfading && (pauseAtEnd || repeatMode == Player.REPEAT_MODE_ONE)) {
+                    cancelActiveCrossfade()
+                } else if (crossfadeEnabled && !isCrossfading) {
                     val duration = primaryPlayer.duration
                     val position = primaryPlayer.currentPosition
                     val fadeDuration = Preferences.crossfadeDuration
+                    val currentIndex = primaryPlayer.currentMediaItemIndex
+                    val nextIndex = primaryPlayer.nextMediaItemIndex
 
-                    // Verify track duration is sufficient for crossfading
-                    if (duration != C.TIME_UNSET && duration > (fadeDuration + 1000L)) {
-                        val remaining = duration - position
-                        val currentIndex = primaryPlayer.currentMediaItemIndex
-                        val nextIndex = primaryPlayer.nextMediaItemIndex
-
-                        // Trigger crossfade when approaching the end of the current track
-                        if (remaining <= fadeDuration && nextIndex != C.INDEX_UNSET && currentIndex != lastCrossfadedFromIndex) {
-                            lastCrossfadedFromIndex = currentIndex
-                            executeCrossfade(nextIndex, fadeDuration)
-                        }
+                    if (shouldTriggerCrossfade(
+                            crossfadeEnabled = true,
+                            isCrossfading = false,
+                            pauseAtEndOfMediaItems = pauseAtEnd,
+                            repeatMode = repeatMode,
+                            durationMs = duration,
+                            positionMs = position,
+                            fadeDurationMs = fadeDuration,
+                            currentIndex = currentIndex,
+                            nextIndex = nextIndex,
+                            lastCrossfadedFromIndex = lastCrossfadedFromIndex
+                        )
+                    ) {
+                        lastCrossfadedFromIndex = currentIndex
+                        executeCrossfade(fadeDuration)
                     }
                 }
                 delay(if (crossfadeEnabled) 100.milliseconds else 500.milliseconds)
@@ -152,16 +190,24 @@ class CrossfadeManager(
      * The primary player continues playing the outgoing track while the secondary player
      * fades in the incoming track. Once complete, control is handed over to the primary player.
      */
-    private fun executeCrossfade(nextIndex: Int, fadeDuration: Long) {
+    private fun executeCrossfade(fadeDuration: Long) {
         val currentMediaItem = primaryPlayer.currentMediaItem ?: return
         val currentPosition = primaryPlayer.currentPosition
+        releaseSecondaryPlayer(secondaryExoPlayer)
+        crossfadeJob?.cancel()
         isCrossfading = true
 
-        crossfadeJob?.cancel()
         crossfadeJob = scope.launch {
             val targetVolume = equalizerManager.soundSettings.value.volume.currentVolume
             var secondary: ExoPlayer? = null
             try {
+                if (!isCrossfading ||
+                    primaryPlayer.exoPlayer.pauseAtEndOfMediaItems ||
+                    primaryPlayer.repeatMode == Player.REPEAT_MODE_ONE
+                ) {
+                    return@launch
+                }
+
                 // Setup secondary player to take over playing the OUTGOING track (Track A)
                 // from currentPosition at currentVolume, ensuring Track A continues uninterrupted.
                 val audioAttributes = AudioAttributes.Builder()
@@ -188,6 +234,7 @@ class CrossfadeManager(
                     )
                     .setSkipSilenceEnabled(equalizerManager.soundSettings.value.skipSilence)
                     .build().also {
+                        releaseSecondaryPlayer(secondaryExoPlayer)
                         secondaryExoPlayer = it
                         it.playbackParameters = primaryPlayer.playbackParameters
                         it.setMediaItem(currentMediaItem)
@@ -204,7 +251,22 @@ class CrossfadeManager(
                     waited += 10
                 }
 
-                if (!isCrossfading || secondary.playbackState != Player.STATE_READY) return@launch
+                if (!isCrossfading ||
+                    secondary.playbackState != Player.STATE_READY ||
+                    primaryPlayer.exoPlayer.pauseAtEndOfMediaItems ||
+                    primaryPlayer.repeatMode == Player.REPEAT_MODE_ONE
+                ) {
+                    return@launch
+                }
+
+                val resolvedNextIndex = resolveCrossfadeTargetIndex(
+                    nextIndex = primaryPlayer.nextMediaItemIndex,
+                    currentIndex = primaryPlayer.currentMediaItemIndex,
+                    mediaItemCount = primaryPlayer.mediaItemCount
+                )
+                if (resolvedNextIndex == C.INDEX_UNSET) {
+                    return@launch
+                }
 
                 // Capture live position right at handoff to avoid position drift/stutter
                 val handoffPosition = primaryPlayer.currentPosition
@@ -218,7 +280,7 @@ class CrossfadeManager(
                 primaryPlayer.volume = 0f
                 isInternalCrossfadeSeek = true
                 try {
-                    primaryPlayer.seekTo(nextIndex, 0L)
+                    primaryPlayer.seekTo(resolvedNextIndex, 0L)
                 } finally {
                     isInternalCrossfadeSeek = false
                 }
@@ -230,10 +292,17 @@ class CrossfadeManager(
                 waited = 0
                 while ((primaryPlayer.playbackState != Player.STATE_READY ||
                         (primaryPlayer.playWhenReady && !primaryPlayer.isPlaying)) &&
-                    waited < 1000 && isCrossfading
+                    waited < 1000 && isCrossfading &&
+                    !shouldAbortCrossfadeOnState(primaryPlayer.playbackState, primaryPlayer.playerError != null)
                 ) {
                     delay(10.milliseconds)
                     waited += 10
+                }
+
+                if (!isCrossfading ||
+                    shouldAbortCrossfadeOnState(primaryPlayer.playbackState, primaryPlayer.playerError != null)
+                ) {
+                    return@launch
                 }
 
                 val steps = 30
@@ -245,6 +314,9 @@ class CrossfadeManager(
                 // Outgoing track (secondary) fades out using cosine curve (liveVolume -> 0f)
                 // Incoming track (primaryPlayer) fades in using sine curve (0f -> targetVolume)
                 while (progress < 1f && isCrossfading) {
+                    if (shouldAbortCrossfadeOnState(primaryPlayer.playbackState, primaryPlayer.playerError != null)) {
+                        break
+                    }
                     if (!primaryPlayer.isPlaying) {
                         delay(50.milliseconds)
                         continue
@@ -261,12 +333,8 @@ class CrossfadeManager(
                     delay(interval.milliseconds)
                 }
             } finally {
-                // Cleanup: release this job's secondary player; only reset shared state if still active.
-                secondary?.stop()
-                secondary?.release()
-                if (secondaryExoPlayer === secondary) {
-                    secondaryExoPlayer = null
-                }
+                // Cleanup: release this job's secondary player at most once; only reset shared state if still active.
+                releaseSecondaryPlayer(secondary)
                 val isCurrentJob = crossfadeJob === coroutineContext[Job]
                 if (isCurrentJob) {
                     crossfadeJob = null
@@ -278,6 +346,17 @@ class CrossfadeManager(
     }
 
     /**
+     * Releases [target] only if it is still the active [secondaryExoPlayer], preventing duplicate
+     * stop()/release() calls when both [cancelActiveCrossfade] and the job's finally block run.
+     */
+    private fun releaseSecondaryPlayer(target: ExoPlayer?) {
+        if (target == null || secondaryExoPlayer !== target) return
+        secondaryExoPlayer = null
+        runCatching { target.stop() }
+        runCatching { target.release() }
+    }
+
+    /**
      * Immediately aborts any in-progress crossfade and releases the outgoing secondary player.
      */
     fun cancelActiveCrossfade(restoreVolume: Boolean = true) {
@@ -285,9 +364,7 @@ class CrossfadeManager(
         isCrossfading = false
         crossfadeJob?.cancel()
         crossfadeJob = null
-        secondaryExoPlayer?.stop()
-        secondaryExoPlayer?.release()
-        secondaryExoPlayer = null
+        releaseSecondaryPlayer(secondaryExoPlayer)
         if (wasCrossfading && restoreVolume) {
             primaryPlayer.volume = equalizerManager.soundSettings.value.volume.currentVolume
         }
@@ -301,5 +378,47 @@ class CrossfadeManager(
         monitorJob?.cancel()
         monitorJob = null
         cancelActiveCrossfade(restoreVolume = false)
+    }
+
+    companion object {
+        internal fun shouldAbortCrossfadeOnState(
+            playbackState: Int,
+            hasError: Boolean
+        ): Boolean = hasError ||
+            playbackState == Player.STATE_IDLE ||
+            playbackState == Player.STATE_ENDED
+
+        internal fun resolveCrossfadeTargetIndex(
+            nextIndex: Int,
+            currentIndex: Int,
+            mediaItemCount: Int
+        ): Int {
+            if (mediaItemCount <= 1) return C.INDEX_UNSET
+            if (nextIndex == C.INDEX_UNSET || nextIndex !in 0 until mediaItemCount) return C.INDEX_UNSET
+            if (nextIndex == currentIndex) return C.INDEX_UNSET
+            return nextIndex
+        }
+
+        internal fun shouldTriggerCrossfade(
+            crossfadeEnabled: Boolean,
+            isCrossfading: Boolean,
+            pauseAtEndOfMediaItems: Boolean,
+            repeatMode: Int,
+            durationMs: Long,
+            positionMs: Long,
+            fadeDurationMs: Long,
+            currentIndex: Int,
+            nextIndex: Int,
+            lastCrossfadedFromIndex: Int
+        ): Boolean {
+            if (!crossfadeEnabled || isCrossfading || pauseAtEndOfMediaItems) return false
+            if (repeatMode == Player.REPEAT_MODE_ONE) return false
+            if (durationMs == C.TIME_UNSET || durationMs <= (fadeDurationMs + 1000L)) return false
+            val remaining = durationMs - positionMs
+            return remaining <= fadeDurationMs &&
+                nextIndex != C.INDEX_UNSET &&
+                nextIndex != currentIndex &&
+                currentIndex != lastCrossfadedFromIndex
+        }
     }
 }

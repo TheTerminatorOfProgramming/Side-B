@@ -600,8 +600,12 @@ abstract class AbsTagEditorActivity : AbsBaseActivity() {
             if (mediaStoreUris.isEmpty()) {
                 writeTags()
             } else {
-                val pendingIntent = MediaStore.createWriteRequest(contentResolver, mediaStoreUris)
-                writeRequestLauncher.launch(IntentSenderRequest.Builder(pendingIntent).build())
+                runCatching {
+                    val pendingIntent = MediaStore.createWriteRequest(contentResolver, mediaStoreUris)
+                    writeRequestLauncher.launch(IntentSenderRequest.Builder(pendingIntent).build())
+                }.onFailure {
+                    showToast(R.string.could_not_save_some_changes)
+                }
             }
         }
     }

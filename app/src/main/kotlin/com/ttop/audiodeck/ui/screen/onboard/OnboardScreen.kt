@@ -69,6 +69,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ListItemShapes
@@ -121,6 +122,7 @@ import com.ttop.audiodeck.BuildConfig
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.theme.AppExperienceMode
 import com.ttop.audiodeck.data.local.library.CustomLibraryScanner
+import com.ttop.audiodeck.data.local.library.LibraryIdGenerator
 import com.ttop.audiodeck.extensions.MIME_TYPE_APPLICATION
 import com.ttop.audiodeck.extensions.getNearbyDevicesPermissions
 import com.ttop.audiodeck.extensions.getNotificationsPermission
@@ -138,6 +140,7 @@ import androidx.fragment.app.FragmentActivity
 import com.ttop.audiodeck.ui.component.compose.ButtonGroup
 import com.ttop.audiodeck.ui.component.compose.ObserveAsEvent
 import com.ttop.audiodeck.ui.component.preferences.dialog.DiscogsTokenDialogFragment
+import com.ttop.audiodeck.ui.dialogs.library.LibrarySubfolderExcludeDialog
 import com.ttop.audiodeck.ui.screen.whatsnew.WhatsNewChangelog
 import com.ttop.audiodeck.ui.screen.whatsnew.whatsNewChangelogItems
 import com.ttop.audiodeck.util.BOTTOM_BUTTONS_ON_TOP
@@ -161,6 +164,7 @@ enum class OnboardStep {
     WELCOME,
     WHATS_NEW,
     PERMISSIONS,
+    MUSIC_FOLDERS,
     EXPERIENCE,
     CONTROLS,
     CONFIGURATION
@@ -169,10 +173,21 @@ enum class OnboardStep {
 internal fun resolveOnboardSteps(
     isPermissionRequest: Boolean,
     isRerun: Boolean,
-    hasAllRequiredPermissions: Boolean
+    hasAllRequiredPermissions: Boolean,
+    hasAccessibleMusicFolders: Boolean = hasAllRequiredPermissions,
 ): List<OnboardStep> {
     if (isPermissionRequest) {
-        return listOf(OnboardStep.PERMISSIONS)
+        return buildList {
+            if (!hasAllRequiredPermissions) {
+                add(OnboardStep.PERMISSIONS)
+            }
+            if (!hasAccessibleMusicFolders) {
+                add(OnboardStep.MUSIC_FOLDERS)
+            }
+            if (isEmpty()) {
+                add(OnboardStep.PERMISSIONS)
+            }
+        }
     }
     if (!isRerun) {
         return OnboardStep.entries
@@ -182,6 +197,9 @@ internal fun resolveOnboardSteps(
         add(OnboardStep.WHATS_NEW)
         if (!hasAllRequiredPermissions) {
             add(OnboardStep.PERMISSIONS)
+        }
+        if (!hasAccessibleMusicFolders) {
+            add(OnboardStep.MUSIC_FOLDERS)
         }
         add(OnboardStep.EXPERIENCE)
         add(OnboardStep.CONTROLS)
@@ -297,6 +315,19 @@ fun OnboardScreen(
 
                     OnboardStep.PERMISSIONS -> {
                         PermissionsStepContent(
+                            canGoBack = canGoBack,
+                            onNextClick = {
+                                hapticFeedback.performHapticFeedback(
+                                    HapticFeedbackType.LongPress
+                                )
+                                goNext()
+                            },
+                            onBackClick = { goBack() }
+                        )
+                    }
+
+                    OnboardStep.MUSIC_FOLDERS -> {
+                        MusicFoldersStepContent(
                             canGoBack = canGoBack,
                             onNextClick = {
                                 hapticFeedback.performHapticFeedback(
@@ -552,24 +583,6 @@ private fun PermissionsStepContent(
 ) {
     val hapticFeedback = LocalHapticFeedback.current
     val context = LocalContext.current
-    val coroutineScope = rememberCoroutineScope()
-    val libraryScanner: CustomLibraryScanner = koinInject()
-    val selectedFolders by libraryScanner.getFoldersFlow().collectAsStateWithLifecycle(initialValue = emptyList())
-    val scanState by libraryScanner.scanState.collectAsStateWithLifecycle()
-
-    val folderPickerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocumentTree()
-    ) { treeUri ->
-        if (treeUri != null) {
-            coroutineScope.launch {
-                libraryScanner.addFolder(treeUri)
-            }
-        }
-    }
-
-    LaunchedEffect(Unit) {
-        libraryScanner.ensureDefaultMusicFolder()
-    }
 
     val storageItem = permissionItem(
         permissions = getStoragePermissions().toList(),
@@ -598,34 +611,6 @@ private fun PermissionsStepContent(
         notificationItem
     )
 
-    val totalCardCount = 1 + permissionItems.size
-    val hasDirectFileFolder = selectedFolders.any { CustomLibraryScanner.isDirectFileFolderUri(it.treeUri) }
-    val hasSafFolder = selectedFolders.any { !CustomLibraryScanner.isDirectFileFolderUri(it.treeUri) }
-    val hasMusicFolders = selectedFolders.isNotEmpty()
-    val hasAccessibleMusicFolder = (hasDirectFileFolder && storageItem?.isGranted == true) || hasSafFolder
-
-    LaunchedEffect(storageItem?.isGranted, hasDirectFileFolder) {
-        if (storageItem?.isGranted == true &&
-            hasDirectFileFolder &&
-            !scanState.isScanning &&
-            scanState.lastScanCompletedAt == 0L
-        ) {
-            libraryScanner.scanLibrary(forceFullRescan = false)
-        }
-    }
-
-    val musicFoldersSummary = when {
-        scanState.isScanning && scanState.totalDiscovered > 0 -> {
-            stringResource(
-                R.string.scanning_library_progress,
-                scanState.scannedCount,
-                scanState.totalDiscovered
-            )
-        }
-        hasMusicFolders -> selectedFolders.joinToString(", ") { it.displayName }
-        else -> stringResource(R.string.permission_music_folders_description)
-    }
-
     val nonOptionalPermissions = remember {
         getRequiredOnboardPermissions()
     }
@@ -635,9 +620,7 @@ private fun PermissionsStepContent(
         onBackClick = onBackClick,
         onContinueClick = onNextClick,
         canGoBack = canGoBack,
-        canGoForward = hasAccessibleMusicFolder &&
-            bluetoothItem?.isGranted == true &&
-            notificationItem?.isGranted == true,
+        canGoForward = permissionItems.all { it.isGranted },
         title = stringResource(R.string.permissions_needed),
         description = stringResource(R.string.permissions_subtitle),
         modifier = modifier
@@ -679,7 +662,7 @@ private fun PermissionsStepContent(
             OnboardPreference(
                 title = stringResource(item.title),
                 summary = stringResource(item.description),
-                shapes = ListItemDefaults.segmentedShapes(index, totalCardCount),
+                shapes = ListItemDefaults.segmentedShapes(index, permissionItems.size),
                 onClick = if (item.isGranted) null else onAction,
                 leadingIcon = painterResource(item.icon),
                 leadingIconTint = MaterialTheme.colorScheme.surface,
@@ -689,7 +672,7 @@ private fun PermissionsStepContent(
                     } else {
                         Button(
                             onClick = onAction,
-                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
                             colors = ButtonColors(
                                 containerColor = MaterialTheme.colorScheme.surface,
                                 contentColor = MaterialTheme.colorScheme.primary,
@@ -703,16 +686,90 @@ private fun PermissionsStepContent(
                                     stringResource(R.string.settings_title)
                                 } else {
                                     stringResource(R.string.grant_access_action)
+                                        .replaceFirst(' ', '\n')
                                 },
-                                style = MaterialTheme.typography.labelLarge
+                                style = MaterialTheme.typography.labelLarge,
+                                textAlign = TextAlign.Center,
+                                maxLines = 2
                             )
                         }
                     }
                 }
             )
         }
+    }
+}
 
+@Composable
+private fun MusicFoldersStepContent(
+    canGoBack: Boolean,
+    onNextClick: () -> Unit,
+    onBackClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val hapticFeedback = LocalHapticFeedback.current
+    val activity = LocalActivity.current as? FragmentActivity
+    val coroutineScope = rememberCoroutineScope()
+    val libraryScanner: CustomLibraryScanner = koinInject()
+    val selectedFolders by libraryScanner.getFoldersFlow().collectAsStateWithLifecycle(initialValue = emptyList())
+    val excludedFolders by libraryScanner.getExcludedFoldersFlow().collectAsStateWithLifecycle(initialValue = emptyList())
+    val scanState by libraryScanner.scanState.collectAsStateWithLifecycle()
+
+    val storagePermissionsState = rememberMultiplePermissionsState(
+        remember { getStoragePermissions().toList() }
+    )
+    val hasStoragePermission = storagePermissionsState.allPermissionsGranted
+
+    val folderPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocumentTree()
+    ) { treeUri ->
+        if (treeUri != null) {
+            coroutineScope.launch {
+                libraryScanner.addFolder(treeUri)
+            }
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        libraryScanner.ensureDefaultMusicFolder()
+    }
+
+    val hasDirectFileFolder = selectedFolders.any { CustomLibraryScanner.isDirectFileFolderUri(it.treeUri) }
+    val hasSafFolder = selectedFolders.any { !CustomLibraryScanner.isDirectFileFolderUri(it.treeUri) }
+    val hasMusicFolders = selectedFolders.isNotEmpty()
+    val hasAccessibleMusicFolder = (hasDirectFileFolder && hasStoragePermission) || hasSafFolder
+    val musicFoldersGroupCount = 1 + selectedFolders.size
+
+    val musicFoldersSummary = when {
+        scanState.isScanning && scanState.totalDiscovered > 0 -> {
+            stringResource(
+                R.string.scanning_library_progress,
+                scanState.scannedCount,
+                scanState.totalDiscovered
+            )
+        }
+        else -> stringResource(R.string.choose_library_folders_summary)
+    }
+
+    OnboardSurface(
+        onBackClick = onBackClick,
+        onContinueClick = {
+            if (hasAccessibleMusicFolder &&
+                !scanState.isScanning &&
+                scanState.lastScanCompletedAt == 0L
+            ) {
+                libraryScanner.triggerDebouncedIncrementalScan(minIntervalMs = 0L)
+            }
+            onNextClick()
+        },
+        canGoBack = canGoBack,
+        canGoForward = hasAccessibleMusicFolder,
+        title = stringResource(R.string.onboard_music_folders_title),
+        description = stringResource(R.string.onboard_music_folders_description),
+        modifier = modifier
+    ) {
         item(key = "saf_music_folders") {
+            val canAddFolder = !scanState.isScanning
             val onPickFolder = {
                 hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
                 folderPickerLauncher.launch(null)
@@ -720,13 +777,14 @@ private fun PermissionsStepContent(
             OnboardPreference(
                 title = stringResource(R.string.permission_music_folders_title),
                 summary = musicFoldersSummary,
-                shapes = ListItemDefaults.segmentedShapes(permissionItems.size, totalCardCount),
-                onClick = onPickFolder,
+                shapes = ListItemDefaults.segmentedShapes(0, musicFoldersGroupCount),
+                onClick = if (canAddFolder) onPickFolder else null,
                 leadingIcon = painterResource(R.drawable.ic_folder_24dp),
                 leadingIconTint = MaterialTheme.colorScheme.surface,
                 trailingContent = {
                     Button(
                         onClick = onPickFolder,
+                        enabled = canAddFolder,
                         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
                         colors = ButtonColors(
                             containerColor = MaterialTheme.colorScheme.surface,
@@ -746,6 +804,96 @@ private fun PermissionsStepContent(
                 }
             )
         }
+
+        itemsIndexed(
+            items = selectedFolders,
+            key = { _, folder -> "selected_folder_${folder.treeUri}" }
+        ) { index, folder ->
+            val canRemoveFolder = !scanState.isScanning
+            OnboardPreference(
+                title = folder.displayName,
+                summary = folder.displayPath,
+                shapes = ListItemDefaults.segmentedShapes(index + 1, musicFoldersGroupCount),
+                leadingIcon = painterResource(R.drawable.ic_folder_24dp),
+                leadingIconTint = MaterialTheme.colorScheme.surface,
+                trailingContent = {
+                    IconButton(
+                        onClick = {
+                            hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
+                            coroutineScope.launch {
+                                libraryScanner.removeFolder(folder.treeUri)
+                            }
+                        },
+                        enabled = canRemoveFolder
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_close_24dp),
+                            contentDescription = stringResource(R.string.remove_action),
+                            tint = if (canRemoveFolder) {
+                                MaterialTheme.colorScheme.surface
+                            } else {
+                                MaterialTheme.colorScheme.surface.copy(alpha = 0.5f)
+                            }
+                        )
+                    }
+                }
+            )
+        }
+
+        if (hasMusicFolders) {
+            item(key = "exclude_subfolders_spacer") {
+                Spacer(modifier = Modifier.height(8.dp))
+            }
+
+            item(key = "exclude_subfolders") {
+                val canExcludeSubfolders = hasAccessibleMusicFolder && !scanState.isScanning
+                val excludedSummary = if (excludedFolders.isNotEmpty()) {
+                    excludedFolders.joinToString(", ") {
+                        LibraryIdGenerator.resolveDisplayNameFromVirtualPath(it)
+                    }
+                } else {
+                    stringResource(R.string.excluded_folders_empty_hint)
+                }
+                val onExcludeSubfolder = {
+                    hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
+                    activity?.supportFragmentManager?.let { fm ->
+                        if (fm.findFragmentByTag("ONBOARD_EXCLUDE_SUBFOLDER_DIALOG") == null) {
+                            LibrarySubfolderExcludeDialog
+                                .newInstance(selectedFolders.singleOrNull()?.treeUri)
+                                .show(fm, "ONBOARD_EXCLUDE_SUBFOLDER_DIALOG")
+                        }
+                    }
+                    Unit
+                }
+                OnboardPreference(
+                    title = stringResource(R.string.exclude_subfolders_title),
+                    summary = excludedSummary,
+                    shapes = ListItemDefaults.segmentedShapes(0, 1),
+                    onClick = if (canExcludeSubfolders) onExcludeSubfolder else null,
+                    leadingIcon = painterResource(R.drawable.ic_folder_off_24dp),
+                    leadingIconTint = MaterialTheme.colorScheme.surface,
+                    trailingContent = {
+                        Button(
+                            onClick = onExcludeSubfolder,
+                            enabled = canExcludeSubfolders,
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                            colors = ButtonColors(
+                                containerColor = MaterialTheme.colorScheme.surface,
+                                contentColor = MaterialTheme.colorScheme.primary,
+                                disabledContainerColor = MaterialTheme.colorScheme.surface.copy(0.5f),
+                                disabledContentColor = MaterialTheme.colorScheme.primary.copy(0.5f)
+                            ),
+                            shape = RoundedCornerShape(18.dp)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.exclude_action),
+                                style = MaterialTheme.typography.labelLarge
+                            )
+                        }
+                    }
+                )
+            }
+        }
     }
 }
 
@@ -756,21 +904,11 @@ private fun GrantedBadge() {
         color = MaterialTheme.colorScheme.surface,
         contentColor = MaterialTheme.colorScheme.primary
     ) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        Text(
+            text = stringResource(R.string.granted),
+            style = MaterialTheme.typography.labelMedium,
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_check_24dp),
-                contentDescription = null,
-                modifier = Modifier.size(16.dp)
-            )
-            Text(
-                text = stringResource(R.string.granted),
-                style = MaterialTheme.typography.labelMedium
-            )
-        }
+        )
     }
 }
 
@@ -1075,6 +1213,11 @@ private fun ControlsStepContent(
                             R.string.guide_item_lyrics_gesture_desc,
                             R.drawable.ic_lyrics_outline_24dp
                         ),
+                        GuideItem(
+                            R.string.guide_item_playback_tools_title,
+                            R.string.guide_item_playback_tools_desc,
+                            R.drawable.ic_timer_24dp
+                        ),
                     )
                 )
             )
@@ -1170,6 +1313,13 @@ private fun ControlsStepContent(
                                 R.string.guide_item_cast_title,
                                 R.string.guide_item_cast_desc,
                                 R.drawable.ic_media_output_24dp
+                            )
+                        )
+                        add(
+                            GuideItem(
+                                R.string.guide_item_widgets_auto_title,
+                                R.string.guide_item_widgets_auto_desc,
+                                R.drawable.ic_grid_24dp
                             )
                         )
                         add(

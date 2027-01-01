@@ -130,7 +130,7 @@ class CoverProvider : ContentProvider(), KoinComponent {
                 ImageRequest.Builder(context)
                     .data(data)
                     .let { request ->
-                        if (size != null) {
+                        if (size != null && size.x > 0 && size.y > 0) {
                             request.size(size.x, size.y)
                         } else if (uri.getBooleanQueryParameter("hd", false)) {
                             request
@@ -322,12 +322,10 @@ class CoverProvider : ContentProvider(), KoinComponent {
                 object : ProxyFileDescriptorCallback() {
                     override fun onGetSize(): Long = bytesRef?.size?.toLong() ?: 0L
                     override fun onRead(offset: Long, size: Int, data: ByteArray): Int {
-                        val off = offset.toInt()
-                        var sz = size
                         val b = bytesRef ?: return 0
-                        if (off + sz > b.size) {
-                            sz = b.size - off
-                        }
+                        if (offset < 0L || offset >= b.size || size <= 0) return 0
+                        val off = offset.toInt()
+                        val sz = minOf(size.toLong(), (b.size - off).toLong(), data.size.toLong()).toInt()
                         if (sz <= 0) return 0
                         System.arraycopy(b, off, data, 0, sz)
                         return sz

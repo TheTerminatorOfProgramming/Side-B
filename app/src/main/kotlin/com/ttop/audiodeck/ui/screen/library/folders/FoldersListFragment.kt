@@ -72,6 +72,7 @@ import com.ttop.audiodeck.ui.component.compose.LibraryItemStyle
 import com.ttop.audiodeck.ui.component.compose.LibraryTabScaffold
 import com.ttop.audiodeck.ui.component.menu.onSongMenu
 import com.ttop.audiodeck.ui.component.menu.onSongsMenu
+import com.ttop.audiodeck.ui.dialogs.library.LibraryFolderExcludeConfirmDialog
 import com.ttop.audiodeck.ui.screen.library.ReloadType
 import com.ttop.audiodeck.ui.theme.SideBTheme
 import com.ttop.audiodeck.util.Preferences
@@ -428,6 +429,12 @@ class FoldersListFragment : AbsLibraryTabFragment(), IBackConsumer {
                                 showToast(messageRes)
                             }
                         }
+                    }
+                    R.id.action_exclude_folder -> {
+                        LibraryFolderExcludeConfirmDialog.newInstance(
+                            folderPath = file.filePath,
+                            folderName = file.fileName
+                        ).show(childFragmentManager, "EXCLUDE_FOLDER_CONFIRM")
                     }
                     else -> {
                         if (isFlatView) {

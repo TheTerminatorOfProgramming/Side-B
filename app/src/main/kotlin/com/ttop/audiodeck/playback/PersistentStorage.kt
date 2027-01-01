@@ -111,11 +111,12 @@ class PersistentStorage(
             // Only one restoration allowed
             val movedToRestoringState = state.compareAndSet(RestorationState.Awaiting, RestorationState.Restoring)
             if (movedToRestoringState && emptyTimeline) {
-                var startPosition = preferences.getInt(LAST_INDEX, C.INDEX_UNSET)
-                val startPositionMs = preferences.getLong(POSITION_IN_TRACK, C.TIME_UNSET)
+                val savedStartIndex = preferences.getInt(LAST_INDEX, C.INDEX_UNSET)
+                val savedStartPositionMs = preferences.getLong(POSITION_IN_TRACK, C.TIME_UNSET)
 
                 // Load saved queue from database
-                val savedMediaItems = queueDao.savedItems().map {
+                val savedQueueEntries = queueDao.savedItems()
+                val savedMediaItems = savedQueueEntries.map {
                     MediaItem.Builder()
                         .setMediaId(it.id)
                         .setMediaMetadata(
@@ -136,30 +137,17 @@ class PersistentStorage(
 
                 // Build session state object
                 val items = if (restoredMediaItems.isNotEmpty()) {
-                    // Validate index if playlist changed
-                    if (restoredMediaItems.size != savedMediaItems.size) {
-                        val savedLastMediaItem = savedMediaItems.firstOrNull {
-                            it.mediaMetadata.extras?.getInt("original_index", -1) == startPosition
-                        }
-                        if (savedLastMediaItem == null) {
-                            startPosition = 0
-                        } else {
-                            val restoredLastMediaItem = restoredMediaItems.getOrNull(startPosition)
-                            if (restoredLastMediaItem == null ||
-                                restoredLastMediaItem.mediaId != savedLastMediaItem.mediaId
-                            ) {
-                                startPosition = restoredMediaItems.indexOfFirst {
-                                    it.mediaId == savedLastMediaItem.mediaId
-                                }
-                            }
-                        }
-                        startPosition = startPosition.coerceIn(0, restoredMediaItems.lastIndex)
-                    }
+                    val (resolvedIndex, resolvedPositionMs) = resolveRestoredStartPosition(
+                        savedIdsAndOrders = savedQueueEntries.map { it.id to it.order },
+                        restoredIds = restoredMediaItems.map { it.mediaId },
+                        savedStartIndex = savedStartIndex,
+                        savedStartPositionMs = savedStartPositionMs
+                    )
 
                     MediaItemsWithStartPosition(
                         restoredMediaItems,
-                        startPosition,
-                        startPositionMs
+                        resolvedIndex,
+                        resolvedPositionMs
                     )
                 } else {
                     // No items found, return an empty session state
@@ -186,7 +174,7 @@ class PersistentStorage(
                 val shuffleOrder = if (shuffleModeEnabled) {
                     if (serializedOrder != null) {
                         val data = serializedOrder.data
-                        if (data == null || items.mediaItems.size != data.size) {
+                        if (data == null || !ImprovedShuffleOrder.isValidPermutation(data, items.mediaItems.size)) {
                             Log.e(TAG, "Previous shuffle order is no longer valid")
                             preferences.edit(commit = true) { putString(SHUFFLE_ORDER, null) }
                             null
@@ -215,6 +203,8 @@ class PersistentStorage(
                     dispatchItems(callback, items, shuffleOrder)
                 }
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (t: Throwable) {
             Log.e(TAG, "State restoration failed", t)
             dispatchItems(
@@ -397,5 +387,45 @@ class PersistentStorage(
         private const val SHUFFLE_ORDER = "shuffle_order"
         private const val POSITION_IN_TRACK = "position_in_track"
         private const val LAST_INDEX = "last_index"
+
+        internal fun resolveRestoredStartPosition(
+            savedIdsAndOrders: List<Pair<String, Int>>,
+            restoredIds: List<String>,
+            savedStartIndex: Int,
+            savedStartPositionMs: Long
+        ): Pair<Int, Long> {
+            if (restoredIds.isEmpty()) return C.INDEX_UNSET to C.TIME_UNSET
+
+            var startIndex = savedStartIndex
+            var startPositionMs = savedStartPositionMs
+
+            if (restoredIds.size != savedIdsAndOrders.size) {
+                val savedLastMediaId = savedIdsAndOrders.firstOrNull { (_, order) ->
+                    order == savedStartIndex
+                }?.first
+                if (savedLastMediaId == null) {
+                    startIndex = 0
+                    startPositionMs = C.TIME_UNSET
+                } else {
+                    val restoredAtSavedIndex = restoredIds.getOrNull(savedStartIndex)
+                    if (restoredAtSavedIndex != savedLastMediaId) {
+                        val remappedIndex = restoredIds.indexOfFirst { it == savedLastMediaId }
+                        if (remappedIndex >= 0) {
+                            startIndex = remappedIndex
+                        } else {
+                            startIndex = 0
+                            startPositionMs = C.TIME_UNSET
+                        }
+                    }
+                }
+            }
+
+            if (startIndex !in restoredIds.indices) {
+                startIndex = startIndex.coerceIn(0, restoredIds.lastIndex)
+                startPositionMs = C.TIME_UNSET
+            }
+
+            return startIndex to startPositionMs
+        }
     }
 }

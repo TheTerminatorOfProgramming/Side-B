@@ -30,6 +30,83 @@ object WhatsNewChangelog {
 
     val releases: List<ChangelogRelease> = listOf(
         ChangelogRelease(
+            versionName = "3.5.0",
+            subtitle = "Side-B rebrand, subfolder exclusions, external equalizer picker, live nav bar swipe, floating chrome polish, and broad playback, lyrics, equalizer & reliability fixes",
+            items = listOf(
+                ChangelogItem(
+                    title = "Welcome to Side-B",
+                    description = "Rebranded from AudioDeck to Side-B with updated adaptive launcher icons, notification icons, app shortcut icons (Resume, Dashboard, and Playlists), and a dedicated Side-B Telegram link while preserving seamless upgrades.",
+                    category = ChangeCategory.NEW,
+                ),
+                ChangelogItem(
+                    title = "Exclude Subfolders",
+                    description = "Exclude specific subfolders inside any selected music folder from Library Folders, folder menus, or during onboarding, and re-include them anytime without removing the parent folder.",
+                    category = ChangeCategory.NEW,
+                ),
+                ChangelogItem(
+                    title = "External Equalizer Picker",
+                    description = "Choose your preferred installed third-party or system equalizer app from Settings or the Equalizer overflow menu, with automatic fallback to the device's default equalizer.",
+                    category = ChangeCategory.NEW,
+                ),
+                ChangelogItem(
+                    title = "Dedicated Onboarding Music Folders Step",
+                    description = "Manage music folders and subfolder exclusions in a dedicated onboarding step—including the option to remove the auto-added default Music folder before scanning.",
+                    category = ChangeCategory.NEW,
+                ),
+                ChangelogItem(
+                    title = "Live Navigation Bar Swipe",
+                    description = "Drag smoothly across the floating bottom navigation bar or navigation rail to switch screens live as you pass over each tab with haptic feedback.",
+                    category = ChangeCategory.IMPROVED,
+                ),
+                ChangelogItem(
+                    title = "Stronger Floating Chrome & Home Card Borders",
+                    description = "Increased border thickness, rim contrast, and opacity across the floating navigation bar, rail, miniplayer, alphabet index bar, and Home cards for clearer legibility across all UI effects.",
+                    category = ChangeCategory.IMPROVED,
+                ),
+                ChangelogItem(
+                    title = "Large-Screen Side Queue & Style Previews",
+                    description = "Docked the side queue to the Left by default and kept it always visible on tablets and foldables (hiding redundant queue buttons), and updated Now Playing style live previews to mirror real tablet side-queue overlays and info chips.",
+                    category = ChangeCategory.IMPROVED,
+                ),
+                ChangelogItem(
+                    title = "Local-First Music Videos Default",
+                    description = "Music Video Source now defaults to checking local music videos first before falling back to YouTube.",
+                    category = ChangeCategory.IMPROVED,
+                    isExperimental = true,
+                ),
+                ChangelogItem(
+                    title = "Startup Backup Folder Recovery",
+                    description = "Automatically verifies on startup that your backup folder is still accessible and prompts you to pick a new folder if it was deleted, moved, or lost permission.",
+                    category = ChangeCategory.IMPROVED,
+                ),
+                ChangelogItem(
+                    title = "Equalizer, ReplayGain & Audio Engine Fixes",
+                    description = "Fixed built-in equalizer activation, Pro Mode and profile switching band-count races, large profile JSON imports, AutoEQ profile header parsing, special-character URL encoding, atomic database updates, and button height, ReplayGain scan error recovery (plus onboarding EQ support), mono balance bypass, and malformed AIFF/AIFF-C sample handling.",
+                    category = ChangeCategory.FIXED,
+                ),
+                ChangelogItem(
+                    title = "Playback, Crossfade, Smart Shuffle & Connected Fixes",
+                    description = "Prevented unintended auto-resume across Bluetooth, Android Auto, System UI, Wear OS, and zero-volume routes while restoring idle/ended Bluetooth & Android Auto resume and headset controls while casting; fixed crossfade abort on track errors/end, Repeat One and stop-after-track crossfade guards, fade-in on new tracks, Smart Shuffle recency weighting (Recently Added & Combined), Sleep Timer shake-to-extend during finish-last-track, atomic queue and shuffle-order restoration, and idle widget playback resume.",
+                    category = ChangeCategory.FIXED,
+                ),
+                ChangelogItem(
+                    title = "Lyrics, Trivia, Scrobbling & YouTube Captions Fixes",
+                    description = "Fixed Skip to First Vocal synced-lyrics fallback, Lyrics Editor empty-tab writes and download edge cases, LRC same-timestamp translation preservation, LRCLIB duration matching, TTML fractional timestamps and plain-text word spacing, Lyrically search URL encoding, fallback resilience, and network timeouts, >4 KB lyrics encoding detection and offset cleanup, MusicBrainz recording & Song Trivia credits lookups, Last.fm error parsing and credential cleanup, and YouTube caption error caching and emoji/Unicode entity decoding.",
+                    category = ChangeCategory.FIXED,
+                ),
+                ChangelogItem(
+                    title = "Tag Editor, Search, Playlists, Backup & Scanner Fixes",
+                    description = "Fixed case-insensitive Vorbis/FLAC/Opus tag editing and clearing, Batch Tag Editor cover art compression and separated Disc / Total Discs fields, in-artist search with split multi-artist tags and Various Artists, playlist import/edit/delete dialogs, serialized library scanner reindexing and URI cache warming, SAF backup listing null safety, failed backup cleanup, device-local EQ hardware key preservation, custom artist/playlist image cleanup, M3U exports, in-app update cancellation, and Android Auto browsing.",
+                    category = ChangeCategory.FIXED,
+                ),
+                ChangelogItem(
+                    title = "Dialogs, Bottom Sheets, Theme Colors & Startup Fixes",
+                    description = "Made the Sleep Timer bottom sheet open fully expanded, fixed App Notice and bottom sheet theme colors and badge contrast, improved muted album palette swatch selection, fixed Queue, Web Search, Library Categories, and Now Playing Extra Info dialogs, hardened Compose lifecycle disposal in dialogs, and stabilized startup onboarding redirects.",
+                    category = ChangeCategory.FIXED,
+                ),
+            ),
+        ),
+        ChangelogRelease(
             versionName = "3.4.0",
             subtitle = "Local & restricted music videos, in-app update installer, queue stop badge, onboarding ReplayGain, and stability fixes",
             items = listOf(

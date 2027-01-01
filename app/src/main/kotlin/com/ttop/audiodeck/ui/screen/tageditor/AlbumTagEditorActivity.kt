@@ -67,31 +67,59 @@ class AlbumTagEditorActivity : AbsTagEditorActivity() {
 
     private var showDiscogsSearch by mutableStateOf(false)
     private var discogsSearchResults by mutableStateOf<List<DiscogsSearchResult>?>(null)
+    private var hasLoadedInitialTags = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (savedInstanceState != null) {
+            hasLoadedInitialTags = savedInstanceState.getBoolean(STATE_HAS_LOADED_TAGS, false)
+            if (hasLoadedInitialTags) {
+                album = savedInstanceState.getString(STATE_ALBUM).orEmpty()
+                albumArtist = savedInstanceState.getString(STATE_ALBUM_ARTIST).orEmpty()
+                conductor = savedInstanceState.getString(STATE_CONDUCTOR).orEmpty()
+                publisher = savedInstanceState.getString(STATE_PUBLISHER).orEmpty()
+                genre = savedInstanceState.getString(STATE_GENRE).orEmpty()
+                year = savedInstanceState.getString(STATE_YEAR).orEmpty()
+                trackTotal = savedInstanceState.getString(STATE_TRACK_TOTAL).orEmpty()
+                discNumber = savedInstanceState.getString(STATE_DISC_NUMBER).orEmpty()
+                discTotal = savedInstanceState.getString(STATE_DISC_TOTAL).orEmpty()
+            }
             showDiscogsSearch = savedInstanceState.getBoolean(STATE_SHOW_DISCOGS_SEARCH, false)
         }
         viewModel.artworkResult.observe(this) { artwork ->
             setImageBitmap(artwork?.toBitmap()?.getResized(1080))
         }
         viewModel.tagResult.observe(this) { tagResult ->
-            album = tagResult.album.orEmpty()
-            albumArtist = tagResult.albumArtist.orEmpty()
-            conductor = tagResult.conductor.orEmpty()
-            publisher = tagResult.publisher.orEmpty()
-            genre = tagResult.genre.orEmpty()
-            year = tagResult.year.orEmpty()
-            trackTotal = tagResult.trackTotal.orEmpty()
-            discNumber = tagResult.discNumber.orEmpty()
-            discTotal = tagResult.discTotal.orEmpty()
+            if (!hasLoadedInitialTags) {
+                hasLoadedInitialTags = true
+                album = tagResult.album.orEmpty()
+                albumArtist = tagResult.albumArtist.orEmpty()
+                conductor = tagResult.conductor.orEmpty()
+                publisher = tagResult.publisher.orEmpty()
+                genre = tagResult.genre.orEmpty()
+                year = tagResult.year.orEmpty()
+                trackTotal = tagResult.trackTotal.orEmpty()
+                discNumber = tagResult.discNumber.orEmpty()
+                discTotal = tagResult.discTotal.orEmpty()
+            }
         }
-        viewModel.loadContent()
+        if (savedInstanceState == null || !hasLoadedInitialTags) {
+            viewModel.loadContent()
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
+        outState.putBoolean(STATE_HAS_LOADED_TAGS, hasLoadedInitialTags)
+        outState.putString(STATE_ALBUM, album)
+        outState.putString(STATE_ALBUM_ARTIST, albumArtist)
+        outState.putString(STATE_CONDUCTOR, conductor)
+        outState.putString(STATE_PUBLISHER, publisher)
+        outState.putString(STATE_GENRE, genre)
+        outState.putString(STATE_YEAR, year)
+        outState.putString(STATE_TRACK_TOTAL, trackTotal)
+        outState.putString(STATE_DISC_NUMBER, discNumber)
+        outState.putString(STATE_DISC_TOTAL, discTotal)
         outState.putBoolean(STATE_SHOW_DISCOGS_SEARCH, showDiscogsSearch)
     }
 
@@ -311,6 +339,16 @@ class AlbumTagEditorActivity : AbsTagEditorActivity() {
         )
 
     companion object {
+        private const val STATE_HAS_LOADED_TAGS = "state_has_loaded_tags"
+        private const val STATE_ALBUM = "state_album"
+        private const val STATE_ALBUM_ARTIST = "state_album_artist"
+        private const val STATE_CONDUCTOR = "state_conductor"
+        private const val STATE_PUBLISHER = "state_publisher"
+        private const val STATE_GENRE = "state_genre"
+        private const val STATE_YEAR = "state_year"
+        private const val STATE_TRACK_TOTAL = "state_track_total"
+        private const val STATE_DISC_NUMBER = "state_disc_number"
+        private const val STATE_DISC_TOTAL = "state_disc_total"
         private const val STATE_SHOW_DISCOGS_SEARCH = "state_show_discogs_search"
     }
 }

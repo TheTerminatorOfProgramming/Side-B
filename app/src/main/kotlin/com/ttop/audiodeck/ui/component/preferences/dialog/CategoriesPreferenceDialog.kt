@@ -54,6 +54,8 @@ import sh.calvin.reorderable.rememberReorderableLazyListState
 
 class CategoriesPreferenceDialog : BottomSheetDialogFragment() {
 
+    private var currentCategories: List<CategoryInfo> = emptyList()
+
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
         var categoryInfos = Preferences.libraryCategories
         if (savedInstanceState != null && savedInstanceState.containsKey(LIBRARY_CATEGORIES)) {
@@ -61,6 +63,7 @@ class CategoriesPreferenceDialog : BottomSheetDialogFragment() {
                 savedInstanceState, LIBRARY_CATEGORIES, CategoryInfo::class.java
             ) ?: Preferences.libraryCategories
         }
+        currentCategories = categoryInfos
 
         val view = ComposeView(requireContext()).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
@@ -70,11 +73,14 @@ class CategoriesPreferenceDialog : BottomSheetDialogFragment() {
                 SideBTheme {
                     ShuffleBottomSheetDialogSurface {
                         var categories by remember { mutableStateOf(categoryInfos) }
+                        SideEffect { currentCategories = categories }
                         val lazyListState = rememberLazyListState()
                         val reorderableListState = rememberReorderableLazyListState(lazyListState) { from, to ->
-                            view.performHapticFeedback()
-                            categories = categories.toMutableList().apply {
-                                add(to.index, removeAt(from.index))
+                            if (from.index in categories.indices && to.index in categories.indices) {
+                                view.performHapticFeedback()
+                                categories = categories.toMutableList().apply {
+                                    add(to.index, removeAt(from.index))
+                                }
                             }
                         }
 
@@ -244,5 +250,8 @@ class CategoriesPreferenceDialog : BottomSheetDialogFragment() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
+        if (currentCategories.isNotEmpty()) {
+            outState.putParcelableArrayList(LIBRARY_CATEGORIES, ArrayList(currentCategories))
+        }
     }
 }

@@ -38,6 +38,7 @@ import androidx.glance.text.TextAlign
 import androidx.glance.text.TextStyle
 import com.ttop.audiodeck.core.appwidgets.SideBWidget
 import com.ttop.audiodeck.core.appwidgets.WidgetColors
+import com.ttop.audiodeck.core.appwidgets.WidgetData
 import com.ttop.audiodeck.core.appwidgets.WidgetUpdater
 import com.ttop.audiodeck.core.appwidgets.component.*
 import com.ttop.audiodeck.core.appwidgets.config.WidgetAction
@@ -58,6 +59,8 @@ class TracklistWidget : SideBWidget() {
         WidgetSetting.LeadingAction,
         WidgetSetting.TrailingAction
     )
+
+    override val requiredData: Set<WidgetData> = setOf(WidgetData.AllSongs)
 
     override val sizeMode = SizeMode.Exact
 

@@ -10,6 +10,7 @@ import androidx.annotation.CallSuper
 import com.ttop.audiodeck.core.model.equalizer.BassBoostState
 import com.ttop.audiodeck.core.model.equalizer.CompressorState
 import com.ttop.audiodeck.core.model.equalizer.EqBandCapabilities
+import com.ttop.audiodeck.core.model.equalizer.EqEngineMode
 import com.ttop.audiodeck.core.model.equalizer.EqProfile
 import com.ttop.audiodeck.core.model.equalizer.LimiterState
 import com.ttop.audiodeck.core.model.equalizer.LoudnessGainState
@@ -26,11 +27,15 @@ abstract class EQEngine(val sessionId: Int) {
     private val loudnessEnhancer: LoudnessEnhancer? =
         execOpCatchingWithTag("Create LoudnessEnhancer") { LoudnessEnhancer(sessionId) }
 
+    abstract val engineMode: EqEngineMode
+    abstract val bandCount: Int
+    abstract val isReady: Boolean
+    abstract val hasControl: Boolean
     abstract val isEnabled: Boolean
     abstract val isMBCSupported: Boolean
     abstract val isLimiterSupported: Boolean
     abstract val bandCapabilities: EqBandCapabilities
-    abstract fun setEnabled(isEnabled: Boolean)
+    abstract fun setEnabled(isEnabled: Boolean): Boolean
     abstract fun setProfile(profile: EqProfile)
     abstract fun setBandGain(bandIndex: Int, bandGainInDecibels: Float)
     abstract fun setBandCount(bandCount: Int): Boolean
@@ -46,6 +51,9 @@ abstract class EQEngine(val sessionId: Int) {
                     it.setStrength(0)
                     return true
                 }
+            }
+            if (!state.enabled) {
+                return true
             }
             val roundedStrength = state.strength.toInt().toShort()
             if (it.roundedStrength != roundedStrength) {
@@ -64,6 +72,9 @@ abstract class EQEngine(val sessionId: Int) {
                     return true
                 }
             }
+            if (!state.enabled) {
+                return true
+            }
             val roundedStrength = state.strength.toInt().toShort()
             if (it.roundedStrength != roundedStrength) {
                 it.setStrength(roundedStrength)
@@ -81,8 +92,11 @@ abstract class EQEngine(val sessionId: Int) {
                     return true
                 }
             }
+            if (!state.enabled) {
+                return true
+            }
             val targetGain = (state.gainInDb * 100).coerceIn(0f, 4000f)
-            if (targetGain != state.gainInDb) {
+            if (it.targetGain != targetGain) {
                 it.setTargetGain(targetGain.toInt())
             }
             return true
@@ -91,9 +105,18 @@ abstract class EQEngine(val sessionId: Int) {
 
     @CallSuper
     open fun release() {
-        bassBoost?.release()
-        virtualizer?.release()
-        loudnessEnhancer?.release()
+        runCatching {
+            bassBoost?.enabled = false
+            bassBoost?.release()
+        }
+        runCatching {
+            virtualizer?.enabled = false
+            virtualizer?.release()
+        }
+        runCatching {
+            loudnessEnhancer?.enabled = false
+            loudnessEnhancer?.release()
+        }
     }
 
     protected inline fun <R> execOpCatchingWithTag(tag: String, callback: () -> R): R? {
@@ -101,7 +124,7 @@ abstract class EQEngine(val sessionId: Int) {
             return try {
                 callback()
             } catch (t: Throwable) {
-                Log.d("EQEngine", "$tag operation failed!", t)
+                Log.w("EQEngine", "$tag operation failed!", t)
                 null
             }
         }
@@ -115,7 +138,7 @@ abstract class EQEngine(val sessionId: Int) {
             return try {
                 callback(argument)
             } catch (t: Throwable) {
-                Log.d("EQEngine", "EQ operation failed!", t)
+                Log.w("EQEngine", "EQ operation failed!", t)
                 default
             }
         }

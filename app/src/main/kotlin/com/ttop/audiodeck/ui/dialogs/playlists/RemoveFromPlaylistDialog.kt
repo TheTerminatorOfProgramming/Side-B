@@ -59,6 +59,10 @@ class RemoveFromPlaylistDialog : BottomSheetDialogFragment() {
     private val songs: List<SongEntity> by parcelableListExtra(EXTRA_SONGS)
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
+        if (songs.isEmpty()) {
+            dismissAllowingStateLoss()
+            return BottomSheetDialog(requireContext(), theme)
+        }
         val titleRes: Int
         val message: String
         if (songs.size > 1) {
@@ -134,7 +138,13 @@ fun RemoveFromPlaylistBottomSheet(
                 factory = { ctx ->
                     TextView(ctx).apply {
                         text = message.toHtml()
-                        setTextColor(context.theme.obtainStyledAttributes(intArrayOf(android.R.attr.textColorPrimary)).getColor(0, android.graphics.Color.WHITE))
+                        val typedArray = context.theme.obtainStyledAttributes(intArrayOf(android.R.attr.textColorPrimary))
+                        val textColor = try {
+                            typedArray.getColor(0, android.graphics.Color.WHITE)
+                        } finally {
+                            typedArray.recycle()
+                        }
+                        setTextColor(textColor)
                         textSize = 16f
                         gravity = Gravity.CENTER
                     }

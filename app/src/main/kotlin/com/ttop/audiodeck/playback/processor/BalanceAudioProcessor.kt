@@ -82,11 +82,12 @@ class BalanceAudioProcessor(
 
         // Unity gain is the common case. Copying here also guarantees a bit-exact bypass
         // (important for bit-perfect playback and for the "balance centered" default).
-        if (targetLeft == 1.0f &&
-            targetRight == 1.0f &&
-            currentLeftGain == 1.0f &&
-            currentRightGain == 1.0f
-        ) {
+        val isAtUnity = if (channelCount == 1) {
+            currentMonoGain == 1.0f
+        } else {
+            currentLeftGain == 1.0f && currentRightGain == 1.0f
+        }
+        if (targetLeft == 1.0f && targetRight == 1.0f && isAtUnity) {
             copyThrough(inputBuffer, remaining)
             return
         }

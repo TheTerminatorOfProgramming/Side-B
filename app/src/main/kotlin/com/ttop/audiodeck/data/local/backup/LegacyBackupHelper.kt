@@ -60,7 +60,9 @@ object LegacyBackupHelper : BackupComponent() {
                         file.delete()
                     }
                     file.outputStream().buffered().use { bos ->
-                        zipFile.getInputStream(zipEntry).copyTo(bos)
+                        zipFile.getInputStream(zipEntry).use { input ->
+                            input.copyTo(bos)
+                        }
                     }
                     return true
                 }

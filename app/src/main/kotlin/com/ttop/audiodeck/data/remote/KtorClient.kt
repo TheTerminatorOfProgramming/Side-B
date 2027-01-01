@@ -22,6 +22,7 @@ import com.ttop.audiodeck.BuildConfig
 import com.ttop.audiodeck.data.model.network.NetworkFeature
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
+import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.compression.ContentEncoding
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.http.ContentType
@@ -117,6 +118,7 @@ fun jsonHttpClient(okHttpClient: OkHttpClient) = HttpClient(OkHttp) {
     engine {
         preconfigured = okHttpClient
     }
+    install(HttpTimeout)
     install(ContentNegotiation) {
         val json = Json {
             ignoreUnknownKeys = true

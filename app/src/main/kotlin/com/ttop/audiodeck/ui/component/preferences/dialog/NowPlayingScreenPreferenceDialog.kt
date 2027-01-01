@@ -27,6 +27,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -91,6 +92,7 @@ import com.ttop.audiodeck.core.model.PaletteColor
 import com.ttop.audiodeck.core.model.player.PlayerColorScheme
 import com.ttop.audiodeck.core.model.player.PlayerColorSchemeMode
 import com.ttop.audiodeck.core.model.player.PlayerTransition
+import com.ttop.audiodeck.core.model.player.SideQueuePosition
 import com.ttop.audiodeck.core.model.theme.NowPlayingScreen
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.extensions.isLandscape
@@ -293,6 +295,12 @@ private fun NowPlayingScreenPreferenceContent(
             PreviewFormFactor.Tablet -> 1.38f
         }
 
+        val showExtraInfo = remember {
+            Preferences.displayExtraInfo && Preferences.nowPlayingExtraInfoList.any { it.isEnabled }
+        }
+        val showTriviaButton = remember { Preferences.showTriviaButton }
+        val sideQueuePosition = remember { Preferences.sideQueuePosition }
+
         HorizontalPager(
             state = pagerState,
             modifier = Modifier
@@ -316,6 +324,9 @@ private fun NowPlayingScreenPreferenceContent(
                     selectedTransition = pageTransition,
                     transitionPreviewTick = if (page == pagerState.currentPage) transitionPreviewTick else 0,
                     roundAlbumCover = roundAlbumCover,
+                    showExtraInfo = showExtraInfo,
+                    showTriviaButton = showTriviaButton,
+                    sideQueuePosition = sideQueuePosition,
                     waveformPreview = waveformPreview,
                     formFactor = previewFormFactor,
                     currentSong = currentSong,
@@ -467,6 +478,9 @@ private fun NowPlayingStyleLivePreview(
     selectedTransition: PlayerTransition,
     transitionPreviewTick: Int,
     roundAlbumCover: Boolean,
+    showExtraInfo: Boolean,
+    showTriviaButton: Boolean,
+    sideQueuePosition: SideQueuePosition,
     waveformPreview: MiniWaveformPreviewData,
     formFactor: PreviewFormFactor,
     currentSong: Song,
@@ -493,6 +507,8 @@ private fun NowPlayingStyleLivePreview(
     val surfaceColor = effectiveScheme.surface
     val primaryColor = effectiveScheme.primary
     val isGradient = schemeMode == PlayerColorSchemeMode.VibrantGradient
+    val isTablet = formFactor == PreviewFormFactor.Tablet
+    val hideQueueButton = isTablet
 
     val songTitle = currentSong.title.takeIf { currentSong != Song.emptySong && it.isNotBlank() }
         ?: "Midnight Echoes"
@@ -508,18 +524,6 @@ private fun NowPlayingStyleLivePreview(
     val playIconRes = if (isPlaying) R.drawable.ic_pause_24dp else R.drawable.ic_play_24dp
     val isCompactVertical = formFactor == PreviewFormFactor.LandscapePhone
 
-    val screenBackgroundBrush = if (isGradient) {
-        Brush.verticalGradient(colors = listOf(surfaceColor, primaryColor))
-    } else {
-        null
-    }
-    val screenBackgroundModifier = if (screenBackgroundBrush != null) {
-        Modifier.background(screenBackgroundBrush)
-    } else {
-        Modifier.background(surfaceColor)
-    }
-
-    // Contrast colors for controls sitting on bottom (or top in Simple) gradient
     val lowerContentColor = if (isGradient) surfaceColor else primaryColor
     val lowerOnContentColor = if (isGradient) primaryColor else surfaceColor
 
@@ -537,8 +541,15 @@ private fun NowPlayingStyleLivePreview(
     ) {
         when (screen) {
             NowPlayingScreen.Card -> {
-                // Full-bleed edge-to-edge album art with floating rounded card anchored at bottom
-                Box(modifier = Modifier.fillMaxSize()) {
+                // Full-bleed edge-to-edge album art with floating rounded card anchored at bottom.
+                // On tablets, full-bleed artwork extends behind the frosted side queue overlay.
+                BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                    val queueInsets = if (isTablet) {
+                        computeMiniOverlayQueueInsets(maxWidth, maxHeight, sideQueuePosition)
+                    } else {
+                        PaddingValues(0.dp)
+                    }
+
                     MiniTransitionArtwork(
                         currentModel = artworkModel,
                         nextModel = nextArtworkModel,
@@ -549,158 +560,263 @@ private fun NowPlayingStyleLivePreview(
                         shape = RoundedCornerShape(0.dp),
                         modifier = Modifier.fillMaxSize()
                     )
-                    val cardMargin = if (formFactor == PreviewFormFactor.Tablet) 10.dp else 6.dp
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = surfaceColor,
-                        border = BorderStroke(1.dp, primaryColor.copy(alpha = 0.7f)),
-                        shadowElevation = 2.dp,
+
+                    if (isTablet) {
+                        MiniOverlaySideQueueHost(
+                            position = sideQueuePosition,
+                            surfaceColor = surfaceColor,
+                            contentColor = primaryColor,
+                            songTitle = songTitle,
+                            nextTrackLabel = nextTrackLabel,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
+
+                    Box(
                         modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .fillMaxWidth()
-                            .padding(cardMargin)
+                            .fillMaxSize()
+                            .padding(queueInsets)
                     ) {
-                        Column(
+                        if (showTriviaButton) {
+                            MiniTopTriviaButton(
+                                containerColor = surfaceColor.copy(alpha = 0.88f),
+                                iconTint = primaryColor,
+                                border = BorderStroke(0.7.dp, primaryColor.copy(alpha = 0.35f)),
+                                compact = isCompactVertical || isTablet,
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .padding(top = 5.dp, end = 6.dp)
+                            )
+                        }
+
+                        val cardMargin = if (isTablet) 7.dp else 6.dp
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = surfaceColor,
+                            border = BorderStroke(1.2.dp, primaryColor),
+                            shadowElevation = 2.dp,
                             modifier = Modifier
+                                .align(Alignment.BottomCenter)
                                 .fillMaxWidth()
-                                .padding(
-                                    horizontal = if (isCompactVertical) 8.dp else 6.dp,
-                                    vertical = if (isCompactVertical) 5.dp else 7.dp
-                                ),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(if (isCompactVertical) 3.dp else 5.dp)
+                                .padding(cardMargin)
                         ) {
-                            MiniTitleWithSideActions(
-                                title = songTitle,
-                                artist = songArtist,
-                                contentColor = primaryColor,
-                                compact = isCompactVertical
-                            )
-                            MiniWaveformWithTimes(
-                                waveformPreview = waveformPreview,
-                                accent = primaryColor,
-                                textColor = primaryColor,
-                                compact = isCompactVertical
-                            )
-                            MiniFiveButtonTransportRow(
-                                buttonBg = primaryColor,
-                                buttonFg = surfaceColor,
-                                playIconRes = playIconRes,
-                                compact = isCompactVertical
-                            )
-                            MiniExtraInfoText(
-                                text = infoLabel,
-                                color = primaryColor
-                            )
-                            MiniNextSongPill(
-                                text = nextTrackLabel,
-                                containerColor = primaryColor,
-                                contentColor = surfaceColor,
-                                compact = isCompactVertical
-                            )
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(
+                                        horizontal = if (isCompactVertical) 8.dp else 6.dp,
+                                        vertical = if (isCompactVertical || isTablet) 5.dp else 7.dp
+                                    ),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(if (isCompactVertical || isTablet) 3.dp else 5.dp)
+                            ) {
+                                MiniTitleWithSideActions(
+                                    title = songTitle,
+                                    artist = songArtist,
+                                    contentColor = primaryColor,
+                                    compact = isCompactVertical || isTablet
+                                )
+                                MiniWaveformWithTimes(
+                                    waveformPreview = waveformPreview,
+                                    accent = primaryColor,
+                                    textColor = primaryColor,
+                                    compact = isCompactVertical || isTablet
+                                )
+                                MiniFiveButtonTransportRow(
+                                    buttonBg = primaryColor,
+                                    buttonFg = surfaceColor,
+                                    playIconRes = playIconRes,
+                                    compact = isCompactVertical || isTablet
+                                )
+                                if (showExtraInfo) {
+                                    MiniExtraInfoText(
+                                        text = infoLabel,
+                                        color = primaryColor
+                                    )
+                                }
+                                if (!hideQueueButton) {
+                                    MiniNextSongPill(
+                                        text = nextTrackLabel,
+                                        containerColor = primaryColor,
+                                        contentColor = surfaceColor,
+                                        compact = isCompactVertical
+                                    )
+                                }
+                            }
                         }
                     }
                 }
             }
 
             NowPlayingScreen.Classic -> {
-                if (formFactor == PreviewFormFactor.LandscapePhone) {
-                    // layout-land/fragment_classic_player.xml: cover left + controls right + full-width bottom toolbar
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .then(screenBackgroundModifier)
-                    ) {
-                        Row(
+                val topWeight = if (isCompactVertical) 0.1f else 0.4f
+                val classicBgModifier = if (isGradient) {
+                    Modifier.background(
+                        Brush.verticalGradient(
+                            0f to surfaceColor,
+                            topWeight to surfaceColor,
+                            1f to primaryColor
+                        )
+                    )
+                } else {
+                    Modifier.background(surfaceColor)
+                }
+                val classicButtonBg = if (isGradient) surfaceColor else primaryColor
+                val classicButtonFg = if (isGradient) primaryColor else surfaceColor
+                val classicHeadingColor = if (isGradient && isTablet) surfaceColor else primaryColor
+
+                MiniDockedSideQueueContainer(
+                    showSideQueue = isTablet,
+                    position = sideQueuePosition,
+                    surfaceColor = surfaceColor,
+                    contentColor = primaryColor,
+                    songTitle = songTitle,
+                    nextTrackLabel = nextTrackLabel
+                ) {
+                    if (isCompactVertical) {
+                        Column(
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .weight(1f)
-                                .padding(start = 8.dp, end = 8.dp, top = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                .fillMaxSize()
+                                .then(classicBgModifier)
                         ) {
-                            MiniTransitionArtwork(
-                                currentModel = artworkModel,
-                                nextModel = nextArtworkModel,
-                                transition = selectedTransition,
-                                triggerTick = transitionPreviewTick,
-                                accentColor = primaryColor,
-                                surfaceColor = surfaceColor,
-                                shape = coverShape,
+                            if (showTriviaButton) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(top = 3.dp, end = 6.dp)
+                                ) {
+                                    MiniTopTriviaButton(
+                                        containerColor = primaryColor,
+                                        iconTint = surfaceColor,
+                                        border = null,
+                                        compact = true,
+                                        modifier = Modifier.align(Alignment.CenterEnd)
+                                    )
+                                }
+                            }
+                            Row(
                                 modifier = Modifier
-                                    .fillMaxHeight()
-                                    .aspectRatio(1f)
+                                    .fillMaxWidth()
+                                    .weight(1f)
+                                    .padding(start = 8.dp, end = 8.dp, top = if (showTriviaButton) 2.dp else 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                MiniTransitionArtwork(
+                                    currentModel = artworkModel,
+                                    nextModel = nextArtworkModel,
+                                    transition = selectedTransition,
+                                    triggerTick = transitionPreviewTick,
+                                    accentColor = primaryColor,
+                                    surfaceColor = surfaceColor,
+                                    shape = coverShape,
+                                    modifier = Modifier
+                                        .fillMaxHeight()
+                                        .aspectRatio(1f)
+                                )
+                                MiniClassicControlsColumn(
+                                    songTitle = songTitle,
+                                    songArtist = songArtist,
+                                    infoLabel = infoLabel,
+                                    showExtraInfo = showExtraInfo,
+                                    playIconRes = playIconRes,
+                                    waveformPreview = waveformPreview,
+                                    waveformAccentColor = primaryColor,
+                                    headingColor = classicHeadingColor,
+                                    buttonBg = classicButtonBg,
+                                    buttonFg = classicButtonFg,
+                                    compact = true,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                            MiniClassicActionButtonsRow(
+                                nextTrackLabel = nextTrackLabel,
+                                buttonBg = classicButtonBg,
+                                buttonFg = classicButtonFg,
+                                hideQueueButton = false,
+                                compact = true,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 8.dp, vertical = 4.dp)
                             )
+                        }
+                    } else {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .then(classicBgModifier),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            if (showTriviaButton) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(top = 4.dp, end = 6.dp)
+                                ) {
+                                    MiniTopTriviaButton(
+                                        containerColor = primaryColor,
+                                        iconTint = surfaceColor,
+                                        border = null,
+                                        compact = isTablet,
+                                        modifier = Modifier.align(Alignment.CenterEnd)
+                                    )
+                                }
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .weight(1f)
+                                    .padding(
+                                        horizontal = 10.dp,
+                                        vertical = if (isTablet) 4.dp else 7.dp
+                                    ),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                MiniTransitionArtwork(
+                                    currentModel = artworkModel,
+                                    nextModel = nextArtworkModel,
+                                    transition = selectedTransition,
+                                    triggerTick = transitionPreviewTick,
+                                    accentColor = primaryColor,
+                                    surfaceColor = surfaceColor,
+                                    shape = coverShape,
+                                    modifier = Modifier
+                                        .fillMaxHeight(if (isTablet) 0.86f else 1f)
+                                        .aspectRatio(1f)
+                                )
+                            }
                             MiniClassicControlsColumn(
                                 songTitle = songTitle,
                                 songArtist = songArtist,
-                                nextTrackLabel = nextTrackLabel,
                                 infoLabel = infoLabel,
+                                showExtraInfo = showExtraInfo,
                                 playIconRes = playIconRes,
                                 waveformPreview = waveformPreview,
-                                topColor = primaryColor,
-                                accentColor = lowerContentColor,
-                                onAccentColor = lowerOnContentColor,
-                                compact = true,
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-                        MiniBottomToolbar(
-                            iconColor = lowerContentColor,
-                            compact = true
-                        )
-                    }
-                } else {
-                    // Portrait phone & sw600dp tablet: stacked top rounded cover -> waveform -> title/artist -> next pill -> info -> 5 controls -> bottom toolbar
-                    val compactControls = formFactor == PreviewFormFactor.Tablet
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .then(screenBackgroundModifier),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .weight(1f)
-                                .padding(
-                                    horizontal = if (compactControls) 12.dp else 12.dp,
-                                    vertical = if (compactControls) 6.dp else 8.dp
-                                ),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            MiniTransitionArtwork(
-                                currentModel = artworkModel,
-                                nextModel = nextArtworkModel,
-                                transition = selectedTransition,
-                                triggerTick = transitionPreviewTick,
-                                accentColor = primaryColor,
-                                surfaceColor = surfaceColor,
-                                shape = coverShape,
+                                waveformAccentColor = primaryColor,
+                                headingColor = classicHeadingColor,
+                                buttonBg = classicButtonBg,
+                                buttonFg = classicButtonFg,
+                                compact = isTablet,
                                 modifier = Modifier
-                                    .fillMaxHeight()
-                                    .aspectRatio(1f)
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 8.dp, vertical = if (isTablet) 2.dp else 4.dp)
+                            )
+                            MiniClassicActionButtonsRow(
+                                nextTrackLabel = nextTrackLabel,
+                                buttonBg = classicButtonBg,
+                                buttonFg = classicButtonFg,
+                                hideQueueButton = hideQueueButton,
+                                compact = isTablet,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(
+                                        start = 8.dp,
+                                        end = 8.dp,
+                                        top = 2.dp,
+                                        bottom = if (isTablet) 5.dp else 7.dp
+                                    )
                             )
                         }
-                        MiniClassicControlsColumn(
-                            songTitle = songTitle,
-                            songArtist = songArtist,
-                            nextTrackLabel = nextTrackLabel,
-                            infoLabel = infoLabel,
-                            playIconRes = playIconRes,
-                            waveformPreview = waveformPreview,
-                            topColor = lowerContentColor,
-                            accentColor = lowerContentColor,
-                            onAccentColor = lowerOnContentColor,
-                            compact = compactControls,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 8.dp, vertical = if (compactControls) 2.dp else 4.dp)
-                        )
-                        MiniBottomToolbar(
-                            iconColor = lowerContentColor,
-                            compact = compactControls
-                        )
                     }
                 }
             }
@@ -720,16 +836,14 @@ private fun NowPlayingStyleLivePreview(
                     Modifier.background(surfaceColor)
                 }
 
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(surfaceColor)
-                ) {
-                    Box(
+                if (isTablet) {
+                    BoxWithConstraints(
                         modifier = Modifier
-                            .weight(1f)
-                            .fillMaxWidth()
+                            .fillMaxSize()
+                            .background(surfaceColor)
                     ) {
+                        val queueInsets = computeMiniOverlayQueueInsets(maxWidth, maxHeight, sideQueuePosition)
+
                         MiniTransitionArtwork(
                             currentModel = artworkModel,
                             nextModel = nextArtworkModel,
@@ -740,119 +854,220 @@ private fun NowPlayingStyleLivePreview(
                             shape = RoundedCornerShape(0.dp),
                             modifier = Modifier.fillMaxSize()
                         )
+
+                        MiniOverlaySideQueueHost(
+                            position = sideQueuePosition,
+                            surfaceColor = surfaceColor,
+                            contentColor = primaryColor,
+                            songTitle = songTitle,
+                            nextTrackLabel = nextTrackLabel,
+                            modifier = Modifier.fillMaxSize()
+                        )
+
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(queueInsets)
+                        ) {
+                            if (sideQueuePosition != SideQueuePosition.Top) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(22.dp)
+                                        .align(Alignment.TopCenter)
+                                        .background(
+                                            Brush.verticalGradient(
+                                                0f to Color.Black.copy(alpha = 0.28f),
+                                                1f to Color.Transparent
+                                            )
+                                        )
+                                )
+                            }
+
+                            if (showTriviaButton) {
+                                MiniTopTriviaButton(
+                                    containerColor = surfaceColor.copy(alpha = 0.86f),
+                                    iconTint = primaryColor,
+                                    border = BorderStroke(0.7.dp, primaryColor.copy(alpha = 0.35f)),
+                                    compact = true,
+                                    modifier = Modifier
+                                        .align(Alignment.TopEnd)
+                                        .padding(top = 5.dp, end = 6.dp)
+                                )
+                            }
+
+                            Column(
+                                modifier = Modifier
+                                    .align(Alignment.BottomCenter)
+                                    .fillMaxWidth()
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(34.dp)
+                                        .background(
+                                            Brush.verticalGradient(
+                                                0.0f to Color.Transparent,
+                                                0.45f to surfaceColor.copy(alpha = 0.45f),
+                                                0.80f to surfaceColor.copy(alpha = 0.88f),
+                                                1.0f to surfaceColor
+                                            )
+                                        )
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .then(fadeLowerBg)
+                                        .padding(start = 8.dp, end = 8.dp, top = 2.dp, bottom = 6.dp)
+                                ) {
+                                    MiniFadeBottomDeck(
+                                        songTitle = songTitle,
+                                        songArtist = songArtist,
+                                        infoLabel = infoLabel,
+                                        showExtraInfo = showExtraInfo,
+                                        nextTrackLabel = nextTrackLabel,
+                                        hideQueueButton = true,
+                                        playIconRes = playIconRes,
+                                        waveformPreview = waveformPreview,
+                                        contentColor = fadeContentColor,
+                                        onContentColor = fadeOnContentColor,
+                                        compact = true
+                                    )
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(surfaceColor)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxWidth()
+                        ) {
+                            MiniTransitionArtwork(
+                                currentModel = artworkModel,
+                                nextModel = nextArtworkModel,
+                                transition = selectedTransition,
+                                triggerTick = transitionPreviewTick,
+                                accentColor = primaryColor,
+                                surfaceColor = surfaceColor,
+                                shape = RoundedCornerShape(0.dp),
+                                modifier = Modifier.fillMaxSize()
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(if (isCompactVertical) 16.dp else 24.dp)
+                                    .align(Alignment.TopCenter)
+                                    .background(
+                                        Brush.verticalGradient(
+                                            0f to Color.Black.copy(alpha = 0.28f),
+                                            1f to Color.Transparent
+                                        )
+                                    )
+                            )
+                            if (showTriviaButton) {
+                                MiniTopTriviaButton(
+                                    containerColor = surfaceColor.copy(alpha = 0.86f),
+                                    iconTint = primaryColor,
+                                    border = BorderStroke(0.7.dp, primaryColor.copy(alpha = 0.35f)),
+                                    compact = isCompactVertical,
+                                    modifier = Modifier
+                                        .align(Alignment.TopEnd)
+                                        .padding(top = 5.dp, end = 6.dp)
+                                )
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .fillMaxHeight(0.46f)
+                                    .align(Alignment.BottomCenter)
+                                    .background(
+                                        Brush.verticalGradient(
+                                            0.0f to Color.Transparent,
+                                            0.45f to surfaceColor.copy(alpha = 0.45f),
+                                            0.80f to surfaceColor.copy(alpha = 0.88f),
+                                            1.0f to surfaceColor
+                                        )
+                                    )
+                            )
+                        }
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .fillMaxHeight(0.48f)
-                                .align(Alignment.BottomCenter)
-                                .background(
-                                    Brush.verticalGradient(
-                                        0.0f to Color.Transparent,
-                                        0.45f to surfaceColor.copy(alpha = 0.45f),
-                                        0.80f to surfaceColor.copy(alpha = 0.88f),
-                                        1.0f to surfaceColor
-                                    )
-                                )
-                        )
-                    }
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .then(fadeLowerBg)
-                            .padding(start = 8.dp, end = 8.dp, top = 2.dp, bottom = 6.dp)
-                    ) {
-                        MiniFadeBottomDeck(
-                            songTitle = songTitle,
-                            songArtist = songArtist,
-                            nextTrackLabel = nextTrackLabel,
-                            playIconRes = playIconRes,
-                            waveformPreview = waveformPreview,
-                            contentColor = fadeContentColor,
-                            onContentColor = fadeOnContentColor,
-                            compact = formFactor != PreviewFormFactor.PortraitPhone
-                        )
+                                .then(fadeLowerBg)
+                                .padding(start = 8.dp, end = 8.dp, top = 2.dp, bottom = 6.dp)
+                        ) {
+                            MiniFadeBottomDeck(
+                                songTitle = songTitle,
+                                songArtist = songArtist,
+                                infoLabel = infoLabel,
+                                showExtraInfo = showExtraInfo,
+                                nextTrackLabel = nextTrackLabel,
+                                hideQueueButton = false,
+                                playIconRes = playIconRes,
+                                waveformPreview = waveformPreview,
+                                contentColor = fadeContentColor,
+                                onContentColor = fadeOnContentColor,
+                                compact = isCompactVertical
+                            )
+                        }
                     }
                 }
             }
 
             NowPlayingScreen.Bento -> {
-                val tileFill = lowerContentColor.copy(alpha = if (isGradient) 0.18f else 0.12f)
-                val tileBorder = BorderStroke(0.7.dp, lowerContentColor.copy(alpha = if (isGradient) 0.34f else 0.24f))
-
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .then(screenBackgroundModifier)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f)
-                            .padding(horizontal = 12.dp, vertical = if (isCompactVertical) 4.dp else 7.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        MiniTransitionArtwork(
-                            currentModel = artworkModel,
-                            nextModel = nextArtworkModel,
-                            transition = selectedTransition,
-                            triggerTick = transitionPreviewTick,
-                            accentColor = primaryColor,
-                            surfaceColor = surfaceColor,
-                            shape = coverShape,
-                            modifier = Modifier
-                                .fillMaxHeight()
-                                .aspectRatio(1f)
+                val tileFill = lowerContentColor.copy(alpha = if (isGradient) 0.16f else 0.11f)
+                val tileBorder = BorderStroke(0.7.dp, lowerContentColor.copy(alpha = if (isGradient) 0.30f else 0.20f))
+                val bentoBgModifier = if (isGradient) {
+                    Modifier.background(
+                        Brush.verticalGradient(
+                            0f to surfaceColor,
+                            0.42f to surfaceColor,
+                            1f to primaryColor
                         )
-                    }
-                    MiniBentoTileDeck(
-                        songTitle = songTitle,
-                        songArtist = songArtist,
-                        nextTrackLabel = nextTrackLabel,
-                        playIconRes = playIconRes,
-                        waveformPreview = waveformPreview,
-                        accentColor = lowerContentColor,
-                        onAccentColor = lowerOnContentColor,
-                        tileFill = tileFill,
-                        tileBorder = tileBorder,
-                        compact = formFactor != PreviewFormFactor.PortraitPhone,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 6.dp, vertical = if (isCompactVertical) 4.dp else 6.dp)
-                    )
-                }
-            }
-
-            NowPlayingScreen.Dock -> {
-                val trayColor = if (isGradient) primaryColor else surfaceColor
-                val trayContentColor = if (isGradient) surfaceColor else primaryColor
-                val fabBg = if (isGradient) surfaceColor else primaryColor
-                val fabFg = if (isGradient) primaryColor else surfaceColor
-                val trayBorder = BorderStroke(0.7.dp, trayContentColor.copy(alpha = 0.22f))
-                val stageBackdrop = if (isGradient) {
-                    Brush.verticalGradient(
-                        0f to surfaceColor,
-                        0.55f to surfaceColor,
-                        1f to primaryColor.copy(alpha = 0.35f)
                     )
                 } else {
-                    Brush.verticalGradient(
-                        0f to primaryColor.copy(alpha = 0.14f),
-                        1f to primaryColor.copy(alpha = 0.06f)
-                    )
+                    Modifier.background(surfaceColor)
                 }
 
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(surfaceColor)
-                        .background(stageBackdrop)
+                MiniDockedSideQueueContainer(
+                    showSideQueue = isTablet,
+                    position = sideQueuePosition,
+                    surfaceColor = surfaceColor,
+                    contentColor = primaryColor,
+                    songTitle = songTitle,
+                    nextTrackLabel = nextTrackLabel
                 ) {
-                    Column(modifier = Modifier.fillMaxSize()) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .then(bentoBgModifier)
+                    ) {
+                        if (showTriviaButton) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(top = 4.dp, end = 6.dp)
+                            ) {
+                                MiniTopTriviaButton(
+                                    containerColor = tileFill,
+                                    iconTint = lowerContentColor,
+                                    border = tileBorder,
+                                    compact = isCompactVertical || isTablet,
+                                    modifier = Modifier.align(Alignment.CenterEnd)
+                                )
+                            }
+                        }
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .weight(1f)
-                                .padding(horizontal = 12.dp, vertical = if (isCompactVertical) 4.dp else 7.dp),
+                                .padding(horizontal = 10.dp, vertical = if (isCompactVertical || isTablet) 4.dp else 7.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             MiniTransitionArtwork(
@@ -868,24 +1083,405 @@ private fun NowPlayingStyleLivePreview(
                                     .aspectRatio(1f)
                             )
                         }
-                        MiniDockControlTray(
+                        MiniBentoTileDeck(
                             songTitle = songTitle,
                             songArtist = songArtist,
+                            infoLabel = infoLabel,
+                            showExtraInfo = showExtraInfo,
                             nextTrackLabel = nextTrackLabel,
+                            hideQueueButton = hideQueueButton,
                             playIconRes = playIconRes,
                             waveformPreview = waveformPreview,
-                            trayColor = trayColor,
-                            trayContentColor = trayContentColor,
-                            fabBg = fabBg,
-                            fabFg = fabFg,
-                            trayBorder = trayBorder,
-                            sheetShape = RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp),
+                            accentColor = lowerContentColor,
+                            onAccentColor = lowerOnContentColor,
+                            tileFill = tileFill,
+                            tileBorder = tileBorder,
                             compact = formFactor != PreviewFormFactor.PortraitPhone,
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 6.dp, vertical = if (isCompactVertical || isTablet) 4.dp else 6.dp)
                         )
                     }
                 }
             }
+
+            NowPlayingScreen.Dock -> {
+                val trayColor = if (isGradient) primaryColor else surfaceColor
+                val trayContentColor = if (isGradient) surfaceColor else primaryColor
+                val fabBg = if (isGradient) surfaceColor else primaryColor
+                val fabFg = if (isGradient) primaryColor else surfaceColor
+                val trayBorder = BorderStroke(0.7.dp, trayContentColor.copy(alpha = 0.20f))
+                val stageBackdrop = if (isGradient) {
+                    Brush.verticalGradient(
+                        0f to surfaceColor,
+                        0.55f to surfaceColor,
+                        1f to primaryColor.copy(alpha = 0.35f)
+                    )
+                } else {
+                    Brush.verticalGradient(
+                        0f to primaryColor.copy(alpha = 0.14f),
+                        1f to primaryColor.copy(alpha = 0.06f)
+                    )
+                }
+
+                MiniDockedSideQueueContainer(
+                    showSideQueue = isTablet,
+                    position = sideQueuePosition,
+                    surfaceColor = surfaceColor,
+                    contentColor = primaryColor,
+                    songTitle = songTitle,
+                    nextTrackLabel = nextTrackLabel
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(surfaceColor)
+                            .background(stageBackdrop)
+                    ) {
+                        Column(modifier = Modifier.fillMaxSize()) {
+                            if (showTriviaButton) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(top = 4.dp, end = 6.dp)
+                                ) {
+                                    MiniTopTriviaButton(
+                                        containerColor = trayColor.copy(alpha = 0.88f),
+                                        iconTint = trayContentColor,
+                                        border = trayBorder,
+                                        compact = isCompactVertical || isTablet,
+                                        modifier = Modifier.align(Alignment.CenterEnd)
+                                    )
+                                }
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .weight(1f)
+                                    .padding(horizontal = 10.dp, vertical = if (isCompactVertical || isTablet) 4.dp else 7.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                MiniTransitionArtwork(
+                                    currentModel = artworkModel,
+                                    nextModel = nextArtworkModel,
+                                    transition = selectedTransition,
+                                    triggerTick = transitionPreviewTick,
+                                    accentColor = primaryColor,
+                                    surfaceColor = surfaceColor,
+                                    shape = coverShape,
+                                    modifier = Modifier
+                                        .fillMaxHeight()
+                                        .aspectRatio(1f)
+                                )
+                            }
+                            MiniDockControlTray(
+                                songTitle = songTitle,
+                                songArtist = songArtist,
+                                infoLabel = infoLabel,
+                                showExtraInfo = showExtraInfo,
+                                nextTrackLabel = nextTrackLabel,
+                                hideQueueButton = hideQueueButton,
+                                playIconRes = playIconRes,
+                                waveformPreview = waveformPreview,
+                                trayColor = trayColor,
+                                trayContentColor = trayContentColor,
+                                fabBg = fabBg,
+                                fabFg = fabFg,
+                                trayBorder = trayBorder,
+                                sheetShape = RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp),
+                                compact = formFactor != PreviewFormFactor.PortraitPhone,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private const val MINI_SIDE_QUEUE_HORIZONTAL_FRACTION = 0.35f
+private const val MINI_SIDE_QUEUE_VERTICAL_FRACTION = 0.30f
+
+private fun computeMiniOverlayQueueInsets(
+    containerWidth: Dp,
+    containerHeight: Dp,
+    position: SideQueuePosition
+): PaddingValues = when (position) {
+    SideQueuePosition.Left -> PaddingValues(start = containerWidth * MINI_SIDE_QUEUE_HORIZONTAL_FRACTION)
+    SideQueuePosition.Right -> PaddingValues(end = containerWidth * MINI_SIDE_QUEUE_HORIZONTAL_FRACTION)
+    SideQueuePosition.Top -> PaddingValues(top = containerHeight * MINI_SIDE_QUEUE_VERTICAL_FRACTION)
+    SideQueuePosition.Bottom -> PaddingValues(bottom = containerHeight * MINI_SIDE_QUEUE_VERTICAL_FRACTION)
+}
+
+@Composable
+private fun MiniOverlaySideQueueHost(
+    position: SideQueuePosition,
+    surfaceColor: Color,
+    contentColor: Color,
+    songTitle: String,
+    nextTrackLabel: String,
+    modifier: Modifier = Modifier
+) {
+    Box(modifier = modifier) {
+        val queueModifier = when (position) {
+            SideQueuePosition.Left -> Modifier
+                .align(Alignment.CenterStart)
+                .fillMaxHeight()
+                .fillMaxWidth(MINI_SIDE_QUEUE_HORIZONTAL_FRACTION)
+            SideQueuePosition.Right -> Modifier
+                .align(Alignment.CenterEnd)
+                .fillMaxHeight()
+                .fillMaxWidth(MINI_SIDE_QUEUE_HORIZONTAL_FRACTION)
+            SideQueuePosition.Top -> Modifier
+                .align(Alignment.TopCenter)
+                .fillMaxWidth()
+                .fillMaxHeight(MINI_SIDE_QUEUE_VERTICAL_FRACTION)
+            SideQueuePosition.Bottom -> Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .fillMaxHeight(MINI_SIDE_QUEUE_VERTICAL_FRACTION)
+        }
+        MiniSideQueuePanel(
+            surfaceColor = surfaceColor.copy(alpha = 0.78f),
+            contentColor = contentColor,
+            songTitle = songTitle,
+            nextTrackLabel = nextTrackLabel,
+            compact = !position.isHorizontalSplit,
+            modifier = queueModifier
+        )
+    }
+}
+
+@Composable
+private fun MiniDockedSideQueueContainer(
+    showSideQueue: Boolean,
+    position: SideQueuePosition,
+    surfaceColor: Color,
+    contentColor: Color,
+    songTitle: String,
+    nextTrackLabel: String,
+    playerContent: @Composable () -> Unit
+) {
+    if (!showSideQueue) {
+        playerContent()
+        return
+    }
+    val dividerColor = contentColor.copy(alpha = 0.16f)
+    when (position) {
+        SideQueuePosition.Left -> Row(modifier = Modifier.fillMaxSize()) {
+            MiniSideQueuePanel(
+                surfaceColor = surfaceColor,
+                contentColor = contentColor,
+                songTitle = songTitle,
+                nextTrackLabel = nextTrackLabel,
+                compact = false,
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .weight(MINI_SIDE_QUEUE_HORIZONTAL_FRACTION)
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .width(0.8.dp)
+                    .background(dividerColor)
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .weight(1f - MINI_SIDE_QUEUE_HORIZONTAL_FRACTION)
+            ) {
+                playerContent()
+            }
+        }
+
+        SideQueuePosition.Right -> Row(modifier = Modifier.fillMaxSize()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .weight(1f - MINI_SIDE_QUEUE_HORIZONTAL_FRACTION)
+            ) {
+                playerContent()
+            }
+            Box(
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .width(0.8.dp)
+                    .background(dividerColor)
+            )
+            MiniSideQueuePanel(
+                surfaceColor = surfaceColor,
+                contentColor = contentColor,
+                songTitle = songTitle,
+                nextTrackLabel = nextTrackLabel,
+                compact = false,
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .weight(MINI_SIDE_QUEUE_HORIZONTAL_FRACTION)
+            )
+        }
+
+        SideQueuePosition.Top -> Column(modifier = Modifier.fillMaxSize()) {
+            MiniSideQueuePanel(
+                surfaceColor = surfaceColor,
+                contentColor = contentColor,
+                songTitle = songTitle,
+                nextTrackLabel = nextTrackLabel,
+                compact = true,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(MINI_SIDE_QUEUE_VERTICAL_FRACTION)
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(0.8.dp)
+                    .background(dividerColor)
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f - MINI_SIDE_QUEUE_VERTICAL_FRACTION)
+            ) {
+                playerContent()
+            }
+        }
+
+        SideQueuePosition.Bottom -> Column(modifier = Modifier.fillMaxSize()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f - MINI_SIDE_QUEUE_VERTICAL_FRACTION)
+            ) {
+                playerContent()
+            }
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(0.8.dp)
+                    .background(dividerColor)
+            )
+            MiniSideQueuePanel(
+                surfaceColor = surfaceColor,
+                contentColor = contentColor,
+                songTitle = songTitle,
+                nextTrackLabel = nextTrackLabel,
+                compact = true,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(MINI_SIDE_QUEUE_VERTICAL_FRACTION)
+            )
+        }
+    }
+}
+
+@Composable
+private fun MiniSideQueuePanel(
+    surfaceColor: Color,
+    contentColor: Color,
+    songTitle: String,
+    nextTrackLabel: String,
+    compact: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val cleanNext = nextTrackLabel.removePrefix("Next: ").ifBlank { "Up Next" }
+    val rows = if (compact) {
+        listOf(songTitle to true, cleanNext to false)
+    } else {
+        listOf(songTitle to true, cleanNext to false, "Track 3" to false, "Track 4" to false)
+    }
+
+    Column(
+        modifier = modifier
+            .background(surfaceColor)
+            .padding(horizontal = 5.dp, vertical = 5.dp),
+        verticalArrangement = Arrangement.spacedBy(3.dp)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(2.5.dp)
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_queue_music_24dp),
+                contentDescription = null,
+                tint = contentColor,
+                modifier = Modifier.size(6.5.dp)
+            )
+            Text(
+                text = "Queue",
+                color = contentColor,
+                fontSize = 5.sp,
+                lineHeight = 6.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1
+            )
+        }
+        rows.forEach { row ->
+            val label = row.first
+            val active = row.second
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(4.dp))
+                    .background(if (active) contentColor.copy(alpha = 0.16f) else Color.Transparent)
+                    .padding(horizontal = 3.dp, vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(3.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(if (compact) 7.dp else 9.dp)
+                        .clip(RoundedCornerShape(2.dp))
+                        .background(contentColor.copy(alpha = if (active) 0.55f else 0.22f))
+                )
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(1.5.dp)
+                ) {
+                    Text(
+                        text = label,
+                        color = contentColor.copy(alpha = if (active) 1f else 0.72f),
+                        fontSize = 4.6.sp,
+                        lineHeight = 5.2.sp,
+                        fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(0.55f)
+                            .height(1.8.dp)
+                            .clip(CircleShape)
+                            .background(contentColor.copy(alpha = 0.25f))
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MiniTopTriviaButton(
+    containerColor: Color,
+    iconTint: Color,
+    border: BorderStroke?,
+    compact: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val size = if (compact) 11.dp else 13.dp
+    Surface(
+        shape = CircleShape,
+        color = containerColor,
+        border = border,
+        modifier = modifier.size(size)
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                painter = painterResource(R.drawable.ic_lightbulb_24dp),
+                contentDescription = null,
+                tint = iconTint,
+                modifier = Modifier.size(size * 0.56f)
+            )
         }
     }
 }
@@ -1151,7 +1747,10 @@ private fun MiniWaveformWithTimesBelow(
 private fun MiniFadeBottomDeck(
     songTitle: String,
     songArtist: String,
+    infoLabel: String,
+    showExtraInfo: Boolean,
     nextTrackLabel: String,
+    hideQueueButton: Boolean,
     playIconRes: Int,
     waveformPreview: MiniWaveformPreviewData,
     contentColor: Color,
@@ -1179,12 +1778,19 @@ private fun MiniFadeBottomDeck(
             )
             Text(
                 text = songArtist,
-                color = contentColor.copy(alpha = 0.76f),
+                color = contentColor.copy(alpha = 0.78f),
                 fontSize = if (compact) 6.sp else 6.5.sp,
                 lineHeight = if (compact) 7.sp else 8.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
+            if (showExtraInfo) {
+                MiniExtraInfoText(
+                    text = infoLabel,
+                    color = contentColor.copy(alpha = 0.65f),
+                    textAlign = TextAlign.Start
+                )
+            }
         }
 
         MiniWaveformWithTimesBelow(
@@ -1202,7 +1808,7 @@ private fun MiniFadeBottomDeck(
             Icon(
                 painter = painterResource(R.drawable.ic_repeat_24dp),
                 contentDescription = null,
-                tint = contentColor.copy(alpha = 0.6f),
+                tint = contentColor.copy(alpha = 0.42f),
                 modifier = Modifier.size(smallIcon)
             )
             Icon(
@@ -1227,14 +1833,14 @@ private fun MiniFadeBottomDeck(
             Icon(
                 painter = painterResource(R.drawable.ic_shuffle_24dp),
                 contentDescription = null,
-                tint = contentColor.copy(alpha = 0.6f),
+                tint = contentColor.copy(alpha = 0.42f),
                 modifier = Modifier.size(smallIcon)
             )
         }
 
         val pillHeight = if (compact) 13.dp else 15.dp
-        val pillFill = contentColor.copy(alpha = 0.14f)
-        val pillBorder = BorderStroke(0.6.dp, contentColor.copy(alpha = 0.24f))
+        val pillFill = contentColor.copy(alpha = 0.12f)
+        val pillBorder = BorderStroke(0.6.dp, contentColor.copy(alpha = 0.22f))
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -1256,35 +1862,39 @@ private fun MiniFadeBottomDeck(
                     )
                 }
             }
-            Surface(
-                shape = CircleShape,
-                color = pillFill,
-                border = pillBorder,
-                modifier = Modifier
-                    .weight(1f)
-                    .height(pillHeight)
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterHorizontally),
-                    verticalAlignment = Alignment.CenterVertically
+            if (!hideQueueButton) {
+                Surface(
+                    shape = CircleShape,
+                    color = pillFill,
+                    border = pillBorder,
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(pillHeight)
                 ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_queue_music_24dp),
-                        contentDescription = null,
-                        tint = contentColor,
-                        modifier = Modifier.size(pillHeight * 0.48f)
-                    )
-                    Text(
-                        text = nextTrackLabel,
-                        color = contentColor,
-                        fontSize = if (compact) 4.8.sp else 5.2.sp,
-                        lineHeight = 6.sp,
-                        fontWeight = FontWeight.Medium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    Row(
+                        modifier = Modifier.padding(horizontal = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterHorizontally),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_queue_music_24dp),
+                            contentDescription = null,
+                            tint = contentColor,
+                            modifier = Modifier.size(pillHeight * 0.48f)
+                        )
+                        Text(
+                            text = nextTrackLabel,
+                            color = contentColor,
+                            fontSize = if (compact) 4.8.sp else 5.2.sp,
+                            lineHeight = 6.sp,
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
+            } else {
+                Spacer(modifier = Modifier.weight(1f))
             }
             Surface(
                 shape = CircleShape,
@@ -1309,7 +1919,10 @@ private fun MiniFadeBottomDeck(
 private fun MiniBentoTileDeck(
     songTitle: String,
     songArtist: String,
+    infoLabel: String,
+    showExtraInfo: Boolean,
     nextTrackLabel: String,
+    hideQueueButton: Boolean,
     playIconRes: Int,
     waveformPreview: MiniWaveformPreviewData,
     accentColor: Color,
@@ -1351,12 +1964,19 @@ private fun MiniBentoTileDeck(
                 )
                 Text(
                     text = songArtist,
-                    color = accentColor.copy(alpha = 0.76f),
+                    color = accentColor.copy(alpha = 0.78f),
                     fontSize = if (compact) 5.5.sp else 6.sp,
                     lineHeight = if (compact) 6.5.sp else 7.5.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+                if (showExtraInfo) {
+                    MiniExtraInfoText(
+                        text = infoLabel,
+                        color = accentColor.copy(alpha = 0.68f),
+                        textAlign = TextAlign.Start
+                    )
+                }
                 MiniWaveformWithTimes(
                     waveformPreview = waveformPreview,
                     accent = accentColor,
@@ -1458,7 +2078,7 @@ private fun MiniBentoTileDeck(
             }
         }
 
-        // Tile 3: Symmetrical bottom dock with prominent centered Queue tile
+        // Tile 3: Symmetrical bottom dock with prominent centered Queue tile (hidden on tablet)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(gap),
@@ -1479,35 +2099,39 @@ private fun MiniBentoTileDeck(
                     )
                 }
             }
-            Surface(
-                shape = RoundedCornerShape(6.dp),
-                color = tileFill,
-                border = tileBorder,
-                modifier = Modifier
-                    .weight(1f)
-                    .height(dockTileSize)
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterHorizontally),
-                    verticalAlignment = Alignment.CenterVertically
+            if (!hideQueueButton) {
+                Surface(
+                    shape = RoundedCornerShape(6.dp),
+                    color = tileFill,
+                    border = tileBorder,
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(dockTileSize)
                 ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_queue_music_24dp),
-                        contentDescription = null,
-                        tint = accentColor,
-                        modifier = Modifier.size(dockTileSize * 0.48f)
-                    )
-                    Text(
-                        text = nextTrackLabel,
-                        color = accentColor,
-                        fontSize = if (compact) 5.sp else 5.5.sp,
-                        lineHeight = 6.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    Row(
+                        modifier = Modifier.padding(horizontal = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterHorizontally),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_queue_music_24dp),
+                            contentDescription = null,
+                            tint = accentColor,
+                            modifier = Modifier.size(dockTileSize * 0.48f)
+                        )
+                        Text(
+                            text = nextTrackLabel,
+                            color = accentColor,
+                            fontSize = if (compact) 5.sp else 5.5.sp,
+                            lineHeight = 6.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
+            } else {
+                Spacer(modifier = Modifier.weight(1f))
             }
             Surface(
                 shape = RoundedCornerShape(6.dp),
@@ -1532,7 +2156,10 @@ private fun MiniBentoTileDeck(
 private fun MiniDockControlTray(
     songTitle: String,
     songArtist: String,
+    infoLabel: String,
+    showExtraInfo: Boolean,
     nextTrackLabel: String,
+    hideQueueButton: Boolean,
     playIconRes: Int,
     waveformPreview: MiniWaveformPreviewData,
     trayColor: Color,
@@ -1545,8 +2172,9 @@ private fun MiniDockControlTray(
     modifier: Modifier = Modifier
 ) {
     val playBtnSize = if (compact) 16.dp else 19.dp
+    val skipBtnSize = if (compact) 13.dp else 15.dp
     val smallIcon = if (compact) 7.5.dp else 8.5.dp
-    val medIcon = if (compact) 9.dp else 10.5.dp
+    val skipTintBg = trayContentColor.copy(alpha = 0.12f)
 
     Surface(
         shape = sheetShape,
@@ -1584,16 +2212,23 @@ private fun MiniDockControlTray(
                     )
                     Text(
                         text = songArtist,
-                        color = trayContentColor.copy(alpha = 0.76f),
+                        color = trayContentColor.copy(alpha = 0.78f),
                         fontSize = if (compact) 5.5.sp else 6.sp,
                         lineHeight = if (compact) 6.5.sp else 7.5.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
+                    if (showExtraInfo) {
+                        MiniExtraInfoText(
+                            text = infoLabel,
+                            color = trayContentColor.copy(alpha = 0.65f),
+                            textAlign = TextAlign.Start
+                        )
+                    }
                 }
                 Surface(
                     shape = RoundedCornerShape(4.dp),
-                    color = trayContentColor.copy(alpha = 0.14f),
+                    color = trayContentColor.copy(alpha = 0.12f),
                     modifier = Modifier.size(if (compact) 12.dp else 14.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
@@ -1614,7 +2249,7 @@ private fun MiniDockControlTray(
                 compact = compact
             )
 
-            // 5-action transport row with Play/Pause squircle centered between Previous and Next
+            // 5-action transport row with Play/Pause hero squircle flanked by Previous/Next squircles
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -1623,15 +2258,23 @@ private fun MiniDockControlTray(
                 Icon(
                     painter = painterResource(R.drawable.ic_repeat_24dp),
                     contentDescription = null,
-                    tint = trayContentColor.copy(alpha = 0.6f),
+                    tint = trayContentColor.copy(alpha = 0.42f),
                     modifier = Modifier.size(smallIcon)
                 )
-                Icon(
-                    painter = painterResource(R.drawable.ic_previous_24dp),
-                    contentDescription = null,
-                    tint = trayContentColor,
-                    modifier = Modifier.size(medIcon)
-                )
+                Surface(
+                    shape = RoundedCornerShape(5.dp),
+                    color = skipTintBg,
+                    modifier = Modifier.size(skipBtnSize)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_previous_24dp),
+                            contentDescription = null,
+                            tint = trayContentColor,
+                            modifier = Modifier.size(skipBtnSize * 0.58f)
+                        )
+                    }
+                }
                 Surface(
                     shape = RoundedCornerShape(6.dp),
                     color = fabBg,
@@ -1646,21 +2289,29 @@ private fun MiniDockControlTray(
                         )
                     }
                 }
-                Icon(
-                    painter = painterResource(R.drawable.ic_next_24dp),
-                    contentDescription = null,
-                    tint = trayContentColor,
-                    modifier = Modifier.size(medIcon)
-                )
+                Surface(
+                    shape = RoundedCornerShape(5.dp),
+                    color = skipTintBg,
+                    modifier = Modifier.size(skipBtnSize)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_next_24dp),
+                            contentDescription = null,
+                            tint = trayContentColor,
+                            modifier = Modifier.size(skipBtnSize * 0.58f)
+                        )
+                    }
+                }
                 Icon(
                     painter = painterResource(R.drawable.ic_shuffle_24dp),
                     contentDescription = null,
-                    tint = trayContentColor.copy(alpha = 0.6f),
+                    tint = trayContentColor.copy(alpha = 0.42f),
                     modifier = Modifier.size(smallIcon)
                 )
             }
 
-            // Symmetrical footer: Sound Settings, Queue pill, Overflow
+            // Symmetrical footer: Sound Settings, Queue pill (hidden on tablet), Overflow
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -1672,16 +2323,20 @@ private fun MiniDockControlTray(
                     tint = trayContentColor,
                     modifier = Modifier.size(smallIcon)
                 )
-                Box(
-                    modifier = Modifier.weight(1f),
-                    contentAlignment = Alignment.Center
-                ) {
-                    MiniNextSongPill(
-                        text = nextTrackLabel,
-                        containerColor = trayContentColor.copy(alpha = 0.16f),
-                        contentColor = trayContentColor,
-                        compact = true
-                    )
+                if (!hideQueueButton) {
+                    Box(
+                        modifier = Modifier.weight(1f),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        MiniNextSongPill(
+                            text = nextTrackLabel,
+                            containerColor = trayContentColor.copy(alpha = 0.14f),
+                            contentColor = trayContentColor,
+                            compact = true
+                        )
+                    }
+                } else {
+                    Spacer(modifier = Modifier.weight(1f))
                 }
                 Icon(
                     painter = painterResource(R.drawable.ic_more_vert_24dp),
@@ -1875,7 +2530,8 @@ private fun MiniFiveButtonTransportRow(
 @Composable
 private fun MiniExtraInfoText(
     text: String,
-    color: Color
+    color: Color,
+    textAlign: TextAlign = TextAlign.Center
 ) {
     Text(
         text = text,
@@ -1884,7 +2540,7 @@ private fun MiniExtraInfoText(
         lineHeight = 6.5.sp,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
-        textAlign = TextAlign.Center
+        textAlign = textAlign
     )
 }
 
@@ -1921,17 +2577,18 @@ private fun MiniNextSongPill(
 private fun MiniClassicControlsColumn(
     songTitle: String,
     songArtist: String,
-    nextTrackLabel: String,
     infoLabel: String,
+    showExtraInfo: Boolean,
     playIconRes: Int,
     waveformPreview: MiniWaveformPreviewData,
-    topColor: Color,
-    accentColor: Color,
-    onAccentColor: Color,
+    waveformAccentColor: Color,
+    headingColor: Color,
+    buttonBg: Color,
+    buttonFg: Color,
     compact: Boolean,
     modifier: Modifier = Modifier
 ) {
-    // Classic places waveform ABOVE title/artist, followed by Next pill, extra info, and 5 transport buttons
+    // Classic places waveform ABOVE title/artist, followed by optional extra info and 5 transport buttons
     Column(
         modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -1939,13 +2596,13 @@ private fun MiniClassicControlsColumn(
     ) {
         MiniWaveformWithTimes(
             waveformPreview = waveformPreview,
-            accent = topColor,
-            textColor = topColor,
+            accent = waveformAccentColor,
+            textColor = headingColor,
             compact = compact
         )
         Text(
             text = songTitle,
-            color = accentColor,
+            color = headingColor,
             fontSize = if (compact) 7.5.sp else 8.5.sp,
             lineHeight = if (compact) 9.sp else 10.sp,
             fontWeight = FontWeight.Bold,
@@ -1955,26 +2612,22 @@ private fun MiniClassicControlsColumn(
         )
         Text(
             text = songArtist,
-            color = accentColor.copy(alpha = 0.78f),
+            color = headingColor.copy(alpha = 0.78f),
             fontSize = if (compact) 6.sp else 6.5.sp,
             lineHeight = if (compact) 7.sp else 8.sp,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center
         )
-        MiniNextSongPill(
-            text = nextTrackLabel,
-            containerColor = accentColor,
-            contentColor = onAccentColor,
-            compact = compact
-        )
-        MiniExtraInfoText(
-            text = infoLabel,
-            color = accentColor
-        )
+        if (showExtraInfo) {
+            MiniExtraInfoText(
+                text = infoLabel,
+                color = headingColor
+            )
+        }
         MiniFiveButtonTransportRow(
-            buttonBg = accentColor,
-            buttonFg = onAccentColor,
+            buttonBg = buttonBg,
+            buttonFg = buttonFg,
             playIconRes = playIconRes,
             compact = compact
         )
@@ -1982,47 +2635,85 @@ private fun MiniClassicControlsColumn(
 }
 
 @Composable
-private fun MiniBottomToolbar(
-    iconColor: Color,
-    compact: Boolean
+private fun MiniClassicActionButtonsRow(
+    nextTrackLabel: String,
+    buttonBg: Color,
+    buttonFg: Color,
+    hideQueueButton: Boolean,
+    compact: Boolean,
+    modifier: Modifier = Modifier
 ) {
-    val iconSize = if (compact) 8.dp else 9.5.dp
+    val buttonSize = if (compact) 13.dp else 15.dp
+    val iconSize = buttonSize * 0.54f
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 8.dp, vertical = if (compact) 3.dp else 5.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = if (hideQueueButton) {
+            Arrangement.SpaceBetween
+        } else {
+            Arrangement.spacedBy(if (compact) 3.dp else 4.dp)
+        }
     ) {
-        Icon(
-            painter = painterResource(R.drawable.ic_volume_up_24dp),
-            contentDescription = null,
-            tint = iconColor,
-            modifier = Modifier.size(iconSize)
+        MiniCircleIconButton(
+            iconRes = R.drawable.ic_favorite_outline_24dp,
+            containerColor = buttonBg,
+            iconTint = buttonFg,
+            buttonSize = buttonSize,
+            iconSize = iconSize
         )
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_favorite_outline_24dp),
-                contentDescription = null,
-                tint = iconColor,
-                modifier = Modifier.size(iconSize)
+        if (!hideQueueButton) {
+            Surface(
+                shape = CircleShape,
+                color = buttonBg,
+                modifier = Modifier
+                    .weight(1f)
+                    .height(buttonSize)
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterHorizontally),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_queue_music_24dp),
+                        contentDescription = null,
+                        tint = buttonFg,
+                        modifier = Modifier.size(buttonSize * 0.48f)
+                    )
+                    Text(
+                        text = nextTrackLabel,
+                        color = buttonFg,
+                        fontSize = if (compact) 4.8.sp else 5.2.sp,
+                        lineHeight = 6.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        } else {
+            MiniCircleIconButton(
+                iconRes = R.drawable.ic_lyrics_outline_24dp,
+                containerColor = buttonBg,
+                iconTint = buttonFg,
+                buttonSize = buttonSize,
+                iconSize = iconSize
             )
-            Icon(
-                painter = painterResource(R.drawable.ic_timer_24dp),
-                contentDescription = null,
-                tint = iconColor,
-                modifier = Modifier.size(iconSize)
-            )
-            Icon(
-                painter = painterResource(R.drawable.ic_more_vert_24dp),
-                contentDescription = null,
-                tint = iconColor,
-                modifier = Modifier.size(iconSize)
+            MiniCircleIconButton(
+                iconRes = R.drawable.ic_volume_up_24dp,
+                containerColor = buttonBg,
+                iconTint = buttonFg,
+                buttonSize = buttonSize,
+                iconSize = iconSize
             )
         }
+        MiniCircleIconButton(
+            iconRes = R.drawable.ic_more_vert_24dp,
+            containerColor = buttonBg,
+            iconTint = buttonFg,
+            buttonSize = buttonSize,
+            iconSize = iconSize
+        )
     }
 }
 

@@ -86,8 +86,8 @@ import com.ttop.audiodeck.core.model.theme.NowPlayingScreen
 import com.ttop.audiodeck.data.local.EditTarget
 import com.ttop.audiodeck.data.local.LocalMusicVideoResolver
 import com.ttop.audiodeck.data.model.Song
-import com.ttop.audiodeck.data.model.lyrics.ParsedLyrics
 import com.ttop.audiodeck.data.repository.LyricsRepository
+import com.ttop.audiodeck.data.repository.findFirstSyncedLyrics
 import com.ttop.audiodeck.extensions.currentFragment
 import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.keepScreenOn
@@ -134,7 +134,6 @@ import com.ttop.audiodeck.ui.screen.trivia.SongTriviaViewModel
 import com.ttop.audiodeck.ui.screen.video.MusicVideoViewModel
 import com.ttop.audiodeck.ui.theme.SideBTheme
 import com.ttop.audiodeck.util.ALWAYS_SHOW_LYRICS
-import com.ttop.audiodeck.util.ALWAYS_SHOW_QUEUE_LARGE_SCREEN
 import com.ttop.audiodeck.util.CUSTOM_PRIMARY
 import com.ttop.audiodeck.util.CUSTOM_SURFACE
 import com.ttop.audiodeck.util.DISPLAY_EXTRA_INFO
@@ -214,7 +213,6 @@ class NowPlayingPlayerFragment : Fragment(),
     private var enableMusicVideoState by mutableStateOf(Preferences.enableMusicVideo)
     private var enableSongTriviaState by mutableStateOf(Preferences.enableSongTrivia)
     private var showTriviaButtonState by mutableStateOf(Preferences.showTriviaButton)
-    private var alwaysShowQueueLargeScreenState by mutableStateOf(Preferences.alwaysShowQueueLargeScreen)
     private var showMusicVideoState by mutableStateOf(false)
     private var autoPlayMusicVideoState by mutableStateOf(false)
     private var musicVideoProviderState by mutableStateOf(Preferences.musicVideoProvider)
@@ -415,7 +413,7 @@ class NowPlayingPlayerFragment : Fragment(),
                     val hasSideQueue = panelActivity?.hasSideQueuePanel() == true
                     val sideQueueOverlayProgress = panelActivity?.sideQueueOverlayProgress ?: 0f
                     val sideQueueOverlayPosition =
-                        panelActivity?.sideQueueOverlayPosition ?: SideQueuePosition.Right
+                        panelActivity?.sideQueueOverlayPosition ?: SideQueuePosition.Left
 
                     val uiState = PlayerUiState(
                         screen = screenState,
@@ -446,7 +444,7 @@ class NowPlayingPlayerFragment : Fragment(),
                         alwaysShowLyrics = alwaysShowLyricsState,
                         isCasting = deviceInfo.playbackType == DeviceInfo.PLAYBACK_TYPE_REMOTE,
                         hasSideQueue = hasSideQueue,
-                        hideQueueButton = alwaysShowQueueLargeScreenState && (context.isTablet() || resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE || resources.configuration.smallestScreenWidthDp >= 600),
+                        hideQueueButton = hasSideQueue || context.isTablet(),
                         isExperimentalEnabled = isExperimentalEnabledState,
                         isLimitedExperience = isLimitedExperienceState,
                         isMusicVideoEnabled = isMusicVideoAvailableForSong,
@@ -888,10 +886,6 @@ class NowPlayingPlayerFragment : Fragment(),
                 }
             }
 
-            key == ALWAYS_SHOW_QUEUE_LARGE_SCREEN -> {
-                alwaysShowQueueLargeScreenState = Preferences.alwaysShowQueueLargeScreen
-            }
-
             key == MUSIC_VIDEO_PROVIDER ||
                 key == LOCAL_MUSIC_VIDEO_LOCATION ||
                 key == LOCAL_MUSIC_VIDEO_FOLDER_URI -> {
@@ -918,7 +912,6 @@ class NowPlayingPlayerFragment : Fragment(),
         enableMusicVideoState = Preferences.enableMusicVideo
         enableSongTriviaState = Preferences.enableSongTrivia
         showTriviaButtonState = Preferences.showTriviaButton
-        alwaysShowQueueLargeScreenState = Preferences.alwaysShowQueueLargeScreen
         showMusicVideoState = Preferences.showMusicVideo
         musicVideoProviderState = Preferences.musicVideoProvider
         localMusicVideoLocationState = Preferences.localMusicVideoLocation
@@ -1127,10 +1120,6 @@ class NowPlayingPlayerFragment : Fragment(),
         menu.findItem(R.id.action_queue_settings)?.apply {
             isVisible = true
         }
-        menu.findItem(R.id.action_always_show_queue)?.apply {
-            isVisible = hasSideQueue
-            isChecked = Preferences.alwaysShowQueueLargeScreen
-        }
         menu.findItem(R.id.action_queue_header_at_bottom)?.apply {
             isVisible = true
             isChecked = Preferences.queueHeaderAtBottom
@@ -1322,15 +1311,6 @@ class NowPlayingPlayerFragment : Fragment(),
                 true
             }
 
-            R.id.action_always_show_queue -> {
-                view?.performHapticFeedback()
-                val newValue = !Preferences.alwaysShowQueueLargeScreen
-                Preferences.alwaysShowQueueLargeScreen = newValue
-                menuItem.isChecked = newValue
-                (activity as? AbsSlidingMusicPanelActivity)?.updateSideQueueVisibility(playerViewModel.queue.isNotEmpty())
-                true
-            }
-
             R.id.action_queue_header_at_bottom -> {
                 view?.performHapticFeedback()
                 val newValue = !Preferences.queueHeaderAtBottom
@@ -1440,25 +1420,18 @@ class NowPlayingPlayerFragment : Fragment(),
             val song = playerViewModel.currentSong
             if (song == Song.emptySong) return@launch
 
-            val rawLyrics = lyricsRepository.fileLyrics(song)
-                ?: lyricsRepository.embeddedLyrics(song)
-                ?: lyricsRepository.storedLyrics(song, true)
-
-            if (rawLyrics != null) {
-                when (val parsed = lyricsRepository.parseRawLyrics(song, rawLyrics)) {
-                    is ParsedLyrics.Synced -> {
-                        val firstLineStart = parsed.lyrics.lines.firstOrNull { !it.isEmpty }?.start
-                            ?: parsed.lyrics.lines.firstOrNull()?.start
-                        if (firstLineStart != null) {
-                            val targetPos = (firstLineStart - parsed.lyrics.offset).coerceAtLeast(0L)
-                            withContext(Dispatchers.Main) {
-                                playerViewModel.seekTo(targetPos)
-                                showToast(R.string.skipped_to_first_vocal)
-                            }
+            val syncedLyrics = lyricsRepository.findFirstSyncedLyrics(song, allowDownload = true)
+            if (syncedLyrics != null) {
+                val firstLineStart = syncedLyrics.lines.firstOrNull { !it.isEmpty }?.start
+                    ?: syncedLyrics.lines.firstOrNull()?.start
+                if (firstLineStart != null) {
+                    val targetPos = (firstLineStart - syncedLyrics.offset).coerceAtLeast(0L)
+                    withContext(Dispatchers.Main) {
+                        if (playerViewModel.currentSong.id == song.id) {
+                            playerViewModel.seekTo(targetPos)
+                            showToast(R.string.skipped_to_first_vocal)
                         }
                     }
-
-                    else -> {}
                 }
             }
         }
@@ -1478,9 +1451,7 @@ class NowPlayingPlayerFragment : Fragment(),
             NowPlayingAction.OpenPlayQueue -> {
                 view?.performHapticFeedback()
                 val panelActivity = activity as? AbsSlidingMusicPanelActivity
-                if (panelActivity?.hasSideQueuePanel() == true) {
-                    panelActivity.toggleSideQueuePanel()
-                } else {
+                if (panelActivity?.hasSideQueuePanel() != true) {
                     goToDestination(
                         activity = requireActivity(),
                         destinationId = R.id.nav_queue,

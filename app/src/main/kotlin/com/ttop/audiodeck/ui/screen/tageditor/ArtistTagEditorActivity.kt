@@ -53,6 +53,7 @@ class ArtistTagEditorActivity : AbsTagEditorActivity() {
 
     private var albumArtistName: String? = null
     private var artistName: String? = null
+    private var hasLoadedInitialTags = false
 
     private var albumArtist by mutableStateOf("")
     private var genre by mutableStateOf("")
@@ -60,15 +61,40 @@ class ArtistTagEditorActivity : AbsTagEditorActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        viewModel.tagResult.observe(this) {
-            artistName = it.artist
-            albumArtistName = it.albumArtist
-            albumArtist = it.albumArtist.orEmpty()
-            genre = it.genre.orEmpty()
-            discTotal = it.discTotal.orEmpty()
+        if (savedInstanceState != null) {
+            hasLoadedInitialTags = savedInstanceState.getBoolean(STATE_HAS_LOADED_TAGS, false)
+            if (hasLoadedInitialTags) {
+                artistName = savedInstanceState.getString(STATE_ARTIST_NAME)
+                albumArtistName = savedInstanceState.getString(STATE_ALBUM_ARTIST_NAME)
+                albumArtist = savedInstanceState.getString(STATE_ALBUM_ARTIST).orEmpty()
+                genre = savedInstanceState.getString(STATE_GENRE).orEmpty()
+                discTotal = savedInstanceState.getString(STATE_DISC_TOTAL).orEmpty()
+            }
         }
-        viewModel.loadContent()
+        viewModel.tagResult.observe(this) {
+            if (!hasLoadedInitialTags) {
+                hasLoadedInitialTags = true
+                artistName = it.artist
+                albumArtistName = it.albumArtist
+                albumArtist = it.albumArtist.orEmpty()
+                genre = it.genre.orEmpty()
+                discTotal = it.discTotal.orEmpty()
+            }
+        }
+        if (savedInstanceState == null || !hasLoadedInitialTags) {
+            viewModel.loadContent()
+        }
         loadCurrentArtistImage()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(STATE_HAS_LOADED_TAGS, hasLoadedInitialTags)
+        outState.putString(STATE_ARTIST_NAME, artistName)
+        outState.putString(STATE_ALBUM_ARTIST_NAME, albumArtistName)
+        outState.putString(STATE_ALBUM_ARTIST, albumArtist)
+        outState.putString(STATE_GENRE, genre)
+        outState.putString(STATE_DISC_TOTAL, discTotal)
     }
 
     @Composable
@@ -177,4 +203,13 @@ class ArtistTagEditorActivity : AbsTagEditorActivity() {
             put(MetadataReader.GENRE, genre)
             put(MetadataReader.DISC_TOTAL, discTotal)
         }
+
+    companion object {
+        private const val STATE_HAS_LOADED_TAGS = "state_has_loaded_tags"
+        private const val STATE_ARTIST_NAME = "state_artist_name"
+        private const val STATE_ALBUM_ARTIST_NAME = "state_album_artist_name"
+        private const val STATE_ALBUM_ARTIST = "state_album_artist"
+        private const val STATE_GENRE = "state_genre"
+        private const val STATE_DISC_TOTAL = "state_disc_total"
+    }
 }

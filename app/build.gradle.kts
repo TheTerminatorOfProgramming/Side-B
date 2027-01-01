@@ -45,7 +45,7 @@ android {
 
         applicationId = namespace
         versionCode = resolvedVersionCode
-        versionName = "3.4.0"
+        versionName = "3.5.0"
         buildConfigField("Boolean", "DEFAULT_DISPLAY_EXTRA_INFO", "false")
         buildConfigField("Boolean", "ENABLE_PAUSE_FADE", "true")
         buildConfigField("Boolean", "ENABLE_INNERTUBE", "true")

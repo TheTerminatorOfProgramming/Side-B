@@ -62,6 +62,7 @@ import com.ttop.audiodeck.ui.component.compose.showDetailOverflowMenu
 import com.ttop.audiodeck.ui.component.compose.showDetailSongMenu
 import com.ttop.audiodeck.ui.component.compose.showDetailSongsSelectionMenu
 import com.ttop.audiodeck.ui.component.menu.onSongsMenu
+import com.ttop.audiodeck.ui.dialogs.library.LibraryFolderExcludeConfirmDialog
 import com.ttop.audiodeck.ui.theme.SideBTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -226,6 +227,16 @@ class FolderDetailFragment : AbsMainActivityFragment(), EmbeddedDetailMenuProvid
                         showToast(messageRes)
                     }
                 }
+                true
+            }
+
+            item.itemId == R.id.action_exclude_folder -> {
+                val targetPath = currentFolder.filePath.ifBlank { arguments.extraFolderPath }
+                val targetName = currentFolder.fileName.ifBlank { detailMenuTitle }
+                LibraryFolderExcludeConfirmDialog.newInstance(
+                    folderPath = targetPath,
+                    folderName = targetName
+                ).show(childFragmentManager, "EXCLUDE_FOLDER_CONFIRM")
                 true
             }
 

@@ -34,7 +34,9 @@ import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.parameter
 import io.ktor.http.HttpHeaders
+import io.ktor.http.isSuccess
 import io.ktor.http.userAgent
+import kotlinx.coroutines.CancellationException
 import org.apache.commons.text.similarity.JaroWinklerSimilarity
 import kotlin.math.abs
 
@@ -63,9 +65,17 @@ class LyricallyApi(private val client: HttpClient) : LyricsApi {
             for ((result, score) in scoredIds.take(5)) {
                 if (score <= 0.0) continue
 
-                val lyricsResponse = client.paxsenix(LYRICALLY_API_URL) {
-                    parameter("id", result)
-                }.body<LyricallyLyricsResponse>()
+                val lyricsResponse = try {
+                    val response = client.paxsenix(LYRICALLY_API_URL) {
+                        parameter("id", result)
+                    }
+                    if (!response.status.isSuccess()) continue
+                    response.body<LyricallyLyricsResponse>()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    continue
+                }
 
                 val newLyrics = parseLyricallyResponse(lyricsResponse)
 
@@ -99,7 +109,7 @@ class LyricallyApi(private val client: HttpClient) : LyricsApi {
         return lyrics
     }
 
-    private fun parseLyricallyContent(response: LyricallyLyricsResponse): String? {
+    internal fun parseLyricallyContent(response: LyricallyLyricsResponse): String? {
         if (response.content.isEmpty()) return null
 
         val syncedLyrics = StringBuilder()
@@ -127,12 +137,13 @@ class LyricallyApi(private val client: HttpClient) : LyricsApi {
 
             "Line" -> {
                 for ((timestamp, _, _, _, text) in lines) {
-                    syncedLyrics.append("[${timestamp.toLrcTimestamp()}] ${text[0].text}\n")
+                    val lineText = text.firstOrNull()?.text ?: continue
+                    syncedLyrics.append("[${timestamp.toLrcTimestamp()}] $lineText\n")
                 }
             }
         }
 
-        return syncedLyrics.toString().dropLast(1)
+        return syncedLyrics.toString().dropLast(1).ifEmpty { null }
     }
 
     private fun formatSyllableToLrc(output: StringBuilder, content: List<LyricallyLyricText>) {

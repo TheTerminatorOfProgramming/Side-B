@@ -83,11 +83,11 @@ data class EqProfilesResult(
 data class SleepTimerStatusResult(
     /** Whether a sleep timer is currently active. */
     val isRunning: Boolean,
-    /** Active timer mode: "time", "songs", or "none". */
+    /** Active timer mode: "time", "songs", "pending_quit", or "none". */
     val mode: String,
     /** Remaining countdown duration in milliseconds when mode is "time", otherwise 0. */
     val remainingMillis: Long,
-    /** Remaining songs until playback stops when mode is "songs", otherwise 0. */
+    /** Remaining songs until playback stops when mode is "songs" or "pending_quit", otherwise 0. */
     val remainingSongs: Int,
     /** Whether accelerometer shake-to-extend is enabled for the active timer. */
     val shakeToExtendEnabled: Boolean,

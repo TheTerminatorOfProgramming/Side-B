@@ -21,8 +21,7 @@ class CustomPlaylistImageManager(private val context: Context) {
         if (selectedUri == null) return null
 
         val imagesDir = FileUtil.customPlaylistImagesDirectory() ?: return null
-        val imageFile = File(imagesDir, "${System.currentTimeMillis()}.jpg")
-        if (!imageFile.createNewFile()) return null
+        var imageFile: File? = null
 
         try {
             val result = SingletonImageLoader.get(context)
@@ -35,19 +34,22 @@ class CustomPlaylistImageManager(private val context: Context) {
                         .build()
                 )
             if (result is SuccessResult) {
-                val success = imageFile.outputStream()
+                val targetFile = File(imagesDir, "${System.currentTimeMillis()}.jpg")
+                if (!targetFile.createNewFile()) return null
+                imageFile = targetFile
+                val success = targetFile.outputStream()
                     .buffered()
                     .use {
                         result.image.toBitmap().toJPG(100, it)
                     }
                 if (success) {
-                    return imageFile.toUri()
+                    return targetFile.toUri()
                 } else {
-                    imageFile.delete()
+                    targetFile.delete()
                 }
             }
         } catch (e: Exception) {
-            if (imageFile.exists()) {
+            if (imageFile?.exists() == true) {
                 imageFile.delete()
             }
             Log.e(TAG, "Cannot create a custom image file for selectedUri=$selectedUri", e)

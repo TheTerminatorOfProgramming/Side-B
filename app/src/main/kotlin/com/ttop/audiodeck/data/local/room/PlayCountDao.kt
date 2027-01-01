@@ -45,6 +45,9 @@ interface PlayCountDao {
 
 
 
+    @Query("SELECT * FROM PlayCountEntity")
+    suspend fun allPlayCountEntities(): List<PlayCountEntity>
+
     @Query("SELECT * FROM PlayCountEntity WHERE play_count > 0 ORDER BY play_count DESC LIMIT :limit")
     suspend fun playCountSongs(limit: Int = PLAY_COUNT_LIMIT): List<PlayCountEntity>
 

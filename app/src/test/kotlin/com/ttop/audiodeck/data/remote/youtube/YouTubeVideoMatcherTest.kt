@@ -291,4 +291,12 @@ class YouTubeVideoMatcherTest {
             MusicVideoProvider.defaultForBuild(enableInnerTube = false)
         )
     }
+
+    @Test
+    fun `decodeHtmlEntities preserves supplementary Unicode emoji code points`() {
+        assertEquals(
+            "\uD83C\uDFB5 Official Video \uD83C\uDFB6",
+            YouTubeVideoMatcher.decodeHtmlEntities("&#127925; Official Video &#x1F3B6;")
+        )
+    }
 }

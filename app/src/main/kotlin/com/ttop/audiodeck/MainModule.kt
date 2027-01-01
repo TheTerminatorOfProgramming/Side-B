@@ -156,6 +156,7 @@ private val mainModule = module {
         CustomLibraryScanner(
             context = androidContext(),
             libraryDao = get(),
+            inclExclDao = get(),
             mediaEventBus = get()
         )
     }

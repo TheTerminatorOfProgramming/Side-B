@@ -174,10 +174,12 @@ object YouTubeVideoMatcher {
             .replace("&lt;", "<")
             .replace("&gt;", ">")
         decoded = NUMERIC_ENTITY_REGEX.replace(decoded) { match ->
-            match.groupValues[1].toIntOrNull()?.toChar()?.toString() ?: match.value
+            val cp = match.groupValues[1].toIntOrNull()
+            if (cp != null && Character.isValidCodePoint(cp)) String(Character.toChars(cp)) else match.value
         }
         decoded = HEX_ENTITY_REGEX.replace(decoded) { match ->
-            match.groupValues[1].toIntOrNull(16)?.toChar()?.toString() ?: match.value
+            val cp = match.groupValues[1].toIntOrNull(16)
+            if (cp != null && Character.isValidCodePoint(cp)) String(Character.toChars(cp)) else match.value
         }
         return decoded
     }

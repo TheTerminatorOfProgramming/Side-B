@@ -28,6 +28,7 @@ class MenuBottomSheetDialogTest {
         assertTrue(MenuBottomSheetDialog.shouldDismissOnClick(R.id.action_new_playlist))
         assertTrue(MenuBottomSheetDialog.shouldDismissOnClick(R.id.action_import_playlist))
         assertTrue(MenuBottomSheetDialog.shouldDismissOnClick(R.id.action_remove_from_playlist))
+        assertTrue(MenuBottomSheetDialog.shouldDismissOnClick(R.id.action_exclude_folder))
     }
 
     @Test
@@ -40,7 +41,6 @@ class MenuBottomSheetDialogTest {
         assertFalse(MenuBottomSheetDialog.shouldDismissOnClick(R.id.action_skip_to_first_vocal))
         assertFalse(MenuBottomSheetDialog.shouldDismissOnClick(R.id.action_play_next))
         assertFalse(MenuBottomSheetDialog.shouldDismissOnClick(R.id.action_add_to_playing_queue))
-        assertFalse(MenuBottomSheetDialog.shouldDismissOnClick(R.id.action_always_show_queue))
         assertFalse(MenuBottomSheetDialog.shouldDismissOnClick(R.id.action_queue_header_at_bottom))
         assertFalse(MenuBottomSheetDialog.shouldDismissOnClick(R.id.action_play_on_queue_selection))
         assertFalse(MenuBottomSheetDialog.shouldDismissOnClick(R.id.action_side_queue_on_top))

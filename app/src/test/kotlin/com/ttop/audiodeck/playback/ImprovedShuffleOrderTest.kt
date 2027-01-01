@@ -4,6 +4,7 @@ import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.util.UnstableApi
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -149,5 +150,24 @@ class ImprovedShuffleOrderTest {
         assertEquals(8, backwardList.size)
         assertEquals((0 until 8).toSet(), backwardList.toSet())
         assertEquals(backwardList.reversed(), traverseBackward(movedBackward))
+    }
+
+    @Test
+    fun `isValidPermutation and SerializedOrder reject out-of-range and duplicate indices`() {
+        assertTrue(ImprovedShuffleOrder.isValidPermutation(intArrayOf(2, 0, 1), expectedSize = 3))
+        assertTrue(ImprovedShuffleOrder.isValidPermutation(intArrayOf(), expectedSize = 0))
+        assertFalse(ImprovedShuffleOrder.isValidPermutation(intArrayOf(0, 1, 5), expectedSize = 3))
+        assertFalse(ImprovedShuffleOrder.isValidPermutation(intArrayOf(-1, 0, 1), expectedSize = 3))
+        assertFalse(ImprovedShuffleOrder.isValidPermutation(intArrayOf(0, 1, 1), expectedSize = 3))
+        assertFalse(ImprovedShuffleOrder.isValidPermutation(intArrayOf(0, 1), expectedSize = 3))
+
+        assertThrows(IllegalArgumentException::class.java) {
+            ImprovedShuffleOrder.SerializedOrder(data = intArrayOf(0, 1, 99), seed = 1L)
+                .toShuffleOrder(firstIndex = 0, length = 3)
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            ImprovedShuffleOrder.SerializedOrder(data = intArrayOf(0, 1, 1), seed = 1L)
+                .toShuffleOrder(firstIndex = 0, length = 3)
+        }
     }
 }

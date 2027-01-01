@@ -77,10 +77,31 @@ class SongTagEditorActivity : AbsTagEditorActivity() {
 
     private var showDiscogsSearch by mutableStateOf(false)
     private var discogsSearchResults by mutableStateOf<List<DiscogsSearchResult>?>(null)
+    private var hasLoadedInitialTags = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (savedInstanceState != null) {
+            hasLoadedInitialTags = savedInstanceState.getBoolean(STATE_HAS_LOADED_TAGS, false)
+            if (hasLoadedInitialTags) {
+                songTitle = savedInstanceState.getString(STATE_TITLE).orEmpty()
+                album = savedInstanceState.getString(STATE_ALBUM).orEmpty()
+                artist = savedInstanceState.getString(STATE_ARTIST).orEmpty()
+                albumArtist = savedInstanceState.getString(STATE_ALBUM_ARTIST).orEmpty()
+                composer = savedInstanceState.getString(STATE_COMPOSER).orEmpty()
+                conductor = savedInstanceState.getString(STATE_CONDUCTOR).orEmpty()
+                publisher = savedInstanceState.getString(STATE_PUBLISHER).orEmpty()
+                genre = savedInstanceState.getString(STATE_GENRE).orEmpty()
+                year = savedInstanceState.getString(STATE_YEAR).orEmpty()
+                trackNumber = savedInstanceState.getString(STATE_TRACK_NUMBER).orEmpty()
+                trackTotal = savedInstanceState.getString(STATE_TRACK_TOTAL).orEmpty()
+                discNumber = savedInstanceState.getString(STATE_DISC_NUMBER).orEmpty()
+                discTotal = savedInstanceState.getString(STATE_DISC_TOTAL).orEmpty()
+                lyrics = savedInstanceState.getString(STATE_LYRICS).orEmpty()
+                lyricist = savedInstanceState.getString(STATE_LYRICIST).orEmpty()
+                arranger = savedInstanceState.getString(STATE_ARRANGER).orEmpty()
+                comment = savedInstanceState.getString(STATE_COMMENT).orEmpty()
+            }
             showMusicBrainzSearch = savedInstanceState.getBoolean(STATE_SHOW_MB_SEARCH, false)
             showDiscogsSearch = savedInstanceState.getBoolean(STATE_SHOW_DISCOGS_SEARCH, false)
         }
@@ -88,29 +109,52 @@ class SongTagEditorActivity : AbsTagEditorActivity() {
             setImageBitmap(picture?.toBitmap()?.getResized(1080))
         }
         viewModel.tagResult.observe(this) { tagResult ->
-            songTitle = tagResult.title.orEmpty()
-            album = tagResult.album.orEmpty()
-            artist = tagResult.artist.orEmpty()
-            albumArtist = tagResult.albumArtist.orEmpty()
-            composer = tagResult.composer.orEmpty()
-            conductor = tagResult.conductor.orEmpty()
-            publisher = tagResult.publisher.orEmpty()
-            genre = tagResult.genre.orEmpty()
-            year = tagResult.year.orEmpty()
-            trackNumber = tagResult.trackNumber.orEmpty()
-            trackTotal = tagResult.trackTotal.orEmpty()
-            discNumber = tagResult.discNumber.orEmpty()
-            discTotal = tagResult.discTotal.orEmpty()
-            lyrics = tagResult.lyrics.orEmpty()
-            lyricist = tagResult.lyricist.orEmpty()
-            arranger = tagResult.arranger.orEmpty()
-            comment = tagResult.comment.orEmpty()
+            if (!hasLoadedInitialTags) {
+                hasLoadedInitialTags = true
+                songTitle = tagResult.title.orEmpty()
+                album = tagResult.album.orEmpty()
+                artist = tagResult.artist.orEmpty()
+                albumArtist = tagResult.albumArtist.orEmpty()
+                composer = tagResult.composer.orEmpty()
+                conductor = tagResult.conductor.orEmpty()
+                publisher = tagResult.publisher.orEmpty()
+                genre = tagResult.genre.orEmpty()
+                year = tagResult.year.orEmpty()
+                trackNumber = tagResult.trackNumber.orEmpty()
+                trackTotal = tagResult.trackTotal.orEmpty()
+                discNumber = tagResult.discNumber.orEmpty()
+                discTotal = tagResult.discTotal.orEmpty()
+                lyrics = tagResult.lyrics.orEmpty()
+                lyricist = tagResult.lyricist.orEmpty()
+                arranger = tagResult.arranger.orEmpty()
+                comment = tagResult.comment.orEmpty()
+            }
         }
-        viewModel.loadContent()
+        if (savedInstanceState == null || !hasLoadedInitialTags) {
+            viewModel.loadContent()
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
+        outState.putBoolean(STATE_HAS_LOADED_TAGS, hasLoadedInitialTags)
+        outState.putString(STATE_TITLE, songTitle)
+        outState.putString(STATE_ALBUM, album)
+        outState.putString(STATE_ARTIST, artist)
+        outState.putString(STATE_ALBUM_ARTIST, albumArtist)
+        outState.putString(STATE_COMPOSER, composer)
+        outState.putString(STATE_CONDUCTOR, conductor)
+        outState.putString(STATE_PUBLISHER, publisher)
+        outState.putString(STATE_GENRE, genre)
+        outState.putString(STATE_YEAR, year)
+        outState.putString(STATE_TRACK_NUMBER, trackNumber)
+        outState.putString(STATE_TRACK_TOTAL, trackTotal)
+        outState.putString(STATE_DISC_NUMBER, discNumber)
+        outState.putString(STATE_DISC_TOTAL, discTotal)
+        outState.putString(STATE_LYRICS, lyrics)
+        outState.putString(STATE_LYRICIST, lyricist)
+        outState.putString(STATE_ARRANGER, arranger)
+        outState.putString(STATE_COMMENT, comment)
         outState.putBoolean(STATE_SHOW_MB_SEARCH, showMusicBrainzSearch)
         outState.putBoolean(STATE_SHOW_DISCOGS_SEARCH, showDiscogsSearch)
     }
@@ -470,6 +514,24 @@ class SongTagEditorActivity : AbsTagEditorActivity() {
         )
 
     companion object {
+        private const val STATE_HAS_LOADED_TAGS = "state_has_loaded_tags"
+        private const val STATE_TITLE = "state_title"
+        private const val STATE_ALBUM = "state_album"
+        private const val STATE_ARTIST = "state_artist"
+        private const val STATE_ALBUM_ARTIST = "state_album_artist"
+        private const val STATE_COMPOSER = "state_composer"
+        private const val STATE_CONDUCTOR = "state_conductor"
+        private const val STATE_PUBLISHER = "state_publisher"
+        private const val STATE_GENRE = "state_genre"
+        private const val STATE_YEAR = "state_year"
+        private const val STATE_TRACK_NUMBER = "state_track_number"
+        private const val STATE_TRACK_TOTAL = "state_track_total"
+        private const val STATE_DISC_NUMBER = "state_disc_number"
+        private const val STATE_DISC_TOTAL = "state_disc_total"
+        private const val STATE_LYRICS = "state_lyrics"
+        private const val STATE_LYRICIST = "state_lyricist"
+        private const val STATE_ARRANGER = "state_arranger"
+        private const val STATE_COMMENT = "state_comment"
         private const val STATE_SHOW_MB_SEARCH = "state_show_mb_search"
         private const val STATE_SHOW_DISCOGS_SEARCH = "state_show_discogs_search"
     }

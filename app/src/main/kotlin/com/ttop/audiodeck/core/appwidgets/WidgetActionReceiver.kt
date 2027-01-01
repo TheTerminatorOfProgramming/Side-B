@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.util.Log
+import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionResult
@@ -50,10 +51,25 @@ class WidgetActionReceiver : BroadcastReceiver() {
                         "TOGGLE_PLAY_PAUSE" -> {
                             if (controller.isPlaying) {
                                 controller.pause()
+                                WidgetUpdater.pushIsPlaying(appContext, false)
                             } else {
+                                if (controller.mediaItemCount == 0) {
+                                    val result = runCatching {
+                                        controller.sendCustomCommand(
+                                            SessionCommand(Playback.RESTORE_PLAYBACK, Bundle.EMPTY),
+                                            Bundle.EMPTY
+                                        ).await()
+                                    }.getOrNull()
+                                    if (result?.resultCode != SessionResult.RESULT_SUCCESS) {
+                                        return@withSessionController
+                                    }
+                                }
+                                if (controller.playbackState == Player.STATE_IDLE) {
+                                    controller.prepare()
+                                }
                                 controller.play()
+                                WidgetUpdater.pushIsPlaying(appContext, true)
                             }
-                            WidgetUpdater.refresh(appContext)
                         }
                         Playback.TOGGLE_FAVORITE,
                         Playback.TOGGLE_SHUFFLE,

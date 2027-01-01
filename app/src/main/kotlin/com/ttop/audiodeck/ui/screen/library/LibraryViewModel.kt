@@ -402,6 +402,7 @@ class LibraryViewModel(
                 description = newDescription
             )
         )
+        forceReload(ReloadType.Playlists)
     }
 
     fun deleteSongsInPlaylist(songs: List<SongEntity>) = viewModelScope.launch(IO) {
@@ -528,10 +529,10 @@ class LibraryViewModel(
     fun handleIntent(intent: Intent): LiveData<HandleIntentResult> = liveData(IO) {
         val result = HandleIntentResult(handled = true)
         val uri = intent.data
-        if (uri == null || uri.scheme == "glance-action") {
+        if (uri?.scheme == "glance-action" || (uri == null && intent.type.isNullOrBlank())) {
             emit(result.copy(handled = false))
         } else try {
-            if (uri.toString().isNotEmpty()) {
+            if (uri != null && uri.toString().isNotEmpty()) {
                 val songs = repository.songsByUri(uri)
                 emit(result.copy(songs = songs, failed = songs.isEmpty()))
             } else {

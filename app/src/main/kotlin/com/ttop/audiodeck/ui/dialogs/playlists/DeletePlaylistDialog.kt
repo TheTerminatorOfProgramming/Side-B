@@ -60,6 +60,10 @@ class DeletePlaylistDialog : BottomSheetDialogFragment() {
     private val playlists: List<PlaylistEntity> by parcelableListExtra(EXTRA_PLAYLISTS)
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
+        if (playlists.isEmpty()) {
+            dismissAllowingStateLoss()
+            return BottomSheetDialog(requireContext(), theme)
+        }
         val titleRes: Int
         val message: String
         if (playlists.size > 1) {
@@ -140,7 +144,13 @@ fun DeletePlaylistBottomSheet(
                 factory = { ctx ->
                     TextView(ctx).apply {
                         text = message.toHtml()
-                        setTextColor(context.theme.obtainStyledAttributes(intArrayOf(android.R.attr.textColorPrimary)).getColor(0, android.graphics.Color.WHITE))
+                        val typedArray = context.theme.obtainStyledAttributes(intArrayOf(android.R.attr.textColorPrimary))
+                        val textColor = try {
+                            typedArray.getColor(0, android.graphics.Color.WHITE)
+                        } finally {
+                            typedArray.recycle()
+                        }
+                        setTextColor(textColor)
                         textSize = 16f
                         gravity = Gravity.CENTER
                     }

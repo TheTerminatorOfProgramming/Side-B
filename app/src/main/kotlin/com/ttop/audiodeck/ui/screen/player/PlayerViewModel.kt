@@ -475,8 +475,9 @@ class PlayerViewModel(
                 OpenShuffleMode.Remember -> controller.shuffleModeEnabled
             }
             if (mediaItems.isNotEmpty()) {
+                val safePosition = position.coerceIn(0, mediaItems.lastIndex)
                 controller.shuffleModeEnabled = shuffleMode
-                controller.setMediaItems(mediaItems, position, C.TIME_UNSET)
+                controller.setMediaItems(mediaItems, safePosition, C.TIME_UNSET)
                 controller.playWhenReady = startPlaying
                 controller.prepare()
             }
@@ -498,26 +499,25 @@ class PlayerViewModel(
     ) = liveData(IO) {
         val mediaItems = shuffleManager.shuffleByProvider(providers, mode, sortMode).toMediaItems()
         if (mediaItems.isNotEmpty()) {
-            withContext(Main) {
+            val started = withContext(Main) {
                 mediaController?.let { controller ->
-                    controller.setMediaItems(mediaItems)
                     val resultFuture = controller.sendCustomCommand(
-                        SessionCommand(Playback.SET_UNSHUFFLED_ORDER, Bundle().apply {
-                            putInt("length", mediaItems.size)
-                        }),
+                        SessionCommand(Playback.SET_UNSHUFFLED_ORDER, Bundle.EMPTY),
                         Bundle.EMPTY
                     )
                     val result = runCatching { resultFuture.await() }
                         .getOrDefault(SessionResult(SessionError.ERROR_UNKNOWN))
                     if (result.resultCode == SessionResult.RESULT_SUCCESS) {
+                        controller.setMediaItems(mediaItems)
                         controller.prepare()
                         controller.playWhenReady = true
+                        true
                     } else {
-                        controller.clearMediaItems()
+                        false
                     }
-                }
+                } ?: false
             }
-            emit(true)
+            emit(started)
         } else {
             emit(false)
         }
@@ -532,20 +532,16 @@ class PlayerViewModel(
             }
             if (mediaItems.isNotEmpty()) {
                 mediaController?.let { controller ->
-                    controller.setMediaItems(mediaItems, 0, C.TIME_UNSET)
                     val resultFuture = controller.sendCustomCommand(
-                        SessionCommand(Playback.SET_UNSHUFFLED_ORDER, Bundle().apply {
-                            putInt("length", mediaItems.size)
-                        }),
+                        SessionCommand(Playback.SET_UNSHUFFLED_ORDER, Bundle.EMPTY),
                         Bundle.EMPTY
                     )
                     val result = runCatching { resultFuture.await() }
                         .getOrDefault(SessionResult(SessionError.ERROR_UNKNOWN))
                     if (result.resultCode == SessionResult.RESULT_SUCCESS) {
+                        controller.setMediaItems(mediaItems, 0, C.TIME_UNSET)
                         controller.prepare()
                         controller.playWhenReady = true
-                    } else {
-                        controller.clearMediaItems()
                     }
                 }
             }
@@ -602,6 +598,8 @@ class PlayerViewModel(
 
     fun queueNext(song: Song) {
         mediaController?.let { controller ->
+            val mediaItem = song.toMediaItem()
+            if (mediaItem == MediaItem.EMPTY) return
             if (controller.currentTimeline.isEmpty) {
                 openQueue(listOf(song), startPlaying = false)
             } else {
@@ -609,7 +607,7 @@ class PlayerViewModel(
                 if (nextIndex == C.INDEX_UNSET) {
                     nextIndex = controller.mediaItemCount
                 }
-                controller.addMediaItem(nextIndex, song.toMediaItem())
+                controller.addMediaItem(nextIndex, mediaItem)
             }
         }
     }
@@ -619,25 +617,29 @@ class PlayerViewModel(
             if (controller.currentTimeline.isEmpty) {
                 openQueue(songs, startPlaying = false)
             } else {
+                val mediaItems = songs.toMediaItems()
+                if (mediaItems.isEmpty()) return
                 var nextIndex = position.getIndexForPosition(position.next)
                 if (nextIndex == C.INDEX_UNSET) {
                     nextIndex = controller.mediaItemCount
                 }
-                controller.addMediaItems(nextIndex, songs.toMediaItems())
+                controller.addMediaItems(nextIndex, mediaItems)
             }
         }
     }
 
     fun enqueue(song: Song, toPosition: Int = -1) {
         mediaController?.let { controller ->
+            val mediaItem = song.toMediaItem()
+            if (mediaItem == MediaItem.EMPTY) return
             if (controller.currentTimeline.isEmpty) {
                 openQueue(listOf(song), startPlaying = false)
             } else {
                 val toIndex = position.getIndexForPosition(toPosition)
                 if (toPosition >= 0 && toIndex >= 0) {
-                    controller.addMediaItem(toIndex, song.toMediaItem())
+                    controller.addMediaItem(toIndex, mediaItem)
                 } else {
-                    controller.addMediaItem(song.toMediaItem())
+                    controller.addMediaItem(mediaItem)
                 }
             }
         }
@@ -648,7 +650,9 @@ class PlayerViewModel(
             if (controller.currentTimeline.isEmpty) {
                 openQueue(songs, startPlaying = false)
             } else {
-                controller.addMediaItems(songs.toMediaItems())
+                val mediaItems = songs.toMediaItems()
+                if (mediaItems.isEmpty()) return
+                controller.addMediaItems(mediaItems)
             }
         }
     }
@@ -681,8 +685,8 @@ class PlayerViewModel(
     @androidx.annotation.OptIn(UnstableApi::class)
     fun stopAt(stopPosition: Int) = viewModelScope.launch {
         mediaController?.let { controller ->
-            if (stopPosition >= 0 && stopPosition < controller.mediaItemCount) {
-                val stopIndex = position.getIndexForPosition(stopPosition)
+            val stopIndex = position.getIndexForPosition(stopPosition)
+            if (stopIndex in 0 until controller.mediaItemCount) {
                 val mediaItem = controller.getMediaItemAt(stopIndex)
                 val resultFuture = controller.sendCustomCommand(
                     SessionCommand(
@@ -706,18 +710,32 @@ class PlayerViewModel(
     }
 
     fun moveSong(fromPosition: Int, toPosition: Int) {
-        mediaController?.moveMediaItem(
-            position.getIndexForPosition(fromPosition),
-            position.getIndexForPosition(toPosition)
-        )
+        val controller = mediaController ?: return
+        val fromIndex = position.getIndexForPosition(fromPosition)
+        val toIndex = position.getIndexForPosition(toPosition)
+        val itemCount = controller.mediaItemCount
+        if (fromIndex in 0 until itemCount && toIndex in 0 until itemCount && fromIndex != toIndex) {
+            controller.moveMediaItem(fromIndex, toIndex)
+        }
     }
 
     fun moveToNextPosition(fromPosition: Int) {
-        moveSong(fromPosition, position.next)
+        val targetPosition = resolveMoveToNextTargetPosition(
+            fromPosition = fromPosition,
+            currentPosition = position.current,
+            queueSize = queue.size
+        )
+        if (targetPosition >= 0) {
+            moveSong(fromPosition, targetPosition)
+        }
     }
 
     fun removePosition(positionToRemove: Int) {
-        mediaController?.removeMediaItem(position.getIndexForPosition(positionToRemove))
+        val controller = mediaController ?: return
+        val removeIndex = position.getIndexForPosition(positionToRemove)
+        if (removeIndex in 0 until controller.mediaItemCount) {
+            controller.removeMediaItem(removeIndex)
+        }
     }
 
     fun restorePlayback() = viewModelScope.launch {
@@ -765,3 +783,19 @@ internal fun shouldAutoPlayOnQueueSelection(
     isCurrentMediaItemDifferent: Boolean,
     isCurrentlyPlaying: Boolean
 ): Boolean = autoPlayWhenPaused && isCurrentMediaItemDifferent && !isCurrentlyPlaying
+
+internal fun resolveMoveToNextTargetPosition(
+    fromPosition: Int,
+    currentPosition: Int,
+    queueSize: Int
+): Int {
+    if (queueSize <= 1) return -1
+    if (fromPosition !in 0 until queueSize || currentPosition !in 0 until queueSize) return -1
+    if (fromPosition == currentPosition) return -1
+    val targetPosition = if (fromPosition < currentPosition) {
+        currentPosition
+    } else {
+        (currentPosition + 1).coerceAtMost(queueSize - 1)
+    }
+    return if (targetPosition == fromPosition) -1 else targetPosition
+}

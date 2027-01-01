@@ -95,60 +95,74 @@ class TtmlLyricsParser : LyricsParser {
             }.newPullParser().apply {
                 setInput(reader)
             }
-
-            val builder = StringBuilder()
-            var insideBody = false
-            var insideParagraph = false
-
-            var event = parser.eventType
-            while (event != XmlPullParser.END_DOCUMENT) {
-                when (event) {
-                    XmlPullParser.START_TAG -> {
-                        val tagName = parser.name?.lowercase()?.substringAfterLast(":")
-                        when (tagName) {
-                            TtmlNode.TAG_BODY -> insideBody = true
-                            TtmlNode.TAG_PARAGRAPH -> {
-                                if (insideBody) {
-                                    insideParagraph = true
-                                }
-                            }
-                        }
-                    }
-
-                    XmlPullParser.TEXT -> {
-                        if (insideBody && insideParagraph) {
-                            val text = parser.text?.trim()
-                            if (!text.isNullOrEmpty()) {
-                                builder.append(text)
-                            }
-                        }
-                    }
-
-                    XmlPullParser.END_TAG -> {
-                        val tagName = parser.name?.lowercase()?.substringAfterLast(":")
-                        when (tagName) {
-                            TtmlNode.TAG_PARAGRAPH -> {
-                                if (insideBody) {
-                                    insideParagraph = false
-                                    builder.appendLine()
-                                }
-                            }
-
-                            TtmlNode.TAG_DIV -> builder.appendLine()
-                            TtmlNode.TAG_BODY -> insideBody = false
-                        }
-                    }
-                }
-                event = parser.next()
+            try {
+                parseAsPlain(parser)
+            } finally {
+                parser.setInput(null)
             }
-
-            parser.setInput(null)
-
-            val result = builder.toString().trim()
-            result.ifEmpty { null }
         } catch (_: Exception) {
             null
         }
+    }
+
+    internal fun parseAsPlain(parser: XmlPullParser): String? {
+        val builder = StringBuilder()
+        val paragraphBuilder = StringBuilder()
+        var insideBody = false
+        var insideParagraph = false
+
+        var event = parser.eventType
+        while (event != XmlPullParser.END_DOCUMENT) {
+            when (event) {
+                XmlPullParser.START_TAG -> {
+                    val tagName = parser.name?.lowercase()?.substringAfterLast(":")
+                    when (tagName) {
+                        TtmlNode.TAG_BODY -> insideBody = true
+                        TtmlNode.TAG_PARAGRAPH -> {
+                            if (insideBody) {
+                                insideParagraph = true
+                                paragraphBuilder.setLength(0)
+                            }
+                        }
+                    }
+                }
+
+                XmlPullParser.TEXT -> {
+                    if (insideBody && insideParagraph) {
+                        val text = parser.text
+                        if (!text.isNullOrEmpty()) {
+                            paragraphBuilder.append(text)
+                        }
+                    }
+                }
+
+                XmlPullParser.END_TAG -> {
+                    val tagName = parser.name?.lowercase()?.substringAfterLast(":")
+                    when (tagName) {
+                        TtmlNode.TAG_PARAGRAPH -> {
+                            if (insideBody) {
+                                insideParagraph = false
+                                val paragraphText = paragraphBuilder.toString()
+                                    .replace(WHITESPACE_REGEX, " ")
+                                    .trim()
+                                if (paragraphText.isNotEmpty()) {
+                                    builder.append(paragraphText)
+                                }
+                                paragraphBuilder.setLength(0)
+                                builder.appendLine()
+                            }
+                        }
+
+                        TtmlNode.TAG_DIV -> builder.appendLine()
+                        TtmlNode.TAG_BODY -> insideBody = false
+                    }
+                }
+            }
+            event = parser.next()
+        }
+
+        val result = builder.toString().trim()
+        return result.ifEmpty { null }
     }
 
     /**
@@ -368,20 +382,16 @@ class TtmlLyricsParser : LyricsParser {
      * - Offset time with units: `100ms`, `2.5s`, `1m`
      */
     @Throws(XmlPullParserException::class)
-    private fun parseTimeExpression(time: String?): Long {
+    internal fun parseTimeExpression(time: String?): Long {
         if (time == null) return -1
 
         var matcher = CLOCK_TIME_COMPLEX.matcher(time)
         if (matcher.matches()) {
-            val hours = matcher.group(1)?.toLong() ?: 0
-            val minutes = matcher.group(2)?.toLong() ?: 0
-            val seconds = matcher.group(3)?.toLong() ?: 0
-            val fraction = matcher.group(4)
-            var durationSeconds = (hours * 3600).toDouble()
-            durationSeconds += (minutes * 60).toDouble()
-            durationSeconds += seconds.toDouble()
-            durationSeconds += (fraction?.toDouble() ?: 0.0) / 1000
-            return (durationSeconds * 1000).toLong()
+            val hours = matcher.group(1)?.toLong() ?: 0L
+            val minutes = matcher.group(2)?.toLong() ?: 0L
+            val seconds = matcher.group(3)?.toLong() ?: 0L
+            val millis = matcher.group(4)?.padEnd(3, '0')?.take(3)?.toLongOrNull() ?: 0L
+            return ((hours * 3600L) + (minutes * 60L) + seconds) * 1000L + millis
         }
         matcher = CLOCK_TIME_SIMPLE.matcher(time)
         if (matcher.matches()) {
@@ -406,6 +416,7 @@ class TtmlLyricsParser : LyricsParser {
     }
 
     companion object {
+        private val WHITESPACE_REGEX = Regex("\\s+")
         private const val NS_METADATA = "http://www.w3.org/ns/ttml#metadata"
         private const val NS_APPLE = "http://music.apple.com/lyric-ttml-internal"
         private const val NS_XML = "http://www.w3.org/XML/1998/namespace"

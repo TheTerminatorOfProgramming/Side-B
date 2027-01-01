@@ -180,7 +180,7 @@ data class PlayerUiState(
     val musicVideoState: MusicVideoUiState = MusicVideoUiState(),
     val isTopArtworkLight: Boolean = false,
     val sideQueueOverlayProgress: Float = 0f,
-    val sideQueueOverlayPosition: SideQueuePosition = SideQueuePosition.Right
+    val sideQueueOverlayPosition: SideQueuePosition = SideQueuePosition.Left
 )
 
 @Immutable

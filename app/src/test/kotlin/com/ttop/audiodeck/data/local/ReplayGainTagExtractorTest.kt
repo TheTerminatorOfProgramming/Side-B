@@ -1,6 +1,8 @@
 package com.ttop.audiodeck.data.local
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ReplayGainTagExtractorTest {
@@ -13,6 +15,8 @@ class ReplayGainTagExtractorTest {
         assertEquals(0f, gain.albumGain, 0.0001f)
         assertEquals(1f, gain.trackPeak, 0.0001f)
         assertEquals(1f, gain.albumPeak, 0.0001f)
+        assertFalse(gain.hasTrackGain)
+        assertFalse(gain.hasAlbumGain)
     }
 
     @Test
@@ -30,6 +34,23 @@ class ReplayGainTagExtractorTest {
         assertEquals(1.25f, gain.albumGain, 0.0001f)
         assertEquals(0.987654f, gain.trackPeak, 0.0001f)
         assertEquals(1.0f, gain.albumPeak, 0.0001f)
+        assertTrue(gain.hasTrackGain)
+        assertTrue(gain.hasAlbumGain)
+    }
+
+    @Test
+    fun `parses European decimal comma ReplayGain tags`() {
+        val gain = ReplayGainTagExtractor.parseFromTags(
+            mapOf(
+                "REPLAYGAIN_TRACK_GAIN" to arrayOf("-4,50 dB"),
+                "REPLAYGAIN_TRACK_PEAK" to arrayOf("0,91")
+            )
+        )
+
+        assertEquals(-4.50f, gain.trackGain, 0.0001f)
+        assertEquals(0.91f, gain.trackPeak, 0.0001f)
+        assertTrue(gain.hasTrackGain)
+        assertFalse(gain.hasAlbumGain)
     }
 
     @Test
@@ -89,17 +110,20 @@ class ReplayGainTagExtractorTest {
     }
 
     @Test
-    fun `malformed values fall back to safe defaults`() {
+    fun `malformed values fall back to safe defaults without marking track as tagged`() {
         val gain = ReplayGainTagExtractor.parseFromTags(
             mapOf(
                 "REPLAYGAIN_TRACK_GAIN" to arrayOf("not-a-number"),
-                "REPLAYGAIN_TRACK_PEAK" to arrayOf("bad"),
+                "REPLAYGAIN_ALBUM_GAIN" to arrayOf("--1.2 dB"),
+                "REPLAYGAIN_TRACK_PEAK" to arrayOf("-0.5"),
                 "R128_ALBUM_GAIN" to arrayOf("invalid")
             )
         )
 
         assertEquals(0f, gain.trackGain, 0.0001f)
-        assertEquals(1f, gain.trackPeak, 0.0001f)
         assertEquals(0f, gain.albumGain, 0.0001f)
+        assertEquals(1f, gain.trackPeak, 0.0001f)
+        assertFalse(gain.hasTrackGain)
+        assertFalse(gain.hasAlbumGain)
     }
 }

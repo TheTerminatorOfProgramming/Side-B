@@ -40,6 +40,7 @@ import io.ktor.http.Parameters
 import io.ktor.http.encodeURLParameter
 import io.ktor.http.userAgent
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 
 class LastFmService(private val client: HttpClient) {
 
@@ -83,7 +84,7 @@ class LastFmService(private val client: HttpClient) {
                 "password" to password
             )
         )
-        if (response.contains("\"error\"")) {
+        if (isLastFmErrorResponse(response)) {
             return json.decodeFromString<LastFmError>(response)
         }
         return json.decodeFromString<LastFmSessionResponse>(response)
@@ -103,7 +104,7 @@ class LastFmService(private val client: HttpClient) {
             "timestamp" to timestamp.toString(),
             "sk" to sk
         ))
-        if (response.contains("\"error\"")) {
+        if (isLastFmErrorResponse(response)) {
             return json.decodeFromString<LastFmError>(response)
         }
         return json.decodeFromString<ScrobbleResponse>(response)
@@ -119,10 +120,16 @@ class LastFmService(private val client: HttpClient) {
             "track" to track,
             "sk" to sk
         ))
-        if (response.contains("\"error\"")) {
+        if (isLastFmErrorResponse(response)) {
             return json.decodeFromString<LastFmError>(response)
         }
         return json.decodeFromString<NowPlayingResponse>(response)
+    }
+
+    internal fun isLastFmErrorResponse(response: String): Boolean {
+        val root = runCatching { json.parseToJsonElement(response) }.getOrNull() as? JsonObject
+            ?: return false
+        return root["error"] != null
     }
 
     private suspend fun HttpClient.lastfm(method: String, block: HttpRequestBuilder.() -> Unit) =

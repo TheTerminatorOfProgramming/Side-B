@@ -136,6 +136,11 @@ class LocalCastMediaServer(private val context: Context) {
                     return
                 }
 
+                if (method != "GET" && method != "HEAD") {
+                    writeSimpleResponse(out, 405, "Method Not Allowed")
+                    return
+                }
+
                 val prefix = "/$sessionToken/"
                 if (!rawPath.startsWith(prefix)) {
                     writeSimpleResponse(out, 404, "Not Found")
@@ -168,13 +173,34 @@ class LocalCastMediaServer(private val context: Context) {
         rangeHeader: String?
     ) {
         val resolver = context.contentResolver
-        val totalLength = resolver.openAssetFileDescriptor(entry.uri, "r")?.use { afd ->
-            afd.length.takeIf { it >= 0 }
-        } ?: -1L
+        var afdOpened = false
+        val totalLength = try {
+            resolver.openAssetFileDescriptor(entry.uri, "r")?.use { afd ->
+                afdOpened = true
+                afd.length.takeIf { it >= 0 }
+            } ?: -1L
+        } catch (_: java.io.FileNotFoundException) {
+            writeSimpleResponse(out, 404, "Not Found")
+            return
+        } catch (_: SecurityException) {
+            writeSimpleResponse(out, 404, "Not Found")
+            return
+        } catch (_: Exception) {
+            -1L
+        }
 
         val (rangeStart, rangeEnd, isPartial) = parseRange(rangeHeader, totalLength)
         if (rangeStart == -2L) {
-            writeSimpleResponse(out, 416, "Range Not Satisfiable")
+            val response = buildString {
+                append("HTTP/1.1 416 Range Not Satisfiable\r\n")
+                if (totalLength >= 0) {
+                    append("Content-Range: bytes */$totalLength\r\n")
+                }
+                append("Content-Length: 0\r\n")
+                append("Connection: close\r\n\r\n")
+            }
+            out.write(response.toByteArray(Charsets.UTF_8))
+            out.flush()
             return
         }
 
@@ -184,6 +210,15 @@ class LocalCastMediaServer(private val context: Context) {
                 return
             }
         } else {
+            if (!afdOpened) {
+                val readable = runCatching {
+                    resolver.openInputStream(entry.uri)?.use { true } ?: false
+                }.getOrDefault(false)
+                if (!readable) {
+                    writeSimpleResponse(out, 404, "Not Found")
+                    return
+                }
+            }
             null
         }
 

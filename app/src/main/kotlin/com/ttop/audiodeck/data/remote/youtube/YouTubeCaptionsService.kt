@@ -99,12 +99,18 @@ class YouTubeCaptionsService(private val client: HttpClient) {
         }
 
         val preferredBase = normalizeBaseLanguage(preferredLanguage)
-        val descriptors = fetchTrackDescriptors(cleanId, preferredBase)
-        val chosen = pickBestCaptionTrack(descriptors, preferredLanguage)
-            ?: return@withContext YouTubeCaptionsTrack(
+        val descriptorsResult = fetchTrackDescriptors(cleanId, preferredBase)
+        val chosen = pickBestCaptionTrack(descriptorsResult.descriptors, preferredLanguage)
+        if (chosen == null) {
+            val unavailable = YouTubeCaptionsTrack(
                 videoId = cleanId,
                 status = YouTubeCaptionsStatus.UNAVAILABLE
-            ).also { cache[cleanId] = it }
+            )
+            if (descriptorsResult.receivedValidResponse) {
+                cache[cleanId] = unavailable
+            }
+            return@withContext unavailable
+        }
 
         val cues = fetchAndParseTrackCues(chosen.baseUrl)
         val result = if (cues.isNotEmpty()) {
@@ -113,7 +119,7 @@ class YouTubeCaptionsService(private val client: HttpClient) {
                 languageCode = chosen.languageCode,
                 cues = cues,
                 status = YouTubeCaptionsStatus.AVAILABLE
-            )
+            ).also { cache[cleanId] = it }
         } else {
             YouTubeCaptionsTrack(
                 videoId = cleanId,
@@ -121,14 +127,18 @@ class YouTubeCaptionsService(private val client: HttpClient) {
                 status = YouTubeCaptionsStatus.UNAVAILABLE
             )
         }
-        cache[cleanId] = result
         result
     }
+
+    private data class TrackDescriptorsResult(
+        val descriptors: List<CaptionTrackDescriptor>,
+        val receivedValidResponse: Boolean
+    )
 
     private suspend fun fetchTrackDescriptors(
         videoId: String,
         hl: String
-    ): List<CaptionTrackDescriptor> {
+    ): TrackDescriptorsResult {
         val clients = listOf(
             PlayerClientSpec(
                 clientName = "ANDROID",
@@ -153,6 +163,7 @@ class YouTubeCaptionsService(private val client: HttpClient) {
             )
         )
 
+        var receivedValidResponse = false
         for (spec in clients) {
             val payload = buildJsonObject {
                 putJsonObject("context") {
@@ -190,12 +201,16 @@ class YouTubeCaptionsService(private val client: HttpClient) {
                 continue
             }
 
+            if (runCatching { json.parseToJsonElement(body) }.getOrNull() is JsonObject) {
+                receivedValidResponse = true
+            }
+
             val parsed = parseCaptionTrackDescriptors(body)
             if (parsed.isNotEmpty()) {
-                return parsed
+                return TrackDescriptorsResult(parsed, receivedValidResponse = true)
             }
         }
-        return emptyList()
+        return TrackDescriptorsResult(emptyList(), receivedValidResponse = receivedValidResponse)
     }
 
     private suspend fun fetchAndParseTrackCues(baseUrl: String): List<YouTubeCaptionCue> {
@@ -407,10 +422,10 @@ class YouTubeCaptionsService(private val client: HttpClient) {
                 .replace("&gt;", ">")
                 .replace("&nbsp;", " ")
             text = NUMERIC_ENTITY_REGEX.replace(text) { m ->
-                m.groupValues[1].toIntOrNull()?.toChar()?.toString() ?: m.value
+                decodeCodePoint(m.groupValues[1].toIntOrNull(), m.value)
             }
             text = HEX_ENTITY_REGEX.replace(text) { m ->
-                m.groupValues[1].toIntOrNull(16)?.toChar()?.toString() ?: m.value
+                decodeCodePoint(m.groupValues[1].toIntOrNull(16), m.value)
             }
             return text
                 .lines()
@@ -454,6 +469,11 @@ class YouTubeCaptionsService(private val client: HttpClient) {
             }
             if (activeLines.isEmpty()) return ""
             return activeLines.toList().takeLast(2).joinToString("\n")
+        }
+
+        private fun decodeCodePoint(codePoint: Int?, fallback: String): String {
+            if (codePoint == null || !Character.isValidCodePoint(codePoint)) return fallback
+            return String(Character.toChars(codePoint))
         }
     }
 }

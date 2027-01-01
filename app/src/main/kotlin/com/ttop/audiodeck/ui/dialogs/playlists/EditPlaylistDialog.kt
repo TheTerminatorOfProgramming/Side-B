@@ -57,7 +57,6 @@ import com.ttop.audiodeck.extensions.withArgs
 import com.ttop.audiodeck.ui.component.compose.BottomSheetDialogSurface
 import com.ttop.audiodeck.ui.component.compose.MediaImage
 import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
-import com.ttop.audiodeck.ui.screen.library.ReloadType
 import com.ttop.audiodeck.ui.theme.SideBTheme
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
 
@@ -77,9 +76,21 @@ class EditPlaylistDialog : BottomSheetDialogFragment() {
         }
     }
 
-    override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
-        selectedCoverUri = playlistEntity.customCoverUri?.toUri()
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        selectedCoverUri = if (savedInstanceState != null) {
+            savedInstanceState.getString(STATE_SELECTED_COVER_URI)?.toUri()
+        } else {
+            playlistEntity.customCoverUri?.toUri()
+        }
+    }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        selectedCoverUri?.let { outState.putString(STATE_SELECTED_COVER_URI, it.toString()) }
+    }
+
+    override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
         val view = ComposeView(requireContext()).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
             setContent {
@@ -101,7 +112,6 @@ class EditPlaylistDialog : BottomSheetDialogFragment() {
                                 newImageUri = selectedCoverUri?.toString(),
                                 newDescription = description.ifBlank { null }
                             )
-                            libraryViewModel.forceReload(ReloadType.Playlists)
                             showToast(R.string.playlist_updated)
                             dismiss()
                         },
@@ -121,6 +131,7 @@ class EditPlaylistDialog : BottomSheetDialogFragment() {
 
     companion object {
         private const val EXTRA_PLAYLIST = "extra_playlist"
+        private const val STATE_SELECTED_COVER_URI = "state_selected_cover_uri"
 
         fun create(playlist: PlaylistEntity) =
             EditPlaylistDialog().withArgs { putParcelable(EXTRA_PLAYLIST, playlist) }

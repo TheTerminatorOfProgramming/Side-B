@@ -133,4 +133,16 @@ class YouTubeCaptionsServiceTest {
         assertEquals("Second line", YouTubeCaptionsService.findActiveCaptionText(cues, 3000L))
         assertEquals("", YouTubeCaptionsService.findActiveCaptionText(cues, 5500L))
     }
+
+    @Test
+    fun `cleanCaptionText decodes supplementary Unicode numeric and hex entities`() {
+        assertEquals(
+            "\uD83C\uDFB5 Music \uD83C\uDFB6",
+            YouTubeCaptionsService.cleanCaptionText("&#127925; Music &#x1F3B6;")
+        )
+        assertEquals(
+            "Invalid &#99999999; stays",
+            YouTubeCaptionsService.cleanCaptionText("Invalid &#99999999; stays")
+        )
+    }
 }

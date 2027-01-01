@@ -1,18 +1,34 @@
 package com.ttop.audiodeck.playback.equalizer.engine
 
+import android.media.audiofx.AudioEffect
 import android.media.audiofx.DynamicsProcessing
+import android.util.Log
 import com.ttop.audiodeck.core.model.equalizer.CompressorState
 import com.ttop.audiodeck.core.model.equalizer.EqBandCapabilities
 import com.ttop.audiodeck.core.model.equalizer.EqBandCapabilities.BandConfiguration
+import com.ttop.audiodeck.core.model.equalizer.EqEngineMode
 import com.ttop.audiodeck.core.model.equalizer.EqProfile
 import com.ttop.audiodeck.core.model.equalizer.LimiterState
 
 class DynamicsProcessingEngine(sessionId: Int, bandCount: Int) : EQEngine(sessionId) {
 
-    private var dynamicsProcessing = createDynamicsProcessing(bandCount)
+    private val initialBandCount = normalizeBandCount(bandCount)
+
+    private var dynamicsProcessing = createDynamicsProcessing(initialBandCount)
 
     private var compressorState: CompressorState? = null
     private var limiterState: LimiterState? = null
+
+    override val engineMode: EqEngineMode = EqEngineMode.DynamicsProcessing
+
+    override var bandCount: Int = initialBandCount
+        private set
+
+    override val isReady: Boolean
+        get() = dynamicsProcessing != null
+
+    override val hasControl: Boolean
+        get() = execOpCatching(dynamicsProcessing, false) { it.hasControl() }
 
     override val isMBCSupported: Boolean = true
     override val isLimiterSupported: Boolean = true
@@ -21,32 +37,41 @@ class DynamicsProcessingEngine(sessionId: Int, bandCount: Int) : EQEngine(sessio
         get() = execOpCatching(dynamicsProcessing, false) { it.enabled }
 
     override val bandCapabilities: EqBandCapabilities
-        get() = EqBandCapabilities(
-            bandRange = BAND_RANGE,
-            bandConfigurations = arrayOf(5, 10, 15, 32).mapTo(mutableSetOf()) {
-                BandConfiguration(it, getFreqInHzByBandCount(it))
-            },
-            maxBandCountInNormalMode = 15
-        )
+        get() = BAND_CAPABILITIES
 
-    override fun setEnabled(isEnabled: Boolean) {
-        execOpCatching(dynamicsProcessing, Unit) {
-            if (it.enabled != isEnabled) {
-                it.enabled = isEnabled
+    override fun setEnabled(isEnabled: Boolean): Boolean {
+        return execOpCatching(dynamicsProcessing, false) { dp ->
+            if (isEnabled && !dp.hasControl()) {
+                Log.w(TAG, "DynamicsProcessing lost control on session $sessionId")
+                return@execOpCatching false
             }
+            if (dp.enabled != isEnabled) {
+                val status = dp.setEnabled(isEnabled)
+                if (status != AudioEffect.SUCCESS) {
+                    Log.w(TAG, "DynamicsProcessing setEnabled($isEnabled) failed with status=$status")
+                    return@execOpCatching false
+                }
+            }
+            true
         }
     }
 
     override fun setProfile(profile: EqProfile) {
         execOpCatching(dynamicsProcessing, Unit) { dp ->
             if (profile.isValid) {
+                val freqInHz = getFreqInHzByBandCount(bandCount)
                 for (channelIndex in 0 until dp.channelCount) {
                     val preEq = dp.getPreEqByChannelIndex(channelIndex)
-                    val bandCount = preEq.bandCount
-                    if (bandCount > 0) {
-                        val adaptedLevels = profile.adaptToBandCount(bandCount).levels
+                    val preEqBandCount = preEq.bandCount
+                    if (preEqBandCount > 0) {
+                        preEq.isEnabled = true
+                        val adaptedLevels = profile.adaptToBandCount(preEqBandCount).levels
                         adaptedLevels.forEachIndexed { bandIndex, bandGainInDecibels ->
                             val band = preEq.getBand(bandIndex)
+                            band.isEnabled = true
+                            if (bandIndex < freqInHz.size) {
+                                band.cutoffFrequency = freqInHz[bandIndex].toFloat()
+                            }
                             band.gain = bandGainInDecibels.coerceIn(BAND_RANGE)
                             preEq.setBand(bandIndex, band)
                         }
@@ -61,8 +86,10 @@ class DynamicsProcessingEngine(sessionId: Int, bandCount: Int) : EQEngine(sessio
         execOpCatching(dynamicsProcessing, Unit) { dp ->
             for (channelIndex in 0 until dp.channelCount) {
                 val preEq = dp.getPreEqByChannelIndex(channelIndex)
-                if (bandIndex < preEq.bandCount) {
+                if (bandIndex in 0 until preEq.bandCount) {
+                    preEq.isEnabled = true
                     val band = preEq.getBand(bandIndex)
+                    band.isEnabled = true
                     band.gain = bandGainInDecibels.coerceIn(BAND_RANGE)
                     preEq.setBand(bandIndex, band)
                     dp.setPreEqByChannelIndex(channelIndex, preEq)
@@ -72,11 +99,13 @@ class DynamicsProcessingEngine(sessionId: Int, bandCount: Int) : EQEngine(sessio
     }
 
     override fun setBandCount(bandCount: Int): Boolean {
+        val normalizedBandCount = normalizeBandCount(bandCount)
         val oldIsEnabled = this.isEnabled
         val previousCompressorState = this.compressorState
         val previousLimiterState = this.limiterState
         val released = execOpCatching(dynamicsProcessing, false) { dp ->
-            if (dp.getPreEqByChannelIndex(dp.channelCount - 1).bandCount == bandCount) {
+            if (dp.getPreEqByChannelIndex(dp.channelCount - 1).bandCount == normalizedBandCount) {
+                this.bandCount = normalizedBandCount
                 return true
             }
             dp.setEnabled(false)
@@ -84,15 +113,19 @@ class DynamicsProcessingEngine(sessionId: Int, bandCount: Int) : EQEngine(sessio
             true
         }
         if (released) {
-            dynamicsProcessing = createDynamicsProcessing(bandCount)
+            dynamicsProcessing = createDynamicsProcessing(normalizedBandCount)
             this.compressorState = null
             this.limiterState = null
             previousCompressorState?.let { setCompressorState(it) }
             previousLimiterState?.let { setLimiterState(it) }
-            return execOpCatching(dynamicsProcessing, false) { newDp ->
+            val updated = execOpCatching(dynamicsProcessing, false) { newDp ->
                 newDp.setEnabled(oldIsEnabled)
-                newDp.getPreEqByChannelIndex(newDp.channelCount - 1).bandCount == bandCount
+                newDp.getPreEqByChannelIndex(newDp.channelCount - 1).bandCount == normalizedBandCount
             }
+            if (updated) {
+                this.bandCount = normalizedBandCount
+            }
+            return updated
         }
         return false
     }
@@ -106,9 +139,7 @@ class DynamicsProcessingEngine(sessionId: Int, bandCount: Int) : EQEngine(sessio
 
     override fun setCompressorState(state: CompressorState): Boolean {
         return if (this.compressorState != state) {
-            this.compressorState = state
-
-            execOpCatching(dynamicsProcessing, false) { dp ->
+            val applied = execOpCatching(dynamicsProcessing, false) { dp ->
                 for (channelIndex in 0 until dp.channelCount) {
                     val mbc = dp.getMbcByChannelIndex(channelIndex)
 
@@ -135,20 +166,23 @@ class DynamicsProcessingEngine(sessionId: Int, bandCount: Int) : EQEngine(sessio
                             band.kneeWidth = state.kneeWidth
                         if (band.noiseGateThreshold != state.noiseGateThreshold)
                             band.noiseGateThreshold = state.noiseGateThreshold
+                        mbc.setBand(bandIndex, band)
                     }
 
                     dp.setMbcByChannelIndex(channelIndex, mbc)
                 }
                 true
             }
+            if (applied) {
+                this.compressorState = state
+            }
+            applied
         } else false
     }
 
     override fun setLimiterState(state: LimiterState): Boolean {
         return if (this.limiterState != state) {
-            this.limiterState = state
-
-            execOpCatching(dynamicsProcessing, false) { dp ->
+            val applied = execOpCatching(dynamicsProcessing, false) { dp ->
                 for (channelIndex in 0 until dp.channelCount) {
                     val limiter = dp.getLimiterByChannelIndex(channelIndex)
 
@@ -169,6 +203,10 @@ class DynamicsProcessingEngine(sessionId: Int, bandCount: Int) : EQEngine(sessio
                 }
                 true
             }
+            if (applied) {
+                this.limiterState = state
+            }
+            applied
         } else false
     }
 
@@ -176,38 +214,42 @@ class DynamicsProcessingEngine(sessionId: Int, bandCount: Int) : EQEngine(sessio
         super.release()
         execOpCatching(dynamicsProcessing, Unit) {
             it.setEnabled(false)
+            it.release()
         }
-        dynamicsProcessing?.release()
         dynamicsProcessing = null
     }
 
     private fun createDynamicsProcessing(bandCount: Int) =
         execOpCatchingWithTag("Create DynamicsProcessing") {
+            val safeBandCount = normalizeBandCount(bandCount)
             val builder = DynamicsProcessing.Config.Builder(
                 /* variant */ DynamicsProcessing.VARIANT_FAVOR_FREQUENCY_RESOLUTION,
                 /* channelCount */ CHANNEL_COUNT,
                 /* preEqInUse */ true,
-                /* preEqBandCount */ bandCount,
+                /* preEqBandCount */ safeBandCount,
                 /* mbcInUse */ true,
-                /* mbcBandCount */ bandCount,
+                /* mbcBandCount */ safeBandCount,
                 /* postEqInUse */ false,
                 /* postEqBandCount */ 0,
                 /* limiterInUse */ true
             )
             DynamicsProcessing(0, sessionId, builder.build()).also { dp ->
+                val freqInHz = getFreqInHzByBandCount(safeBandCount)
                 for (channelIndex in 0 until dp.channelCount) {
                     val preEq = dp.getPreEqByChannelIndex(channelIndex)
                     val mbc = dp.getMbcByChannelIndex(channelIndex)
-                    val freqInHz = getFreqInHzByBandCount(bandCount)
-                    for (bandIndex in 0 until bandCount) {
-                        preEq.getBand(bandIndex).apply {
+                    for (bandIndex in 0 until safeBandCount) {
+                        val cutoff = freqInHz[bandIndex.coerceAtMost(freqInHz.lastIndex)].toFloat()
+                        val preEqBand = preEq.getBand(bandIndex).apply {
                             isEnabled = true
-                            cutoffFrequency = freqInHz[bandIndex].toFloat()
+                            cutoffFrequency = cutoff
                         }
-                        mbc.getBand(bandIndex).apply {
+                        preEq.setBand(bandIndex, preEqBand)
+                        val mbcBand = mbc.getBand(bandIndex).apply {
                             isEnabled = true
-                            cutoffFrequency = freqInHz[bandIndex].toFloat()
+                            cutoffFrequency = cutoff
                         }
+                        mbc.setBand(bandIndex, mbcBand)
                     }
                     preEq.isEnabled = true
                     mbc.isEnabled = false
@@ -221,14 +263,8 @@ class DynamicsProcessingEngine(sessionId: Int, bandCount: Int) : EQEngine(sessio
             }
         }
 
-    private fun getFreqInHzByBandCount(bandCount: Int) = when (bandCount) {
-        32 -> BAND_FREQUENCIES_IN_HZ_32
-        15 -> BAND_FREQUENCIES_IN_HZ_15
-        10 -> BAND_FREQUENCIES_IN_HZ_10
-        else -> BAND_FREQUENCIES_IN_HZ_5
-    }
-
     companion object {
+        private const val TAG = "DynamicsProcessingEngine"
         private const val CHANNEL_COUNT = 2
 
         private val BAND_RANGE = -15f..15f
@@ -245,6 +281,28 @@ class DynamicsProcessingEngine(sessionId: Int, bandCount: Int) : EQEngine(sessio
         private val BAND_FREQUENCIES_IN_HZ_32 = intArrayOf(
             16, 20, 25, 31, 40, 50, 63, 80, 100, 125, 160, 200, 250, 315, 400, 500, 630, 800, 1000,
             1250, 1600, 2000, 2500, 3150, 4000, 5000, 6300, 8000, 10000, 12500, 16000, 20000
+        )
+
+        private val SUPPORTED_BAND_COUNTS = intArrayOf(5, 10, 15, 32)
+
+        internal fun normalizeBandCount(requestedBandCount: Int): Int {
+            if (requestedBandCount in SUPPORTED_BAND_COUNTS) return requestedBandCount
+            return SUPPORTED_BAND_COUNTS.minBy { kotlin.math.abs(it - requestedBandCount) }
+        }
+
+        private fun getFreqInHzByBandCount(bandCount: Int) = when (normalizeBandCount(bandCount)) {
+            32 -> BAND_FREQUENCIES_IN_HZ_32
+            15 -> BAND_FREQUENCIES_IN_HZ_15
+            10 -> BAND_FREQUENCIES_IN_HZ_10
+            else -> BAND_FREQUENCIES_IN_HZ_5
+        }
+
+        val BAND_CAPABILITIES: EqBandCapabilities = EqBandCapabilities(
+            bandRange = BAND_RANGE,
+            bandConfigurations = SUPPORTED_BAND_COUNTS.mapTo(mutableSetOf()) {
+                BandConfiguration(it, getFreqInHzByBandCount(it))
+            },
+            maxBandCountInNormalMode = 15
         )
     }
 }

@@ -2,6 +2,7 @@ package com.ttop.audiodeck.playback.processor
 
 import android.net.Uri
 import androidx.annotation.OptIn
+import androidx.media3.common.C
 import androidx.media3.common.Timeline
 import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.audio.BaseAudioProcessor
@@ -137,8 +138,9 @@ class ReplayGainAudioProcessor(
 
     private fun AudioProcessor.StreamMetadata.resolveMediaUri(): Uri? {
         val periodUid = periodUid ?: return null
-        if (timeline.isEmpty) return null
+        if (timeline.isEmpty || timeline.getIndexOfPeriod(periodUid) == C.INDEX_UNSET) return null
         val windowIndex = timeline.getPeriodByUid(periodUid, period).windowIndex
+        if (windowIndex !in 0 until timeline.windowCount) return null
         return timeline.getWindow(windowIndex, window).mediaItem.contentUri
     }
 

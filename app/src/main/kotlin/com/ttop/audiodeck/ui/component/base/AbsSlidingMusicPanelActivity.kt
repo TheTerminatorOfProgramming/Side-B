@@ -94,7 +94,6 @@ import com.ttop.audiodeck.ui.screen.player.styles.CARD_SIDE_QUEUE_TINT_ALPHA
 import com.ttop.audiodeck.ui.screen.queue.QueueScreen
 import com.ttop.audiodeck.ui.screen.whatsnew.WhatsNewActivity
 import com.ttop.audiodeck.ui.theme.SideBTheme
-import com.ttop.audiodeck.util.ALWAYS_SHOW_QUEUE_LARGE_SCREEN
 import com.ttop.audiodeck.util.CUSTOM_HIGHLIGHT
 import com.ttop.audiodeck.util.CUSTOM_PRIMARY
 import com.ttop.audiodeck.util.CUSTOM_SURFACE
@@ -109,7 +108,6 @@ import com.ttop.audiodeck.util.NOW_PLAYING_SCREEN_FOLDABLE
 import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.util.ROTATION_LOCK
 import com.ttop.audiodeck.util.ROUND_ALBUM_COVER
-import com.ttop.audiodeck.util.SHOW_SIDE_QUEUE
 import com.ttop.audiodeck.util.SIDE_QUEUE_ON_LEFT
 import com.ttop.audiodeck.util.SIDE_QUEUE_POSITION
 import com.ttop.audiodeck.util.UNIFIED_NPS
@@ -226,6 +224,7 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
                     .putExtra(EXTRA_IS_PERMISSION_REQUEST, Preferences.onboardShown)
             )
             finish()
+            return
         } else if (checkPostUpdateStatus()) {
             if (Preferences.rerunOnboard) {
                 Preferences.onboardShown = false
@@ -235,6 +234,7 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
                         .putExtra(EXTRA_IS_ONBOARD_RERUN, true)
                 )
                 finish()
+                return
             } else {
                 startActivity(Intent(this, WhatsNewActivity::class.java))
             }
@@ -317,7 +317,7 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
                 if (queue.isEmpty()) {
                     collapsePanel()
                 }
-                updateSideQueueVisibility(queue.isNotEmpty())
+                updateSideQueueVisibility()
             }
         }
 
@@ -351,6 +351,7 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
 
     override fun onRestoreInstanceState(savedInstanceState: Bundle) {
         super.onRestoreInstanceState(savedInstanceState)
+        if (!::binding.isInitialized) return
         if (playerViewModel.queue.isEmpty() || savedInstanceState.getBoolean(BOTTOM_SHEET_HIDDEN)) {
             hideBottomSheet(true, animate = false)
         } else if (savedInstanceState.getBoolean(PANEL_EXPANDED)) {
@@ -360,6 +361,7 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
+        if (!::binding.isInitialized) return
         outState.putBoolean(BOTTOM_SHEET_HIDDEN, isBottomSheetHidden)
         val isPanelExpanded = panelState == STATE_EXPANDED ||
             (panelState == STATE_SETTLING && panelStateBefore != STATE_EXPANDED)
@@ -370,6 +372,7 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
 
     override fun onResume() {
         super.onResume()
+        if (!::binding.isInitialized) return
         Preferences.registerOnSharedPreferenceChangeListener(this)
         navRailExpandedState = Preferences.navRailExpanded
         hideNavLabelsState = Preferences.hideNavLabels
@@ -402,7 +405,9 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
         super.onDestroy()
         sideQueueAnimator?.cancel()
         sideQueueAnimator = null
-        binding.sheetView.setPanelListener(null)
+        if (::binding.isInitialized) {
+            binding.sheetView.setPanelListener(null)
+        }
         miniPlayerFragment = null
         playerFragment = null
     }
@@ -476,13 +481,6 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
 
     fun hasSideQueuePanel(): Boolean = binding.sideQueueContainer != null
 
-    fun toggleSideQueuePanel() {
-        if (!hasSideQueuePanel()) return
-        Preferences.showSideQueue = !Preferences.showSideQueue
-        updateSideQueueVisibility(playerViewModel.queue.isNotEmpty())
-        updateSlidingPanelHeight()
-    }
-
     private fun setupSideQueuePanel() {
         val sideQueue = binding.sideQueueContainer ?: return
         sideQueue.setViewCompositionStrategy(
@@ -520,7 +518,7 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
             }
         }
         installPlayerContainerInsetsListener()
-        updateSideQueueVisibility(playerViewModel.queue.isNotEmpty())
+        updateSideQueueVisibility()
     }
 
     private fun installPlayerContainerInsetsListener() {
@@ -578,11 +576,11 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
         )
     }
 
-    fun updateSideQueueVisibility(hasQueue: Boolean = playerViewModel.queue.isNotEmpty()) {
+    fun updateSideQueueVisibility() {
         val container = binding.playerAndQueueContainer ?: return
         val sideQueue = binding.sideQueueContainer ?: return
 
-        val show = Preferences.alwaysShowQueueLargeScreen || (Preferences.showSideQueue && hasQueue)
+        val show = true
         val position = Preferences.sideQueuePosition
         val isCardOverlay = ::nowPlayingScreen.isInitialized &&
             shouldUseCardFullBleedSideQueueOverlay(nowPlayingScreen, hasSideQueue = true)
@@ -993,14 +991,12 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
             UNIFIED_NPS,
             SIDE_QUEUE_ON_LEFT,
             SIDE_QUEUE_POSITION,
-            SHOW_SIDE_QUEUE,
-            ALWAYS_SHOW_QUEUE_LARGE_SCREEN,
             ROUND_ALBUM_COVER -> {
                 binding.root.post {
                     if (!isFinishing && !isDestroyed) {
                         chooseFragmentForTheme()
                         updateSlidingPanelHeight()
-                        updateSideQueueVisibility(playerViewModel.queue.isNotEmpty())
+                        updateSideQueueVisibility()
                     }
                 }
             }
@@ -1054,7 +1050,7 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
                         chooseFragmentForTheme()
                         updateSlidingPanelHeight()
                         updateSlidingPanelBackground()
-                        updateSideQueueVisibility(playerViewModel.queue.isNotEmpty())
+                        updateSideQueueVisibility()
                         if (!isHiddenByDestination) {
                             hideBottomSheet(shouldHideBottomSheet(), animate = true)
                         }

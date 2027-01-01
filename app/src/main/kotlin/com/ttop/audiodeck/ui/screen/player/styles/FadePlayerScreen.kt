@@ -777,6 +777,8 @@ private fun FadeBottomDeck(
                         )
                     }
                 }
+            } else {
+                Spacer(modifier = Modifier.weight(1f))
             }
 
             UiEffectSurface(

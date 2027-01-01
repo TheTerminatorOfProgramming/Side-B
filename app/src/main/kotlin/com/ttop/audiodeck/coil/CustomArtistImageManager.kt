@@ -47,12 +47,6 @@ class CustomArtistImageManager(
             if (file.exists()) file else File(dir, image.getLegacyFileName())
         }
 
-    private fun getCustomImageFile(artist: Artist) =
-        FileUtil.customArtistImagesDirectory()?.let { dir ->
-            val file = File(dir, artist.getFileName())
-            if (file.exists()) file else File(dir, artist.getLegacyFileName())
-        }
-
     suspend fun setCustomImage(artist: Artist, uri: Uri): Boolean {
         return try {
             val result = SingletonImageLoader.get(context).execute(
@@ -63,7 +57,7 @@ class CustomArtistImageManager(
                     .size(MAX_BITMAP_SIZE)
                     .build()
             )
-            result is SuccessResult && setCustomImage(artist, result.image.toBitmap(MAX_BITMAP_SIZE, MAX_BITMAP_SIZE))
+            result is SuccessResult && setCustomImage(artist, result.image.toBitmap())
         } catch (t: Throwable) {
             Log.e("CustomArtistImageManager", "Cannot set artist image", t)
             false
@@ -74,17 +68,23 @@ class CustomArtistImageManager(
         artist: Artist,
         bitmap: android.graphics.Bitmap
     ) = withContext(Dispatchers.IO) {
-        val imageFile = getCustomImageFile(artist)
-        imageFile != null && try {
+        val dir = FileUtil.customArtistImagesDirectory() ?: return@withContext false
+        val imageFile = File(dir, artist.getFileName())
+        val legacyFile = File(dir, artist.getLegacyFileName())
+        try {
             imageFile.outputStream()
                 .buffered()
                 .use { stream -> bitmap.toJPG(100, stream) }
                 .also { imageCreated ->
                     artist.updateHasImage(imageCreated)
-                    libraryScanner.notifyLibraryChanged()
-                    if (!imageCreated) {
+                    if (imageCreated) {
+                        if (legacyFile != imageFile && legacyFile.exists()) {
+                            legacyFile.deleteQuietly()
+                        }
+                    } else {
                         imageFile.deleteQuietly()
                     }
+                    libraryScanner.notifyLibraryChanged()
                 }
         } catch (t: Throwable) {
             imageFile.deleteQuietly()
@@ -99,9 +99,10 @@ class CustomArtistImageManager(
         // trigger library change to force artist image reload
         libraryScanner.notifyLibraryChanged()
 
-        getCustomImageFile(artist)?.let { file ->
-            file.exists() && file.deleteQuietly()
-        } ?: false
+        val dir = FileUtil.customArtistImagesDirectory() ?: return@withContext false
+        val primaryDeleted = File(dir, artist.getFileName()).let { it.exists() && it.deleteQuietly() }
+        val legacyDeleted = File(dir, artist.getLegacyFileName()).let { it.exists() && it.deleteQuietly() }
+        primaryDeleted || legacyDeleted
     }
 
     fun getImageFiles(): List<File> {
@@ -116,6 +117,7 @@ class CustomArtistImageManager(
     private fun Artist.updateHasImage(hasImage: Boolean) {
         imagesPreferences.edit(true) {
             putBoolean(getFileName(), hasImage)
+            remove(getLegacyFileName())
         }
         signaturesPreferences.edit(true) {
             putLong(name, System.currentTimeMillis())

@@ -233,7 +233,8 @@ object WaveformExtractor {
                                     val count = floatBuf.remaining()
                                     var idx = 0
                                     while (idx < count) {
-                                        val s = floatBuf.get(idx).toDouble().coerceIn(-1.0, 1.0)
+                                        val rawSample = floatBuf.get(idx).toDouble()
+                                        val s = if (rawSample.isFinite()) rawSample.coerceIn(-1.0, 1.0) else 0.0
                                         sumSquares += s * s
                                         sampleCount++
                                         idx += 4
@@ -391,7 +392,11 @@ object WaveformExtractor {
      */
     internal fun normalizePeaks(raw: FloatArray, minHeight: Float = 0.14f): FloatArray {
         if (raw.isEmpty()) return raw
-        val sorted = raw.sortedArray()
+        val sanitized = FloatArray(raw.size) { i ->
+            val value = raw[i]
+            if (value.isFinite() && value > 0f) value else 0f
+        }
+        val sorted = sanitized.sortedArray()
         val refIndex = ((sorted.size - 1) * 0.95f).toInt().coerceIn(0, sorted.lastIndex)
         val reference = sorted[refIndex].takeIf { it > 1e-5f }
             ?: sorted.last().takeIf { it > 1e-5f }
@@ -399,7 +404,7 @@ object WaveformExtractor {
 
         val span = (1f - minHeight).coerceAtLeast(0f)
         return FloatArray(raw.size) { i ->
-            val ratio = (raw[i] / reference).coerceIn(0f, 1f)
+            val ratio = (sanitized[i] / reference).coerceIn(0f, 1f)
             val curved = ratio.toDouble().pow(0.75).toFloat()
             (minHeight + curved * span).coerceIn(minHeight, 1f)
         }
@@ -412,19 +417,23 @@ object WaveformExtractor {
     internal fun resamplePeaks(peaks: FloatArray, targetCount: Int): FloatArray {
         if (targetCount <= 0) return FloatArray(0)
         if (peaks.isEmpty()) return FloatArray(targetCount) { 0.2f }
-        if (peaks.size == targetCount) return peaks.copyOf()
-        if (peaks.size == 1) return FloatArray(targetCount) { peaks[0] }
+        val sanitized = FloatArray(peaks.size) { i ->
+            val v = peaks[i]
+            if (v.isFinite()) v.coerceIn(0.05f, 1f) else 0.05f
+        }
+        if (sanitized.size == targetCount) return sanitized
+        if (sanitized.size == 1) return FloatArray(targetCount) { sanitized[0] }
 
         val result = FloatArray(targetCount)
-        if (peaks.size > targetCount) {
-            val ratio = peaks.size.toDouble() / targetCount.toDouble()
+        if (sanitized.size > targetCount) {
+            val ratio = sanitized.size.toDouble() / targetCount.toDouble()
             for (i in 0 until targetCount) {
-                val start = floor(i * ratio).toInt().coerceIn(0, peaks.lastIndex)
-                val end = floor((i + 1) * ratio).toInt().coerceIn(start + 1, peaks.size)
+                val start = floor(i * ratio).toInt().coerceIn(0, sanitized.lastIndex)
+                val end = floor((i + 1) * ratio).toInt().coerceIn(start + 1, sanitized.size)
                 var maxVal = 0f
                 var sum = 0f
                 for (j in start until end) {
-                    val v = peaks[j]
+                    val v = sanitized[j]
                     if (v > maxVal) maxVal = v
                     sum += v
                 }
@@ -432,13 +441,13 @@ object WaveformExtractor {
                 result[i] = (maxVal * 0.65f + avg * 0.35f).coerceIn(0.05f, 1f)
             }
         } else {
-            val scale = (peaks.size - 1).toFloat() / (targetCount - 1).coerceAtLeast(1).toFloat()
+            val scale = (sanitized.size - 1).toFloat() / (targetCount - 1).coerceAtLeast(1).toFloat()
             for (i in 0 until targetCount) {
                 val pos = i * scale
-                val left = floor(pos).toInt().coerceIn(0, peaks.lastIndex)
-                val right = (left + 1).coerceAtMost(peaks.lastIndex)
+                val left = floor(pos).toInt().coerceIn(0, sanitized.lastIndex)
+                val right = (left + 1).coerceAtMost(sanitized.lastIndex)
                 val frac = pos - left
-                result[i] = (peaks[left] * (1f - frac) + peaks[right] * frac).coerceIn(0.05f, 1f)
+                result[i] = (sanitized[left] * (1f - frac) + sanitized[right] * frac).coerceIn(0.05f, 1f)
             }
         }
         return result
@@ -452,7 +461,10 @@ object WaveformExtractor {
                 if (version != CACHE_VERSION) return null
                 val count = input.readInt()
                 if (count <= 0 || count > 2048) return null
-                FloatArray(count) { input.readFloat().coerceIn(0.05f, 1f) }
+                FloatArray(count) {
+                    val value = input.readFloat()
+                    if (value.isFinite()) value.coerceIn(0.05f, 1f) else 0.05f
+                }
             }
         }.getOrNull()
     }

@@ -150,4 +150,52 @@ class ReplayGainScannerTest {
             )
         )
     }
+
+    @Test
+    fun `NaN and infinite float or double samples do not poison loudness calculation`() {
+        val sampleRate = 48000
+        val totalFrames = sampleRate * 2
+        val pcmFloat = FloatArray(totalFrames * 2)
+        val pcmDouble = DoubleArray(totalFrames * 2)
+        for (i in 0 until totalFrames) {
+            val s = 0.25 * sin(2.0 * PI * 1000.0 * i / sampleRate)
+            pcmFloat[i * 2] = s.toFloat()
+            pcmFloat[i * 2 + 1] = s.toFloat()
+            pcmDouble[i * 2] = s
+            pcmDouble[i * 2 + 1] = s
+        }
+        pcmFloat[100] = Float.NaN
+        pcmFloat[101] = Float.POSITIVE_INFINITY
+        pcmDouble[100] = Double.NaN
+        pcmDouble[101] = Double.NEGATIVE_INFINITY
+
+        val rFloat = ReplayGainScanner.LoudnessAccumulator(sampleRate, 2)
+            .apply { processInterleavedFloat(pcmFloat) }
+            .finish()
+        val rDouble = ReplayGainScanner.LoudnessAccumulator(sampleRate, 2)
+            .apply { processInterleavedDouble(pcmDouble) }
+            .finish()
+
+        assertNotNull(rFloat)
+        assertNotNull(rDouble)
+        assertTrue(rFloat!!.trackGain.isFinite())
+        assertTrue(rDouble!!.trackGain.isFinite())
+    }
+
+    @Test
+    fun `7_1 surround ignores LFE channel 3 energy`() {
+        val sampleRate = 48000
+        val totalFrames = sampleRate
+        val channels = 8
+        val lfeOnly = FloatArray(totalFrames * channels)
+        for (i in 0 until totalFrames) {
+            lfeOnly[i * channels + 3] = (0.8 * sin(2.0 * PI * 80.0 * i / sampleRate)).toFloat()
+        }
+
+        val result = ReplayGainScanner.LoudnessAccumulator(sampleRate, channels)
+            .apply { processInterleavedFloat(lfeOnly) }
+            .finish()
+
+        assertNull("LFE-only 7.1 signal should have zero weighted loudness", result)
+    }
 }

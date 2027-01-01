@@ -77,7 +77,7 @@ class SleepTimer(
             currentMode = null
             shouldConsumePendingQuit = params.pendingQuit
             setRunning(shouldConsumePendingQuit)
-            _shakeToExtendActive.value = false
+            _shakeToExtendActive.value = shouldConsumePendingQuit && params.shakeToExtend
             if (shouldConsumePendingQuit) {
                 setWaitingFor(SleepTimerWaitingFor.PendingQuit)
             } else {

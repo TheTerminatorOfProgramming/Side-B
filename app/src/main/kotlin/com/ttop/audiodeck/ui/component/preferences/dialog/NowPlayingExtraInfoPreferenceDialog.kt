@@ -54,12 +54,15 @@ import sh.calvin.reorderable.rememberReorderableLazyListState
 
 class NowPlayingExtraInfoPreferenceDialog : BottomSheetDialogFragment() {
 
+    private var currentFields: List<MetadataField> = emptyList()
+
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
         var extraInfoList = Preferences.nowPlayingExtraInfoList
         if (savedInstanceState != null && savedInstanceState.containsKey(SAVED_KEY)) {
             extraInfoList = BundleCompat.getParcelableArrayList(savedInstanceState, SAVED_KEY, MetadataField::class.java)
                 ?: Preferences.nowPlayingExtraInfoList
         }
+        currentFields = extraInfoList
 
         val view = ComposeView(requireContext()).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
@@ -69,11 +72,14 @@ class NowPlayingExtraInfoPreferenceDialog : BottomSheetDialogFragment() {
                 SideBTheme {
                     ShuffleBottomSheetDialogSurface {
                         var fields by remember { mutableStateOf(extraInfoList) }
+                        SideEffect { currentFields = fields }
                         val lazyListState = rememberLazyListState()
                         val reorderableListState = rememberReorderableLazyListState(lazyListState) { from, to ->
-                            view.performHapticFeedback()
-                            fields = fields.toMutableList().apply {
-                                add(to.index, removeAt(from.index))
+                            if (from.index in fields.indices && to.index in fields.indices) {
+                                view.performHapticFeedback()
+                                fields = fields.toMutableList().apply {
+                                    add(to.index, removeAt(from.index))
+                                }
                             }
                         }
 
@@ -176,7 +182,6 @@ class NowPlayingExtraInfoPreferenceDialog : BottomSheetDialogFragment() {
 
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     TextButton(onClick = {
-                                        Preferences.nowPlayingExtraInfoList = fields
                                         dismiss()
                                     }) {
                                         Text(text = stringResource(android.R.string.cancel),
@@ -207,6 +212,13 @@ class NowPlayingExtraInfoPreferenceDialog : BottomSheetDialogFragment() {
         return BottomSheetDialog(requireContext()).also {
             it.setContentView(view)
             it.behavior.state = BottomSheetBehavior.STATE_EXPANDED
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        if (currentFields.isNotEmpty()) {
+            outState.putParcelableArrayList(SAVED_KEY, ArrayList(currentFields))
         }
     }
 

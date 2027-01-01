@@ -818,7 +818,12 @@ private fun ProfileSelectorDialog(
                                             titleColor = playerColorScheme.primary,
                                             textColor = playerColorScheme.primary
                                         ),
-                                        modifier = Modifier.fillMaxSize()
+                                        iconSize = 36.dp,
+                                        iconPadding = 20.dp,
+                                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .verticalScroll(rememberScrollState())
                                     )
                                 }
                             }

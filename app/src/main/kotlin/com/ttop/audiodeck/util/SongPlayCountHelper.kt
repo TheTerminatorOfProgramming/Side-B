@@ -2,14 +2,15 @@ package com.ttop.audiodeck.util
 
 import com.ttop.audiodeck.data.model.Song
 
-class SongPlayCountHelper {
+class SongPlayCountHelper(
+    private val stopWatch: StopWatch = StopWatch()
+) {
 
     data class TransitionResult(
         val previousSong: Song,
         val shouldBumpPlayCount: Boolean
     )
 
-    private val stopWatch = StopWatch()
     @Volatile
     var song = Song.emptySong
         private set

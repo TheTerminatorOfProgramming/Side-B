@@ -58,7 +58,7 @@ object AppShortcutsManager {
             shortcuts += ShortcutInfoCompat.Builder(appContext, SHORTCUT_ID_RESUME)
                 .setShortLabel(appContext.getString(R.string.app_shortcut_resume_short))
                 .setLongLabel(appContext.getString(R.string.app_shortcut_resume_long))
-                .setIcon(IconCompat.createWithResource(appContext, R.drawable.ic_play_24dp))
+                .setIcon(IconCompat.createWithResource(appContext, R.mipmap.ic_launcher_resume))
                 .setIntent(
                     Intent(appContext, MainActivity::class.java).apply {
                         action = ACTION_RESUME
@@ -72,7 +72,7 @@ object AppShortcutsManager {
             shortcuts += ShortcutInfoCompat.Builder(appContext, SHORTCUT_ID_DASHBOARD)
                 .setShortLabel(appContext.getString(R.string.app_shortcut_dashboard_short))
                 .setLongLabel(appContext.getString(R.string.app_shortcut_dashboard_long))
-                .setIcon(IconCompat.createWithResource(appContext, R.drawable.ic_dashboard_24dp))
+                .setIcon(IconCompat.createWithResource(appContext, R.mipmap.ic_launcher_dashboard))
                 .setIntent(
                     Intent(appContext, MainActivity::class.java).apply {
                         action = ACTION_DASHBOARD
@@ -96,7 +96,7 @@ object AppShortcutsManager {
                 shortcuts += ShortcutInfoCompat.Builder(appContext, SHORTCUT_ID_TOP_PLAYLIST)
                     .setShortLabel(name.take(20))
                     .setLongLabel(appContext.getString(R.string.app_shortcut_playlist_long, name))
-                    .setIcon(IconCompat.createWithResource(appContext, R.drawable.ic_queue_music_24dp))
+                    .setIcon(IconCompat.createWithResource(appContext, R.mipmap.ic_launcher_playlist))
                     .setIntent(
                         Intent(appContext, MainActivity::class.java).apply {
                             action = ACTION_PLAYLIST

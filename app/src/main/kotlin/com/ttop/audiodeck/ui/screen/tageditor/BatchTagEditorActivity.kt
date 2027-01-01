@@ -122,7 +122,7 @@ class BatchTagEditorActivity : AbsBaseActivity() {
             type = EditTarget.Type.Song,
             name = getString(R.string.batch_tag_editor_title),
             id = songs.first().id,
-            artworkId = songs.first().albumId,
+            artworkId = songs.firstOrNull { it.albumId >= 0L }?.albumId ?: 0L,
             contents = songs.map { EditTarget.Content(it.id, it.uri, it.data) }
         )
 
@@ -177,7 +177,8 @@ class BatchTagEditorActivity : AbsBaseActivity() {
             BatchFieldSpec(MetadataReader.ALBUM_ARTIST, R.string.album_artist, albumArtist, albumArtistMixed),
             BatchFieldSpec(MetadataReader.GENRE, R.string.genre, genre, genreMixed),
             BatchFieldSpec(MetadataReader.YEAR, R.string.year, year, yearMixed, KeyboardType.Number),
-            BatchFieldSpec(MetadataReader.DISC_NUMBER, R.string.disc_total, "", true, KeyboardType.Number),
+            BatchFieldSpec(MetadataReader.DISC_NUMBER, R.string.disc, "", true, KeyboardType.Number),
+            BatchFieldSpec(MetadataReader.DISC_TOTAL, R.string.disc_total, "", true, KeyboardType.Number),
             BatchFieldSpec(MetadataReader.COMPOSER, R.string.composer, "", true),
             BatchFieldSpec(MetadataReader.COMMENT, R.string.comment, "", true)
         )
@@ -233,6 +234,7 @@ private fun BatchTagEditorScreen(
                 val bitmap = runCatching {
                     val source = ImageDecoder.createSource(context.contentResolver, uri)
                     ImageDecoder.decodeBitmap(source) { decoder, _, _ ->
+                        decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
                         decoder.isMutableRequired = false
                     }
                 }.getOrNull()

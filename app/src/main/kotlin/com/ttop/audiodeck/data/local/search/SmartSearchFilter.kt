@@ -22,6 +22,7 @@ import com.ttop.audiodeck.data.SearchFilter
 import com.ttop.audiodeck.data.model.search.FilterSelection
 import com.ttop.audiodeck.data.model.search.SearchQuery
 import com.ttop.audiodeck.data.repository.RealAlbumRepository
+import com.ttop.audiodeck.data.repository.RealArtistRepository
 import com.ttop.audiodeck.data.repository.RealSongRepository
 import kotlinx.parcelize.Parcelize
 import org.koin.core.component.KoinComponent
@@ -43,15 +44,13 @@ class SmartSearchFilter internal constructor(
         checkNotNull(selectingWith) { "Unsupported search mode: $searchMode" }
 
         val songRepository: RealSongRepository = get()
+        val artistRepository: RealArtistRepository = get()
         val arg = selectingWith.arguments.firstOrNull().orEmpty()
 
         val baseSongs = when (selectingWith.selection) {
             SELECTION_ALBUM_ID -> arg.toLongOrNull()?.let { songRepository.songsByAlbumId(it) }.orEmpty()
-            SELECTION_ARTIST_ID -> arg.toLongOrNull()?.let { songRepository.songsByArtistId(it) }.orEmpty()
-            SELECTION_ALBUM_ARTIST -> songRepository.songs().filter {
-                it.albumArtistName.equals(arg, ignoreCase = true) ||
-                    (it.albumArtistName.isNullOrBlank() && it.artistName.equals(arg, ignoreCase = true))
-            }
+            SELECTION_ARTIST_ID -> arg.toLongOrNull()?.let { artistRepository.artist(it).sortedSongs }.orEmpty()
+            SELECTION_ALBUM_ARTIST -> artistRepository.albumArtist(arg).sortedSongs
             else -> songRepository.songs()
         }
 

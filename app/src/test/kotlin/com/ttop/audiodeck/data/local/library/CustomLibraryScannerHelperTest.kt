@@ -236,19 +236,121 @@ class CustomLibraryScannerHelperTest {
         assertEquals(listOf(2L, 3L), toPrune)
     }
 
+    @Test
+    fun normalizeFolderPath_trimsWhitespaceSlashesAndNormalizesSeparators() {
+        assertEquals("/storage/emulated/0/Music", CustomLibraryScanner.normalizeFolderPath("  /storage/emulated/0/Music/  "))
+        assertEquals("/storage/emulated/0/Music", CustomLibraryScanner.normalizeFolderPath("\\storage\\emulated\\0\\Music\\"))
+        assertEquals("/", CustomLibraryScanner.normalizeFolderPath("/"))
+        assertEquals("", CustomLibraryScanner.normalizeFolderPath("   "))
+    }
+
+    @Test
+    fun isPathExcluded_matchesExactFolderAndNestedDescendantsCaseInsensitively() {
+        val excluded = setOf("/storage/emulated/0/music/podcasts")
+
+        assertTrue(CustomLibraryScanner.isPathExcluded("/storage/emulated/0/Music/Podcasts", excluded))
+        assertTrue(CustomLibraryScanner.isPathExcluded("/storage/emulated/0/Music/Podcasts/", excluded))
+        assertTrue(CustomLibraryScanner.isPathExcluded("/storage/emulated/0/Music/Podcasts/2026/Ep1", excluded))
+        assertFalse(CustomLibraryScanner.isPathExcluded("/storage/emulated/0/Music/PodcastsArchive", excluded))
+        assertFalse(CustomLibraryScanner.isPathExcluded("/storage/emulated/0/Music", excluded))
+        assertFalse(CustomLibraryScanner.isPathExcluded("/storage/emulated/0/Music/Podcasts", emptySet()))
+    }
+
+    @Test
+    fun isSubfolderOfAny_onlyMatchesStrictDescendants() {
+        val parents = listOf("/storage/emulated/0/Music")
+
+        assertTrue(CustomLibraryScanner.isSubfolderOfAny("/storage/emulated/0/Music/Podcasts", parents))
+        assertTrue(CustomLibraryScanner.isSubfolderOfAny("/storage/emulated/0/music/podcasts/2026", parents))
+        assertFalse(CustomLibraryScanner.isSubfolderOfAny("/storage/emulated/0/Music", parents))
+        assertFalse(CustomLibraryScanner.isSubfolderOfAny("/storage/emulated/0/Music2/Pop", parents))
+    }
+
+    @Test
+    fun extractImmediateChildSubfolderName_returnsDirectChildOnly() {
+        val parent = "/storage/emulated/0/Music"
+
+        assertEquals(
+            "Podcasts",
+            CustomLibraryScanner.extractImmediateChildSubfolderName("/storage/emulated/0/Music/Podcasts", parent)
+        )
+        assertEquals(
+            "Podcasts",
+            CustomLibraryScanner.extractImmediateChildSubfolderName("/storage/emulated/0/Music/Podcasts/2026/Season1", parent)
+        )
+        assertEquals(
+            null,
+            CustomLibraryScanner.extractImmediateChildSubfolderName("/storage/emulated/0/Music", parent)
+        )
+        assertEquals(
+            null,
+            CustomLibraryScanner.extractImmediateChildSubfolderName("/storage/emulated/0/Music/.hidden/Sub", parent)
+        )
+        assertEquals(
+            null,
+            CustomLibraryScanner.extractImmediateChildSubfolderName("/storage/emulated/0/Music2/Rock", parent)
+        )
+    }
+
+    @Test
+    fun resolveExcludedSongIds_andPrune_removeSongsInExcludedSubfoldersOnly() {
+        val existing = listOf(
+            indexedSong(
+                id = 1L,
+                uri = "content://tree1/keep.flac",
+                treeUri = "content://tree1",
+                folderPath = "/storage/emulated/0/Music/Albums"
+            ),
+            indexedSong(
+                id = 2L,
+                uri = "content://tree1/excluded_direct.flac",
+                treeUri = "content://tree1",
+                folderPath = "/storage/emulated/0/Music/Podcasts"
+            ),
+            indexedSong(
+                id = 3L,
+                uri = "content://tree1/excluded_nested.flac",
+                treeUri = "content://tree1",
+                folderPath = "/storage/emulated/0/Music/Podcasts/2026"
+            ),
+            indexedSong(
+                id = 4L,
+                uri = "content://tree2/sibling_prefix.flac",
+                treeUri = "content://tree2",
+                folderPath = "/storage/emulated/0/Music/PodcastsExtra"
+            )
+        )
+        val excluded = setOf("/storage/emulated/0/music/podcasts")
+
+        assertEquals(
+            listOf(2L, 3L),
+            CustomLibraryScanner.resolveExcludedSongIds(existing, excluded)
+        )
+
+        val pruned = CustomLibraryScanner.resolveSongIdsToPrune(
+            existingSongs = existing,
+            seenUris = setOf("content://tree1/keep.flac"),
+            activeTreeUris = setOf("content://tree1", "content://tree2"),
+            scannedTreeUris = setOf("content://tree1"),
+            excludedPathsLowercase = excluded
+        )
+        assertEquals(listOf(2L, 3L), pruned)
+    }
+
     private fun indexedSong(
         id: Long,
         uri: String,
         treeUri: String,
         fileName: String = "$id.flac",
-        mimeType: String = "audio/flac"
+        mimeType: String = "audio/flac",
+        folderPath: String = "/Music"
     ): com.ttop.audiodeck.data.local.room.IndexedSongEntity {
         return com.ttop.audiodeck.data.local.room.IndexedSongEntity(
             id = id,
             contentUri = uri,
             treeUri = treeUri,
-            folderPath = "/Music",
-            data = "/Music/$fileName",
+            folderPath = folderPath,
+            data = "$folderPath/$fileName",
             fileName = fileName,
             title = "Track $id",
             trackNumber = 1,

@@ -5,6 +5,7 @@ import androidx.media3.common.C
 import androidx.media3.common.DataReader
 import androidx.media3.common.Format
 import androidx.media3.common.MimeTypes
+import androidx.media3.common.ParserException
 import androidx.media3.common.util.ParsableByteArray
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.extractor.Extractor
@@ -16,6 +17,8 @@ import androidx.media3.extractor.TrackOutput
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.ByteArrayOutputStream
@@ -153,6 +156,81 @@ class AiffExtractorTest {
         assertNotNull(peaks)
         assertEquals(16, peaks!!.size)
         assertTrue(peaks.any { it > 0f })
+    }
+
+    @Test
+    fun malformedNanSampleRate_throwsParserException() {
+        val aiffBytes = buildMinimalAiff(isAifc = false, compression = null, numFrames = 8).copyOf()
+        // COMM chunk payload starts at offset 20 (12-byte FORM + 8-byte COMM header);
+        // 80-bit extended sample rate starts at +8 inside COMM (offset 28).
+        aiffBytes[28] = 0x7F
+        aiffBytes[29] = 0xFF.toByte()
+
+        val extractor = AiffExtractor()
+        val output = CapturingExtractorOutput()
+        extractor.init(output)
+        val input = ByteArrayExtractorInput(aiffBytes)
+        val positionHolder = PositionHolder()
+
+        assertEquals(Extractor.RESULT_CONTINUE, extractor.read(input, positionHolder))
+        assertThrows(ParserException::class.java) {
+            extractor.read(input, positionHolder)
+        }
+    }
+
+    @Test
+    fun `aiffPcmDecoder rejects NaN sample rate and sanitizes NaN float samples`() {
+        val nanRateBytes = buildMinimalAiff(isAifc = false, compression = null)
+        // Overwrite COMM sample rate exponent bytes with 0x7FFF (NaN)
+        nanRateBytes[28] = 0x7F
+        nanRateBytes[29] = 0xFF.toByte()
+        nanRateBytes[30] = 0xC0.toByte()
+
+        assertFalse(AiffPcmDecoder.decodePcmChunks(nanRateBytes.inputStream()) { _, _, _, _ -> })
+        assertNull(AiffPcmDecoder.extractRawRmsPeaks(nanRateBytes.inputStream(), 8))
+
+        // Build minimal AIFC fl32 file containing a NaN float sample and a valid 0.5f sample
+        val floatBuf = ByteBuffer.allocate(8).order(ByteOrder.BIG_ENDIAN)
+            .putFloat(Float.NaN)
+            .putFloat(0.5f)
+            .array()
+        val commPayload = ByteArrayOutputStream().apply {
+            write(shortBE(1))
+            write(intBE(2))
+            write(shortBE(32))
+            write(byteArrayOf(0x40, 0x0E, 0xAC.toByte(), 0x44, 0, 0, 0, 0, 0, 0))
+            write("fl32".toByteArray(Charsets.US_ASCII))
+            write(0)
+            write(0)
+        }.toByteArray()
+        val ssndPayload = ByteArrayOutputStream().apply {
+            write(intBE(0))
+            write(intBE(0))
+            write(floatBuf)
+        }.toByteArray()
+        val body = ByteArrayOutputStream().apply {
+            write("AIFC".toByteArray(Charsets.US_ASCII))
+            write("COMM".toByteArray(Charsets.US_ASCII))
+            write(intBE(commPayload.size))
+            write(commPayload)
+            write("SSND".toByteArray(Charsets.US_ASCII))
+            write(intBE(ssndPayload.size))
+            write(ssndPayload)
+        }.toByteArray()
+        val fl32File = ByteArrayOutputStream().apply {
+            write("FORM".toByteArray(Charsets.US_ASCII))
+            write(intBE(body.size))
+            write(body)
+        }.toByteArray()
+
+        val decoded = mutableListOf<Double>()
+        val ok = AiffPcmDecoder.decodePcmChunks(fl32File.inputStream()) { samples, count, _, _ ->
+            for (i in 0 until count) decoded.add(samples[i])
+        }
+        assertTrue(ok)
+        assertEquals(2, decoded.size)
+        assertEquals(0.0, decoded[0], 1e-6)
+        assertEquals(0.5, decoded[1], 1e-6)
     }
 
     private fun buildMinimalAiff(

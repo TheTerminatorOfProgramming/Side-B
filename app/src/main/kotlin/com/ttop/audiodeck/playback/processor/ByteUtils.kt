@@ -77,36 +77,37 @@ object ByteUtils {
     }
 
     fun writeSample(buffer: ByteBuffer, sample: Float, encoding: Int) {
+        val safeSample = if (sample.isFinite()) sample else 0.0f
         when (encoding) {
             C.ENCODING_PCM_8BIT -> {
-                val value = ((sample * PCM_8BIT_SCALE).roundToInt() + PCM_8BIT_MIDPOINT)
+                val value = ((safeSample * PCM_8BIT_SCALE).roundToInt() + PCM_8BIT_MIDPOINT)
                     .coerceIn(0, PCM_8BIT_MAX_VALUE)
                 buffer.put(value.toByte())
             }
 
             C.ENCODING_PCM_16BIT ->
-                writeInt16(buffer, toInt16(sample), bigEndian = false)
+                writeInt16(buffer, toInt16(safeSample), bigEndian = false)
 
             C.ENCODING_PCM_16BIT_BIG_ENDIAN ->
-                writeInt16(buffer, toInt16(sample), bigEndian = true)
+                writeInt16(buffer, toInt16(safeSample), bigEndian = true)
 
             C.ENCODING_PCM_24BIT ->
-                writeInt24(buffer, toInt24(sample), bigEndian = false)
+                writeInt24(buffer, toInt24(safeSample), bigEndian = false)
 
             C.ENCODING_PCM_24BIT_BIG_ENDIAN ->
-                writeInt24(buffer, toInt24(sample), bigEndian = true)
+                writeInt24(buffer, toInt24(safeSample), bigEndian = true)
 
             C.ENCODING_PCM_32BIT ->
-                writeInt32(buffer, toInt32(sample), bigEndian = false)
+                writeInt32(buffer, toInt32(safeSample), bigEndian = false)
 
             C.ENCODING_PCM_32BIT_BIG_ENDIAN ->
-                writeInt32(buffer, toInt32(sample), bigEndian = true)
+                writeInt32(buffer, toInt32(safeSample), bigEndian = true)
 
             C.ENCODING_PCM_FLOAT ->
-                writeInt32(buffer, sample.toRawBits(), bigEndian = false)
+                writeInt32(buffer, safeSample.toRawBits(), bigEndian = false)
 
             C.ENCODING_PCM_FLOAT_BIG_ENDIAN ->
-                writeInt32(buffer, sample.toRawBits(), bigEndian = true)
+                writeInt32(buffer, safeSample.toRawBits(), bigEndian = true)
         }
     }
 

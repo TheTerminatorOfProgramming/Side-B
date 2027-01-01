@@ -76,13 +76,13 @@
 							android:title="@string/side_queue_on_top_title"
 							android:icon="@drawable/ic_dock_top_24dp"/>
 						<item
-							android:id="@+id/action_side_queue_on_right"
-							android:title="@string/side_queue_on_right_title"
-							android:icon="@drawable/ic_dock_right_24dp"/>
-						<item
 							android:id="@+id/action_side_queue_on_bottom"
 							android:title="@string/side_queue_on_bottom_title"
 							android:icon="@drawable/ic_dock_bottom_24dp"/>
+						<item
+							android:id="@+id/action_side_queue_on_right"
+							android:title="@string/side_queue_on_right_title"
+							android:icon="@drawable/ic_dock_right_24dp"/>
 						<item
 							android:id="@+id/action_side_queue_on_left"
 							android:title="@string/side_queue_on_left_title"
@@ -90,12 +90,6 @@
 					</group>
 				</menu>
 			</item>
-			<item
-				android:id="@+id/action_always_show_queue"
-				android:title="@string/action_always_show_queue"
-				android:icon="@drawable/ic_queue_music_24dp"
-				android:checkable="true"
-				app:showAsAction="never"/>
 			<item
 				android:id="@+id/action_queue_header_at_bottom"
 				android:title="@string/action_queue_header_at_bottom"

@@ -51,16 +51,24 @@ class MetadataWriter : KoinComponent {
     }
 
     suspend fun write(context: Context, target: EditTarget) = withContext(IO) {
+        val snapshotProperties: Map<String, String?>
+        val snapshotBitmap: Bitmap?
+        val snapshotDeleted: Boolean
+        synchronized(lock) {
+            snapshotProperties = properties
+            snapshotBitmap = pictureBitmap
+            snapshotDeleted = pictureDeleted
+        }
         val results = mutableListOf<WriteResultInternal>()
-        val picture = createPicture(target)
+        val picture = createPicture(target, snapshotBitmap)
         for (content in target.contents) {
             val writableUri = MediaStoreUriResolver.resolveWritableUri(context, content.uri, content.path)
             val result = runCatching {
                 contentResolver.openFileDescriptor(writableUri, "rw")?.use { fd ->
                     WriteResultInternal(
                         content = content,
-                        pictureResult = writePicture(picture, fd),
-                        propertiesResult = writePropertyMap(fd)
+                        pictureResult = writePicture(picture, snapshotDeleted, fd),
+                        propertiesResult = writePropertyMap(snapshotProperties, fd)
                     )
                 } ?: WriteResultInternal(content)
             }
@@ -83,14 +91,25 @@ class MetadataWriter : KoinComponent {
         }
     }
 
-    private fun createPicture(target: EditTarget): Picture? {
-        val pictureBitmap = this.pictureBitmap
-        if (target.artworkId == -1L || pictureBitmap == null) {
+    private fun createPicture(target: EditTarget, bitmap: Bitmap?): Picture? {
+        if (target.artworkId == -1L || bitmap == null || bitmap.isRecycled) {
             return null
         }
-        val byteArray = ByteArrayOutputStream(pictureBitmap.byteCount).use {
-            pictureBitmap.compress(Bitmap.CompressFormat.JPEG, 100, it)
-            it.toByteArray()
+        var copiedBitmap: Bitmap? = null
+        val readableBitmap = if (bitmap.config == Bitmap.Config.HARDWARE) {
+            bitmap.copy(Bitmap.Config.ARGB_8888, false)?.also { copiedBitmap = it } ?: return null
+        } else {
+            bitmap
+        }
+        val byteArray = try {
+            ByteArrayOutputStream(readableBitmap.byteCount.coerceAtLeast(1024)).use {
+                if (!readableBitmap.compress(Bitmap.CompressFormat.JPEG, 100, it)) {
+                    return null
+                }
+                it.toByteArray()
+            }
+        } finally {
+            copiedBitmap?.let { if (!it.isRecycled) it.recycle() }
         }
         return Picture(
             data = byteArray,
@@ -100,9 +119,9 @@ class MetadataWriter : KoinComponent {
         )
     }
 
-    private fun writePicture(picture: Picture?, fd: ParcelFileDescriptor): Result {
+    private fun writePicture(picture: Picture?, isPictureDeleted: Boolean, fd: ParcelFileDescriptor): Result {
         if (picture == null) {
-            if (pictureDeleted) {
+            if (isPictureDeleted) {
                 if (TagLib.savePictures(fd.dup().detachFd(), arrayOf())) {
                     return Result.Deleted
                 }
@@ -117,37 +136,11 @@ class MetadataWriter : KoinComponent {
         return Result.Failed
     }
 
-    private fun writePropertyMap(fd: ParcelFileDescriptor): Result {
+    private fun writePropertyMap(propertiesToWrite: Map<String, String?>, fd: ParcelFileDescriptor): Result {
         val currentProperties = TagLib.getMetadata(fd.dup().detachFd(), false)
             ?.propertyMap ?: hashMapOf()
 
-        for ((key, newValueRaw) in properties) {
-            val newValue = if (newValueRaw.isNullOrBlank()) {
-                emptyArray()
-            } else if (key.equals(MetadataReader.GENRE, ignoreCase = true)) {
-                val genres = newValueRaw.splitGenreNames()
-                if (genres.isEmpty()) emptyArray() else genres.toTypedArray()
-            } else {
-                arrayOf(newValueRaw.trim())
-            }
-            currentProperties[key] = newValue
-        }
-
-        // Preserve existing REPLAYGAIN_* tags while deduplicating case-variant duplicates
-        // (e.g., replaygain_track_gain vs REPLAYGAIN_TRACK_GAIN) that TagLib can otherwise emit twice.
-        val seenReplayGainKeys = HashSet<String>()
-        val newProperties = hashMapOf<String, Array<String>>()
-        for ((key, value) in currentProperties) {
-            if (value.isEmpty()) continue
-            if (key.startsWith("REPLAYGAIN_", ignoreCase = true)) {
-                val canonicalKey = key.uppercase()
-                if (seenReplayGainKeys.add(canonicalKey)) {
-                    newProperties[canonicalKey] = value
-                }
-            } else {
-                newProperties[key] = value
-            }
-        }
+        val newProperties = mergePropertyMap(currentProperties, propertiesToWrite)
 
         return if (TagLib.savePropertyMap(fd.dup().detachFd(), newProperties)) {
             Result.Wrote
@@ -175,6 +168,49 @@ class MetadataWriter : KoinComponent {
 
     private enum class Result {
         None, Wrote, Deleted, Failed
+    }
+
+    companion object {
+        internal fun mergePropertyMap(
+            currentProperties: Map<String, Array<String>>,
+            propertiesToWrite: Map<String, String?>
+        ): HashMap<String, Array<String>> {
+            val merged = HashMap(currentProperties)
+
+            for ((key, newValueRaw) in propertiesToWrite) {
+                val existingCaseVariants = merged.keys.filter { it.equals(key, ignoreCase = true) }
+                existingCaseVariants.forEach { merged.remove(it) }
+
+                val newValue = if (newValueRaw.isNullOrBlank()) {
+                    emptyArray()
+                } else if (key.equals(MetadataReader.GENRE, ignoreCase = true)) {
+                    val genres = newValueRaw.splitGenreNames()
+                    if (genres.isEmpty()) emptyArray() else genres.toTypedArray()
+                } else {
+                    arrayOf(newValueRaw.trim())
+                }
+                if (newValue.isNotEmpty()) {
+                    merged[key] = newValue
+                }
+            }
+
+            // Preserve existing REPLAYGAIN_* tags while deduplicating case-variant duplicates
+            // (e.g., replaygain_track_gain vs REPLAYGAIN_TRACK_GAIN) that TagLib can otherwise emit twice.
+            val seenReplayGainKeys = HashSet<String>()
+            val newProperties = hashMapOf<String, Array<String>>()
+            for ((key, value) in merged) {
+                if (value.isEmpty()) continue
+                if (key.startsWith("REPLAYGAIN_", ignoreCase = true)) {
+                    val canonicalKey = key.uppercase()
+                    if (seenReplayGainKeys.add(canonicalKey)) {
+                        newProperties[canonicalKey] = value
+                    }
+                } else {
+                    newProperties[key] = value
+                }
+            }
+            return newProperties
+        }
     }
 }
 

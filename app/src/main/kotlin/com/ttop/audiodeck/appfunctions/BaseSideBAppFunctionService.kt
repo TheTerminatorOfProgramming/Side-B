@@ -18,6 +18,7 @@ import com.ttop.audiodeck.data.repository.Repository
 import com.ttop.audiodeck.playback.SleepTimer
 import com.ttop.audiodeck.playback.equalizer.EqualizerManager
 import com.ttop.audiodeck.ui.dialogs.compose.sleeptimer.SleepTimerMode
+import com.ttop.audiodeck.ui.dialogs.compose.sleeptimer.SleepTimerWaitingFor
 import com.ttop.audiodeck.ui.screen.MainActivity
 import com.ttop.audiodeck.ui.screen.dashboard.DashboardActivity
 import kotlinx.coroutines.CancellationException
@@ -316,17 +317,23 @@ abstract class BaseSideBAppFunctionService : AppFunctionService() {
 
     private fun currentSleepTimerStatus(): SleepTimerStatusResult {
         val isRunning = sleepTimer.isRunning.value
+        val isPendingQuit = sleepTimer.waitingFor.value is SleepTimerWaitingFor.PendingQuit
         val mode = when {
             !isRunning -> "none"
             sleepTimer.activeMode == SleepTimerMode.Time -> "time"
             sleepTimer.activeMode == SleepTimerMode.Songs -> "songs"
+            isPendingQuit -> "pending_quit"
             else -> "none"
         }
         return SleepTimerStatusResult(
             isRunning = isRunning,
             mode = mode,
             remainingMillis = if (isRunning) sleepTimer.remainingMillis else 0L,
-            remainingSongs = if (isRunning) sleepTimer.remainingSongs else 0,
+            remainingSongs = when {
+                !isRunning -> 0
+                isPendingQuit -> 1
+                else -> sleepTimer.remainingSongs
+            },
             shakeToExtendEnabled = sleepTimer.shakeToExtendActive.value,
         )
     }

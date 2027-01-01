@@ -141,6 +141,10 @@ class DashboardActivity : ComponentActivity(), MediaController.Listener {
         }
     }
 
+    override fun onDisconnected(controller: MediaController) {
+        playerViewModel.setMediaController(null)
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)

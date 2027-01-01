@@ -53,6 +53,7 @@ import com.ttop.audiodeck.extensions.files.getFileProviderUri
 import com.ttop.audiodeck.extensions.files.getFormattedFileName
 import com.ttop.audiodeck.extensions.utilities.sanitize
 import com.ttop.audiodeck.playback.PersistentStorage
+import com.ttop.audiodeck.playback.equalizer.EqualizerManager
 import com.ttop.audiodeck.playback.equalizer.eqDataStore
 import com.ttop.audiodeck.util.FileTypeVerifier
 import com.ttop.audiodeck.util.FileUtil
@@ -83,10 +84,24 @@ class BackupManager(
 
         // Storage access grants and SAF tree URIs are device-local; preserve them on restore.
         private const val STORAGE_GRANT_PREFIX = "saf_trees_"
-        private const val BACKUP_DIRECTORY_KEY = "backup_directory"
+
+        // Hardware effect availability flags are device-specific; preserve them on restore
+        // and re-probe hardware via EqualizerManager.initializeEqualizer().
+        private val DEVICE_LOCAL_EQUALIZER_KEYS = setOf(
+            EqualizerManager.Keys.EQ_INITIALIZED.name,
+            EqualizerManager.Keys.EQ_SUPPORTED.name,
+            EqualizerManager.Keys.VIRTUALIZER_SUPPORTED.name,
+            EqualizerManager.Keys.BASS_BOOST_SUPPORTED.name,
+            EqualizerManager.Keys.LOUDNESS_SUPPORTED.name
+        )
 
         internal fun isDeviceLocalStorageKey(key: String): Boolean {
-            return key == BACKUP_DIRECTORY_KEY || key.startsWith(STORAGE_GRANT_PREFIX)
+            return key == BackupDirectoryHelper.BACKUP_DIRECTORY_KEY ||
+                key.startsWith(STORAGE_GRANT_PREFIX)
+        }
+
+        internal fun isDeviceLocalEqualizerKey(key: String): Boolean {
+            return key in DEVICE_LOCAL_EQUALIZER_KEYS
         }
     }
 
@@ -124,8 +139,9 @@ class BackupManager(
         } ?: return@withContext false
 
         val tempDir = File(context.cacheDir, "/backup_${System.currentTimeMillis()}/")
-        if (tempDir.mkdirs()) {
-            try {
+        var success = false
+        try {
+            if (tempDir.mkdirs()) {
                 val backedUpContents = mutableListOf<BackupContent>()
                 val zipItems = mutableListOf<ZipItem>()
 
@@ -187,16 +203,19 @@ class BackupManager(
 
                 // Create backup zip file
                 if (zipItems.isNotEmpty()) {
-                    return@withContext context.contentResolver.openOutputStream(file.uri)
+                    success = context.contentResolver.openOutputStream(file.uri)
                         ?.use { createZipFile(zipItems, it) } ?: false
                 }
-            } catch (e: Exception) {
-                Log.e(TAG, "Error creating backup", e)
-            } finally {
-                tempDir.deleteRecursively()
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Error creating backup", e)
+        } finally {
+            tempDir.deleteRecursively()
+            if (!success) {
+                runCatching { file.delete() }
             }
         }
-        return@withContext false
+        return@withContext success
     }
 
     suspend fun restoreBackup(source: Uri, contents: List<BackupContent>) = withContext(IO) {
@@ -228,6 +247,10 @@ class BackupManager(
         )
     }
 
+    suspend fun isBackupDirectoryAccessible(directoryUri: Uri): Boolean = withContext(IO) {
+        BackupDirectoryHelper.isBackupDirectoryAccessible(context, directoryUri)
+    }
+
     suspend fun getBackupsInDirectory(directoryUri: Uri): List<BackupFile> = withContext(IO) {
         val documentId = DocumentsContract.getTreeDocumentId(directoryUri)
         val childUri = DocumentsContract.buildChildDocumentsUriUsingTree(directoryUri, documentId)
@@ -243,15 +266,23 @@ class BackupManager(
             arrayOf(Document.MIME_TYPE_DIR),
             null
         )?.use { cursor ->
+            val nameIdx = cursor.getColumnIndex(Document.COLUMN_DISPLAY_NAME)
+            val docIdIdx = cursor.getColumnIndex(Document.COLUMN_DOCUMENT_ID)
+            val lastModIdx = cursor.getColumnIndex(Document.COLUMN_LAST_MODIFIED)
+            val sizeIdx = cursor.getColumnIndex(Document.COLUMN_SIZE)
+            if (nameIdx < 0 || docIdIdx < 0) return@use emptyList()
+
             buildList {
                 if (cursor.moveToFirst()) do {
-                    val name = cursor.getString(cursor.getColumnIndexOrThrow(Document.COLUMN_DISPLAY_NAME))
+                    val name = if (cursor.isNull(nameIdx)) null else cursor.getString(nameIdx)
+                    if (name.isNullOrBlank()) continue
                     val extension = name.substringAfterLast('.', "").lowercase()
                     if (extension == BACKUP_EXTENSION) {
-                        val documentId = cursor.getString(cursor.getColumnIndexOrThrow(Document.COLUMN_DOCUMENT_ID))
-                        val lastModified = cursor.getLong(cursor.getColumnIndexOrThrow(Document.COLUMN_LAST_MODIFIED))
-                        val size = cursor.getLong(cursor.getColumnIndexOrThrow(Document.COLUMN_SIZE))
-                        val uri = DocumentsContract.buildDocumentUriUsingTree(directoryUri, documentId)
+                        val docId = if (cursor.isNull(docIdIdx)) null else cursor.getString(docIdIdx)
+                        if (docId.isNullOrBlank()) continue
+                        val lastModified = if (lastModIdx < 0 || cursor.isNull(lastModIdx)) 0L else cursor.getLong(lastModIdx)
+                        val size = if (sizeIdx < 0 || cursor.isNull(sizeIdx)) 0L else cursor.getLong(sizeIdx)
+                        val uri = DocumentsContract.buildDocumentUriUsingTree(directoryUri, docId)
                         add(
                             BackupFile(
                                 name = name.substringBeforeLast('.'),
@@ -508,8 +539,7 @@ class BackupManager(
     }
 
     private suspend fun createPlayInfoContent(): ZipItem? {
-        val songs = repository.playCountSongs()
-        val playInfos = repository.findSongsInPlayCount(songs)
+        val playInfos = playCountDao.allPlayCountEntities()
         if (playInfos.isNotEmpty()) {
             val playInfoBackup = PlayInfoBackup(
                 playInfos.map {
@@ -669,9 +699,10 @@ class BackupManager(
             if (eqContents.isEmpty()) return@withContext false
 
             context.eqDataStore.edit { prefs ->
-                prefs.clear()
+                val keysToRemove = prefs.asMap().keys.filterNot { isDeviceLocalEqualizerKey(it.name) }
+                keysToRemove.forEach { prefs.remove(it) }
                 for ((prefKey, prefValue, prefType) in eqContents) {
-                    if (prefKey.isEmpty()) continue
+                    if (prefKey.isEmpty() || isDeviceLocalEqualizerKey(prefKey)) continue
                     when (prefType) {
                         PreferenceContent.Type.String -> prefs[stringPreferencesKey(prefKey)] = prefValue
                         PreferenceContent.Type.Integer -> prefs[intPreferencesKey(prefKey)] = prefValue.toInt()
@@ -688,6 +719,11 @@ class BackupManager(
                         }
                     }
                 }
+            }
+            runCatching {
+                get<EqualizerManager>().initializeEqualizer()
+            }.onFailure {
+                Log.w(TAG, "Failed to re-probe equalizer hardware after restore", it)
             }
             true
         } catch (e: Exception) {

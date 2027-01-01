@@ -238,11 +238,14 @@ class LrcLyricsParser : LyricsParser {
                     // If a line already exists at the same timestamp, this entry could be a translation.
                     // We must check that the new entry is not exactly the same as the previous one
                     // and that the previous line does not already contain a translation; for now,
-                    // we only handle one translation per line.
+                    // we only handle one translation per line and preserve existing lines/translations
+                    // on duplicate or 3rd+ entries at the same timestamp.
                     val existing = lines[entry.start]
-                    if (existing != null && !existing.content.isEmpty &&
-                        existing.content.rawContent != entry.rawLine && existing.translation == null
-                    ) {
+                    if (existing == null || existing.content.isEmpty) {
+                        // It's a brand new line (or replaces a blank placeholder) at this timestamp.
+                        addChildren(entry, null)
+                        lines[entry.start] = entry.toLine()
+                    } else if (existing.content.rawContent != entry.rawLine && existing.translation == null) {
                         // If the new entry is word-synced, we process it.
                         addChildren(entry, existing.actor)
 
@@ -274,10 +277,6 @@ class LrcLyricsParser : LyricsParser {
                                 )
                             }
                         }
-                    } else {
-                        // It's a brand new line at this timestamp.
-                        addChildren(entry, null)
-                        lines[entry.start] = entry.toLine()
                     }
                 }
             }

@@ -88,7 +88,7 @@ object M3UWriter : KoinComponent {
 
     @Throws(IOException::class)
     suspend fun writeWithLocation(context: Context?, playlist: PlaylistWithSongs): String? {
-        if (context == null) return null
+        if (context == null || playlist.songs.isEmpty()) return null
 
         val sanitizedName = playlist.playlistEntity.playlistName.sanitize()
             .ifBlank { "playlist-${System.currentTimeMillis()}" }
@@ -110,9 +110,18 @@ object M3UWriter : KoinComponent {
                 playlistsDir.findFile(exportedFileName)?.delete()
                 val targetFile = playlistsDir.createFile("audio/x-mpegurl", exportedFileName)
                     ?: return@runCatching false
-                context.contentResolver.openOutputStream(targetFile.uri, "wt")?.bufferedWriter()?.use { writer ->
-                    writeImpl(writer, playlist.songs)
-                } ?: false
+                val written = try {
+                    context.contentResolver.openOutputStream(targetFile.uri, "wt")?.bufferedWriter()?.use { writer ->
+                        writeImpl(writer, playlist.songs)
+                    } ?: false
+                } catch (e: Throwable) {
+                    runCatching { targetFile.delete() }
+                    throw e
+                }
+                if (!written) {
+                    runCatching { targetFile.delete() }
+                }
+                written
             }.getOrDefault(false)
             if (wroteViaSaf) {
                 return "${folder.displayPath.trimEnd('/')}/${FileUtil.PLAYLISTS_DIRECTORY_NAME}"
@@ -155,8 +164,9 @@ object M3UWriter : KoinComponent {
         if (sortedSongs.isNotEmpty()) {
             bw.write(M3UConstants.HEADER)
             for (song in sortedSongs) {
+                val durationSeconds = formatM3UDurationSeconds(song.duration)
                 bw.newLine()
-                bw.write("${M3UConstants.ENTRY}${song.duration}${M3UConstants.DURATION_SEPARATOR}${song.artistName} - ${song.title}")
+                bw.write("${M3UConstants.ENTRY}$durationSeconds${M3UConstants.DURATION_SEPARATOR}${song.artistName} - ${song.title}")
                 bw.newLine()
                 bw.write(song.data)
             }
@@ -164,4 +174,7 @@ object M3UWriter : KoinComponent {
         }
         return false
     }
+
+    internal fun formatM3UDurationSeconds(durationMillis: Long): Long =
+        if (durationMillis > 0L) durationMillis / 1000L else -1L
 }

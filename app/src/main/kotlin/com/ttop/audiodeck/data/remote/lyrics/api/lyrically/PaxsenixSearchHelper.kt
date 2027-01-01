@@ -26,7 +26,7 @@ class PaxsenixSearchHelper(
             parameter("media", "music")
             parameter("entity", "song")
             parameter("limit", "10")
-            url.encodedParameters.append("term", "$songTitle $artistName")
+            parameter("term", "$songTitle $artistName")
         }
 
         val responseBody = response.bodyAsText(Charsets.UTF_8)

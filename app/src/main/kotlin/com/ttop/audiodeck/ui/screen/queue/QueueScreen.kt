@@ -121,7 +121,7 @@ fun QueueScreen(
     onDetailsClick: (Song) -> Unit,
     isFromPlayer: Boolean,
     isSidePanel: Boolean = false,
-    sidePanelPosition: SideQueuePosition = SideQueuePosition.Right,
+    sidePanelPosition: SideQueuePosition = SideQueuePosition.Left,
     useTransparentBackdrop: Boolean = false,
     playerViewModel: PlayerViewModel = koinActivityViewModel()
 ) {
@@ -159,13 +159,20 @@ fun QueueScreen(
 
     val listState = rememberLazyListState(position.current.coerceAtLeast(0))
     val reorderableListState = rememberReorderableLazyListState(listState) { from, to ->
-        hapticFeedback.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
+        val currentQueue = reorderingQueue
+        if (currentQueue != null && from.index in currentQueue.indices && to.index in currentQueue.indices) {
+            hapticFeedback.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
 
-        reorderInfo = if (reorderInfo == null)
-            Pair(from.index, to.index) else reorderInfo!!.first to to.index
+            val existing = reorderInfo
+            reorderInfo = if (existing == null) {
+                from.index to to.index
+            } else {
+                existing.first to to.index
+            }
 
-        reorderingQueue = reorderingQueue?.toMutableList()?.apply {
-            add(to.index, removeAt(from.index))
+            reorderingQueue = currentQueue.toMutableList().apply {
+                add(to.index, removeAt(from.index))
+            }
         }
     }
 
