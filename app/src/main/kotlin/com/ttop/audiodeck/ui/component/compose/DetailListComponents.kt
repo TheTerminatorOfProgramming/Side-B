@@ -67,10 +67,12 @@ import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -91,6 +93,9 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -317,7 +322,7 @@ fun BoxScope.DetailFloatingBottomControls(
             )
     ) {
         if (inSelectionMode) {
-            UiEffectFloatingButton(
+            FloatingChromeButton(
                 onClick = {
                     haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
                     onClearSelection()
@@ -332,21 +337,13 @@ fun BoxScope.DetailFloatingBottomControls(
                 )
             }
 
-            val uiEffect = com.ttop.audiodeck.ui.theme.LocalUiEffect.current
-            val pillBaseColor = if (uiEffect.isEnabled) {
-                lerp(surfaceColor, primaryColor, 0.08f)
-            } else {
-                lerp(surfaceColor, primaryColor, 0.11f)
-            }
+            val pillBaseColor = lerp(surfaceColor, primaryColor, 0.11f)
             val pillContentColor = primaryColor
-            UiEffectSurface(
+            Surface(
                 shape = CircleShape,
-                baseColor = pillBaseColor,
-                accentColor = primaryColor,
-                defaultBorder = BorderStroke(1.dp, primaryColor.copy(alpha = 0.16f)),
+                color = pillBaseColor,
+                border = BorderStroke(1.dp, primaryColor.copy(alpha = 0.16f)),
                 shadowElevation = 0.dp,
-                cornerRadiusHintDp = 24.dp,
-                useBackdrop = true,
                 modifier = Modifier.align(Alignment.Center)
             ) {
                 Row(
@@ -380,7 +377,7 @@ fun BoxScope.DetailFloatingBottomControls(
                 }
             }
 
-            UiEffectFloatingButton(
+            FloatingChromeButton(
                 onClick = {
                     haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
                     onSelectionOverflowClick()
@@ -396,7 +393,7 @@ fun BoxScope.DetailFloatingBottomControls(
             }
         } else {
             if (!isEmbedded) {
-                UiEffectFloatingButton(
+                FloatingChromeButton(
                     onClick = {
                         haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
                         onNavigateUp()
@@ -413,7 +410,7 @@ fun BoxScope.DetailFloatingBottomControls(
             }
 
             if (onOverflowClick != null) {
-                UiEffectFloatingButton(
+                FloatingChromeButton(
                     onClick = {
                         haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
                         onOverflowClick()
@@ -427,6 +424,37 @@ fun BoxScope.DetailFloatingBottomControls(
                         contentDescription = stringResource(R.string.menu_label)
                     )
                 }
+            }
+        }
+    }
+}
+
+@Composable
+fun FloatingChromeButton(
+    onClick: () -> Unit,
+    primaryColor: Color,
+    surfaceColor: Color,
+    modifier: Modifier = Modifier,
+    size: Dp = 56.dp,
+    shadowElevation: Dp = 3.dp,
+    content: @Composable () -> Unit
+) {
+    Surface(
+        shape = CircleShape,
+        color = lerp(surfaceColor, primaryColor, 0.14f),
+        border = BorderStroke(1.dp, primaryColor.copy(alpha = 0.14f)),
+        shadowElevation = shadowElevation,
+        onClick = onClick,
+        modifier = modifier
+            .size(size)
+            .semantics { role = Role.Button }
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.fillMaxSize()
+        ) {
+            CompositionLocalProvider(LocalContentColor provides primaryColor) {
+                content()
             }
         }
     }
@@ -466,11 +494,11 @@ fun DetailListHeader(
         }
 
         if (subtitle.isNotBlank()) {
-            Spacer(Modifier.height(2.dp))
+            Spacer(Modifier.height(3.dp))
             Text(
                 text = subtitle,
-                style = MaterialTheme.typography.titleSmall,
-                color = primaryColor,
+                style = MaterialTheme.typography.bodyMedium,
+                color = primaryColor.copy(alpha = 0.68f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -606,8 +634,6 @@ fun DetailSongListScreen(
             )
         }
     ) { innerPadding ->
-        val backdropState = rememberUiEffectBackdropState()
-        CompositionLocalProvider(LocalUiEffectBackdrop provides backdropState) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -616,9 +642,7 @@ fun DetailSongListScreen(
             LazyColumn(
                 state = listState,
                 contentPadding = PaddingValues(top = 8.dp, bottom = effectiveBottomPadding),
-                modifier = Modifier
-                    .fillMaxSize()
-                    .uiEffectBackdropSource(backdropState)
+                modifier = Modifier.fillMaxSize()
             ) {
                 item(key = "detail_header") {
                     DetailListHeader(
@@ -720,7 +744,6 @@ fun DetailSongListScreen(
                 onOverflowClick = onOverflowClick
             )
         }
-        }
     }
 }
 
@@ -739,23 +762,27 @@ private fun DetailSongRow(
     onMenuClick: () -> Unit
 ) {
     val rowShape = RoundedCornerShape(14.dp)
+    val artShape = RoundedCornerShape(11.dp)
+    val metadataText = remember(song.id, song.artistName, song.duration) {
+        formatInlineMetadata(song.displayArtistName(), song.songDurationStr())
+    }
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 8.dp, vertical = 3.dp)
+            .padding(horizontal = 10.dp, vertical = 2.dp)
             .clip(rowShape)
-            .background(Color.Transparent)
-            .then(if (isSelected) Modifier.border(2.dp, primaryColor, rowShape) else Modifier)
+            .background(if (isSelected) primaryColor.copy(alpha = 0.10f) else Color.Transparent)
+            .then(if (isSelected) Modifier.border(1.5.dp, primaryColor.copy(alpha = 0.72f), rowShape) else Modifier)
             .combinedClickable(
                 onClick = onClick,
                 onLongClick = onLongClick
             )
-            .padding(start = 8.dp, end = 4.dp, top = 6.dp, bottom = 6.dp)
+            .padding(start = 6.dp, end = 2.dp, top = 5.dp, bottom = 5.dp)
     ) {
         Box(
-            modifier = Modifier.size(60.dp),
+            modifier = Modifier.size(50.dp),
             contentAlignment = Alignment.Center
         ) {
             Crossfade(
@@ -763,19 +790,19 @@ private fun DetailSongRow(
                 label = "songPlayingEq",
                 modifier = Modifier
                     .fillMaxSize()
-                    .clip(CircleShape)
+                    .clip(artShape)
             ) { showEq ->
                 if (showEq) {
                     Box(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier
                             .fillMaxSize()
-                            .background(primaryColor, CircleShape)
+                            .background(primaryColor, artShape)
                     ) {
                         AnimatedEqBars(
                             color = surfaceColor,
                             isPlaying = true,
-                            modifier = Modifier.size(28.dp, 22.dp)
+                            modifier = Modifier.size(24.dp, 18.dp)
                         )
                     }
                 } else {
@@ -792,7 +819,7 @@ private fun DetailSongRow(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
-                        .size(22.dp)
+                        .size(20.dp)
                         .clip(CircleShape)
                         .background(primaryColor)
                 ) {
@@ -800,13 +827,13 @@ private fun DetailSongRow(
                         painter = painterResource(R.drawable.ic_check_24dp),
                         contentDescription = null,
                         tint = surfaceColor,
-                        modifier = Modifier.size(14.dp)
+                        modifier = Modifier.size(13.dp)
                     )
                 }
             }
         }
 
-        Spacer(Modifier.width(14.dp))
+        Spacer(Modifier.width(12.dp))
 
         Column(
             modifier = Modifier.weight(1f),
@@ -815,24 +842,20 @@ private fun DetailSongRow(
             Text(
                 text = displayTitle,
                 style = MaterialTheme.typography.titleMedium,
+                fontWeight = if (isCurrentPlaying) FontWeight.Bold else FontWeight.SemiBold,
                 color = primaryColor,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            Text(
-                text = song.displayArtistName(),
-                style = MaterialTheme.typography.titleSmall,
-                color = primaryColor.copy(alpha = 0.82f),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                text = song.songDurationStr(),
-                style = MaterialTheme.typography.bodyMedium,
-                color = primaryColor.copy(alpha = 0.68f),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+            if (metadataText.isNotEmpty()) {
+                Text(
+                    text = metadataText,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = primaryColor.copy(alpha = 0.66f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         }
 
         if (!inSelectionMode) {
@@ -840,7 +863,7 @@ private fun DetailSongRow(
                 Icon(
                     painter = painterResource(R.drawable.ic_more_vert_24dp),
                     contentDescription = null,
-                    tint = primaryColor
+                    tint = primaryColor.copy(alpha = 0.66f)
                 )
             }
         }
@@ -896,8 +919,6 @@ fun DetailAlbumGridScreen(
             WindowInsetsSides.Horizontal + WindowInsetsSides.Top
         )
     ) { innerPadding ->
-        val backdropState = rememberUiEffectBackdropState()
-        CompositionLocalProvider(LocalUiEffectBackdrop provides backdropState) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -914,9 +935,7 @@ fun DetailAlbumGridScreen(
                 ),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier
-                    .fillMaxSize()
-                    .uiEffectBackdropSource(backdropState)
+                modifier = Modifier.fillMaxSize()
             ) {
                 item(
                     key = "detail_album_header",
@@ -1007,7 +1026,6 @@ fun DetailAlbumGridScreen(
                 },
                 onOverflowClick = onOverflowClick
             )
-        }
         }
     }
 }
@@ -1167,8 +1185,6 @@ fun DetailArtistGridScreen(
             WindowInsetsSides.Horizontal + WindowInsetsSides.Top
         )
     ) { innerPadding ->
-        val backdropState = rememberUiEffectBackdropState()
-        CompositionLocalProvider(LocalUiEffectBackdrop provides backdropState) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -1185,9 +1201,7 @@ fun DetailArtistGridScreen(
                 ),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier
-                    .fillMaxSize()
-                    .uiEffectBackdropSource(backdropState)
+                modifier = Modifier.fillMaxSize()
             ) {
                 item(
                     key = "detail_artist_header",
@@ -1274,7 +1288,6 @@ fun DetailArtistGridScreen(
                 },
                 onOverflowClick = onOverflowClick
             )
-        }
         }
     }
 }

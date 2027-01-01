@@ -50,10 +50,6 @@ class KeyboardShortcutHandlerTest {
             KeyboardShortcutHandler.resolve(KeyEvent.KEYCODE_F, true, false, false, false)
         )
         assertEquals(
-            KeyboardAction.OpenDashboard,
-            KeyboardShortcutHandler.resolve(KeyEvent.KEYCODE_D, false, false, false, false)
-        )
-        assertEquals(
             KeyboardAction.ToggleAbLoop,
             KeyboardShortcutHandler.resolve(KeyEvent.KEYCODE_A, false, false, false, false)
         )

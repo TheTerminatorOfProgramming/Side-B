@@ -115,7 +115,6 @@ class SearchFragment : AbsMainActivityFragment(), IScrollHelper, MasterDetailHos
     private var activeDetailFragment: Fragment? = null
 
     private var hasInitializedFromArgs: Boolean = false
-    private var hasLaunchedInitialVoiceSearch: Boolean = false
 
     private val voiceSearchLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -142,7 +141,6 @@ class SearchFragment : AbsMainActivityFragment(), IScrollHelper, MasterDetailHos
                 SearchQuery.FilterMode::class.java
             )
             hasInitializedFromArgs = true
-            hasLaunchedInitialVoiceSearch = true
             val initialFilter = arguments?.let {
                 BundleCompat.getParcelable(it, FILTER, SearchFilter::class.java)
             }
@@ -165,7 +163,7 @@ class SearchFragment : AbsMainActivityFragment(), IScrollHelper, MasterDetailHos
             queryState = initialQuery
             viewModel.updateQuery(mode = initialMode, query = initialQuery)
             viewModel.updateFilter(initialFilter)
-            autoFocusKeyboardState = !Preferences.voiceSearchAsDefault
+            autoFocusKeyboardState = true
         }
     }
 
@@ -384,14 +382,6 @@ class SearchFragment : AbsMainActivityFragment(), IScrollHelper, MasterDetailHos
 
         libraryViewModel.getPlaylists().observe(viewLifecycleOwner) {
             viewModel.refresh()
-        }
-
-        if (savedInstanceState == null &&
-            Preferences.voiceSearchAsDefault &&
-            !hasLaunchedInitialVoiceSearch
-        ) {
-            hasLaunchedInitialVoiceSearch = true
-            startVoiceSearch()
         }
     }
 

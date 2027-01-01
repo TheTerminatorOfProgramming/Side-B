@@ -64,10 +64,6 @@ enum class NowPlayingAction(
         iconRes = R.drawable.ic_media_output_24dp,
         titleRes = R.string.sound_settings
     ),
-    WebSearch(
-        iconRes = R.drawable.ic_search_24dp,
-        titleRes = R.string.web_search
-    ),
     SeekBackward(
         iconRes = R.drawable.ic_fast_rewind_24dp,
         titleRes = R.string.action_seek_backward
@@ -79,13 +75,5 @@ enum class NowPlayingAction(
     StyleSettings(
         iconRes = R.drawable.ic_settings_applications_24dp,
         titleRes = R.string.now_playing_screen_title
-    ),
-    Dashboard(
-        iconRes = R.drawable.ic_dashboard_24dp,
-        titleRes = R.string.dashboard_title
-    ),
-    MusicVideo(
-        iconRes = R.drawable.ic_music_video_24dp,
-        titleRes = R.string.action_music_video
     ),
 }

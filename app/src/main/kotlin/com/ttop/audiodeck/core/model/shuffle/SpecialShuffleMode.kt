@@ -38,6 +38,16 @@ enum class SpecialShuffleMode(val iconRes: Int, val titleRes: Int, val descripti
         R.string.shuffle_mode_recently_added,
         R.string.shuffle_mode_recently_added_description
     ),
+    ShuffleByAlbum(
+        R.drawable.ic_album_24dp,
+        R.string.shuffle_mode_by_album,
+        R.string.shuffle_mode_by_album_description
+    ),
+    Discovery(
+        R.drawable.ic_auto_awesome_24dp,
+        R.string.shuffle_mode_discovery,
+        R.string.shuffle_mode_discovery_description
+    ),
     Combined(
         R.drawable.ic_shuffle_on_24dp,
         R.string.shuffle_mode_combined,

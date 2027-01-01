@@ -83,7 +83,8 @@ internal fun AudioDeviceInfo(
     outputDevice: AudioDevice,
     bitPerfectState: BitPerfectState,
     playerColorScheme: PlayerColorScheme,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    onInspectSignalPath: (() -> Unit)? = null
 ) {
     val containerColor = playerColorScheme.primary
     val contentColor = playerColorScheme.surface
@@ -97,7 +98,7 @@ internal fun AudioDeviceInfo(
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .fillMaxWidth()
@@ -150,6 +151,22 @@ internal fun AudioDeviceInfo(
                         ),
                         containerColor = MaterialTheme.colorScheme.primaryContainer,
                         style = MaterialTheme.typography.bodySmall
+                    )
+                }
+            }
+
+            if (onInspectSignalPath != null) {
+                androidx.compose.material3.FilledTonalIconButton(
+                    onClick = onInspectSignalPath,
+                    colors = androidx.compose.material3.IconButtonDefaults.filledTonalIconButtonColors(
+                        containerColor = contentColor.copy(alpha = 0.18f),
+                        contentColor = contentColor
+                    )
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_hub_24dp),
+                        contentDescription = stringResource(R.string.signal_path_title),
+                        modifier = Modifier.size(20.dp)
                     )
                 }
             }

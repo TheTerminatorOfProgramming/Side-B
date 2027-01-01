@@ -50,10 +50,10 @@ private fun cacheInterceptor(): Interceptor {
 
         val response = chain.proceed(originalRequest)
 
-        // Only cache successful GET Deezer and Last.fm API responses
+        // Only cache successful GET Deezer API responses
         if (originalRequest.method == "GET" &&
             response.isSuccessful &&
-            (url.contains("api.deezer.com") || url.contains("ws.audioscrobbler.com"))
+            url.contains("api.deezer.com")
         ) {
             val cacheControl = CacheControl.Builder()
                 .maxAge(4, TimeUnit.DAYS)
@@ -74,7 +74,7 @@ private fun offlineCacheInterceptor(): Interceptor {
         val url = request.url.toString()
 
         if (request.method == "GET" &&
-            (url.contains("api.deezer.com") || url.contains("ws.audioscrobbler.com")) &&
+            url.contains("api.deezer.com") &&
             !NetworkFeature.isOnline()
         ) {
             val cacheControl = CacheControl.Builder()
@@ -95,9 +95,6 @@ private fun headerInterceptor(context: Context): Interceptor {
         val builder = original.newBuilder()
         if (original.header("User-Agent") == null) {
             builder.header("User-Agent", "Side-B/${BuildConfig.VERSION_NAME} (${context.packageName})")
-        }
-        if (original.url.host.contains("audioscrobbler.com", ignoreCase = true)) {
-            builder.header("LastFmUser-Agent", context.packageName)
         }
         it.proceed(builder.method(original.method, original.body).build())
     }

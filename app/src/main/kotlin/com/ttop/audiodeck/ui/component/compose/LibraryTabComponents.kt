@@ -77,7 +77,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -91,9 +90,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -104,7 +105,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFontFamilyResolver
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -139,7 +139,6 @@ import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.GridViewType
 import com.ttop.audiodeck.core.model.PaletteColor
 import com.ttop.audiodeck.core.palette.PaletteProcessor
-import com.ttop.audiodeck.ui.theme.LocalUiEffect
 import com.ttop.audiodeck.util.Preferences
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
@@ -160,6 +159,7 @@ enum class LibraryItemStyle {
     GridNormal,
     GridCard,
     GridColoredCard,
+    GridMosaic,
     PlaylistGrid
 }
 
@@ -343,10 +343,10 @@ internal fun resolveLibraryMenuOrbPlacement(
 }
 
 internal fun resolveLibraryIndexLaneWidthDp(isTablet: Boolean): Int =
-    if (isTablet) 44 else 40
+    if (isTablet) 36 else 30
 
 internal fun resolveLibraryIndexLaneEndMarginDp(isTablet: Boolean): Int =
-    if (isTablet) 10 else 8
+    if (isTablet) 8 else 6
 
 internal fun resolveLibraryIndexLaneBottomMarginDp(
     isTablet: Boolean,
@@ -392,6 +392,7 @@ fun LibraryTabScaffold(
     onMenuFabClick: () -> Unit,
     onDetailContainerAttached: (FragmentContainerView) -> Unit,
     gridState: LazyGridState = rememberLazyGridState(),
+    headerContent: (@Composable () -> Unit)? = null,
     content: LazyGridScope.() -> Unit
 ) {
     val density = LocalDensity.current
@@ -471,6 +472,7 @@ fun LibraryTabScaffold(
     val isGridStyle = itemStyle == LibraryItemStyle.GridNormal ||
         itemStyle == LibraryItemStyle.GridCard ||
         itemStyle == LibraryItemStyle.GridColoredCard ||
+        itemStyle == LibraryItemStyle.GridMosaic ||
         itemStyle == LibraryItemStyle.PlaylistGrid
 
     val outerPadding = if (isGridStyle) 4.dp else 0.dp
@@ -479,9 +481,8 @@ fun LibraryTabScaffold(
         placement = menuOrbPlacement,
         buttonsOnTop = buttonsOnTop
     ).dp
-    val backdropState = rememberUiEffectBackdropState()
 
-    Box(
+    Column(
         modifier = Modifier
             .fillMaxSize()
             .background(surfaceColor)
@@ -491,54 +492,62 @@ fun LibraryTabScaffold(
                 top = statusBarTopDp
             )
     ) {
-    Row(modifier = Modifier.fillMaxSize()) {
-        CompositionLocalProvider(LocalUiEffectBackdrop provides backdropState) {
-            Box(
-                modifier = Modifier
-                    .then(
-                        if (isMasterDetailActive) {
-                            Modifier.weight(0.45f)
-                        } else {
-                            Modifier.fillMaxWidth()
-                        }
-                    )
-                    .fillMaxHeight()
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxSize(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                            .uiEffectBackdropSource(backdropState)
-                    ) {
-                        val gridStartPadding = if (isTablet) {
-                            when (itemStyle) {
-                                LibraryItemStyle.GridNormal,
-                                LibraryItemStyle.GridCard,
-                                LibraryItemStyle.GridColoredCard,
-                                LibraryItemStyle.PlaylistGrid -> 12.dp
-                                LibraryItemStyle.ListRow -> 7.dp
-                                LibraryItemStyle.FolderMasterDetailRow -> 8.dp
-                                LibraryItemStyle.FolderRow -> 0.dp
+        if (headerContent != null) {
+            headerContent()
+        }
+
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+        ) {
+            Row(modifier = Modifier.fillMaxSize()) {
+                Box(
+                    modifier = Modifier
+                        .then(
+                            if (isMasterDetailActive) {
+                                Modifier.weight(0.45f)
+                            } else {
+                                Modifier.fillMaxWidth()
                             }
-                        } else {
-                            outerPadding
-                        }
-                        LazyVerticalGrid(
-                            columns = GridCells.Fixed(gridColumns.coerceAtLeast(1)),
-                            state = gridState,
-                            contentPadding = PaddingValues(
-                                start = gridStartPadding,
-                                end = outerPadding,
-                                top = outerPadding,
-                                bottom = outerPadding + totalBottomClearance + gridBottomExtraPadding
-                            ),
-                            modifier = Modifier.fillMaxSize(),
-                            content = content
                         )
+                        .fillMaxHeight()
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxSize(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                        ) {
+                            val gridStartPadding = if (isTablet) {
+                                when (itemStyle) {
+                                    LibraryItemStyle.GridNormal,
+                                    LibraryItemStyle.GridCard,
+                                    LibraryItemStyle.GridColoredCard,
+                                    LibraryItemStyle.GridMosaic,
+                                    LibraryItemStyle.PlaylistGrid -> 12.dp
+                                    LibraryItemStyle.ListRow -> 7.dp
+                                    LibraryItemStyle.FolderMasterDetailRow -> 8.dp
+                                    LibraryItemStyle.FolderRow -> 0.dp
+                                }
+                            } else {
+                                outerPadding
+                            }
+                            LazyVerticalGrid(
+                                columns = GridCells.Fixed(gridColumns.coerceAtLeast(1)),
+                                state = gridState,
+                                contentPadding = PaddingValues(
+                                    start = gridStartPadding,
+                                    end = outerPadding,
+                                    top = outerPadding,
+                                    bottom = outerPadding + totalBottomClearance + gridBottomExtraPadding
+                                ),
+                                modifier = Modifier.fillMaxSize(),
+                                content = content
+                            )
 
                         if (hasObservedData && itemCount == 0) {
                             Text(
@@ -577,11 +586,10 @@ fun LibraryTabScaffold(
 
                 if (menuOrbPlacement == LibraryMenuOrbPlacement.FloatingOverlay && !isMasterDetailActive) {
                     LibraryMenuOrbButton(
-                        size = laneWidth,
+                        size = if (isTablet) 42.dp else 38.dp,
                         isTablet = isTablet,
                         primaryColor = primaryColor,
                         surfaceColor = surfaceColor,
-                        useBackdrop = true,
                         onClick = onMenuFabClick,
                         modifier = Modifier
                             .align(if (buttonsOnTop) Alignment.TopEnd else Alignment.BottomEnd)
@@ -616,14 +624,13 @@ fun LibraryTabScaffold(
                     )
                 }
             }
-        }
 
         if (isMasterDetailActive) {
             Box(
                 modifier = Modifier
-                    .width(1.dp)
+                    .width(0.75.dp)
                     .fillMaxHeight()
-                    .background(primaryColor.copy(alpha = 0.5f))
+                    .background(primaryColor.copy(alpha = 0.14f))
             )
 
             var hasAttachedDetailView by remember { mutableStateOf(false) }
@@ -700,29 +707,29 @@ fun LibraryTabScaffold(
         }
     }
 
-    if (menuOrbPlacement == LibraryMenuOrbPlacement.FloatingOverlay && isMasterDetailActive) {
-        LibraryMenuOrbButton(
-            size = laneWidth,
-            isTablet = isTablet,
-            primaryColor = primaryColor,
-            surfaceColor = surfaceColor,
-            useBackdrop = false,
-            onClick = onMenuFabClick,
-            modifier = Modifier
-                .align(if (buttonsOnTop) Alignment.TopEnd else Alignment.BottomEnd)
-                .padding(
-                    end = laneEndMargin,
-                    top = if (buttonsOnTop) 8.dp else 0.dp,
-                    bottom = if (buttonsOnTop) {
-                        0.dp
-                    } else {
-                        totalBottomClearance + resolveLibraryIndexLaneBottomMarginDp(
-                            isTablet = isTablet
-                        ).dp
-                    }
+            if (menuOrbPlacement == LibraryMenuOrbPlacement.FloatingOverlay && isMasterDetailActive) {
+                LibraryMenuOrbButton(
+                    size = if (isTablet) 42.dp else 38.dp,
+                    isTablet = isTablet,
+                    primaryColor = primaryColor,
+                    surfaceColor = surfaceColor,
+                    onClick = onMenuFabClick,
+                    modifier = Modifier
+                        .align(if (buttonsOnTop) Alignment.TopEnd else Alignment.BottomEnd)
+                        .padding(
+                            end = laneEndMargin,
+                            top = if (buttonsOnTop) 8.dp else 0.dp,
+                            bottom = if (buttonsOnTop) {
+                                0.dp
+                            } else {
+                                totalBottomClearance + resolveLibraryIndexLaneBottomMarginDp(
+                                    isTablet = isTablet
+                                ).dp
+                            }
+                        )
                 )
-        )
-    }
+            }
+        }
     }
 }
 
@@ -767,12 +774,7 @@ private fun LibraryIndexLane(
         return
     }
 
-    val uiEffect = LocalUiEffect.current
-    val capsuleBase = resolveNavigationChromeContainerColor(
-        surfaceColor = surfaceColor,
-        primaryColor = primaryColor,
-        uiEffectEnabled = uiEffect.isEnabled
-    )
+    val capsuleBase = lerp(surfaceColor, primaryColor, 0.06f)
     val dividerHeight = ALPHABET_INDEX_DIVIDER_HEIGHT_DP.dp
 
     BoxWithConstraints(
@@ -787,16 +789,13 @@ private fun LibraryIndexLane(
         ).dp
         val capsuleHeight = (indexBarHeight + dividerHeight + laneWidth).coerceAtMost(maxHeight)
 
-        UiEffectSurface(
+        Surface(
             shape = CircleShape,
-            baseColor = capsuleBase,
-            accentColor = primaryColor,
-            defaultBorder = BorderStroke(
-                FLOATING_CHROME_BORDER_WIDTH,
-                primaryColor.copy(alpha = FLOATING_CHROME_BORDER_ALPHA)
+            color = capsuleBase,
+            border = BorderStroke(
+                0.75.dp,
+                primaryColor.copy(alpha = 0.14f)
             ),
-            cornerRadiusHintDp = laneWidth / 2,
-            isFloatingChrome = true,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(capsuleHeight)
@@ -814,10 +813,10 @@ private fun LibraryIndexLane(
                     )
                     Box(
                         modifier = Modifier
-                            .padding(horizontal = 8.dp)
+                            .padding(horizontal = 6.dp)
                             .fillMaxWidth()
                             .height(dividerHeight)
-                            .background(primaryColor.copy(alpha = FLOATING_CHROME_BORDER_ALPHA))
+                            .background(primaryColor.copy(alpha = 0.14f))
                     )
                 }
 
@@ -840,10 +839,10 @@ private fun LibraryIndexLane(
                 if (!buttonsOnTop) {
                     Box(
                         modifier = Modifier
-                            .padding(horizontal = 8.dp)
+                            .padding(horizontal = 6.dp)
                             .fillMaxWidth()
                             .height(dividerHeight)
-                            .background(primaryColor.copy(alpha = FLOATING_CHROME_BORDER_ALPHA))
+                            .background(primaryColor.copy(alpha = 0.14f))
                     )
                     AlphabetIndexMenuCap(
                         size = laneWidth,
@@ -863,12 +862,11 @@ private fun LibraryMenuOrbButton(
     isTablet: Boolean,
     primaryColor: Color,
     surfaceColor: Color,
-    useBackdrop: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val haptic = LocalHapticFeedback.current
-    UiEffectFloatingButton(
+    FloatingChromeButton(
         onClick = {
             haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
             onClick()
@@ -877,7 +875,6 @@ private fun LibraryMenuOrbButton(
         surfaceColor = surfaceColor,
         size = size,
         shadowElevation = 4.dp,
-        useBackdrop = useBackdrop,
         modifier = modifier
     ) {
         Icon(
@@ -956,7 +953,7 @@ internal data class AlphabetIndexBarMetrics(
 )
 
 internal const val ALPHABET_INDEX_VERTICAL_INNER_PADDING_DP = 6f
-internal const val ALPHABET_INDEX_DIVIDER_HEIGHT_DP = 2f
+internal const val ALPHABET_INDEX_DIVIDER_HEIGHT_DP = 1f
 
 internal fun resolveAlphabetIndexCapsuleAlignment(): Alignment = Alignment.TopCenter
 
@@ -991,8 +988,8 @@ internal fun computeAlphabetIndexBarMetrics(
     val preferredSlotDp = if (isTablet) 24f else 22f
     val barHeightDp = minOf(safeAvailable, safeCount * preferredSlotDp).coerceAtLeast(1f)
     val slotHeightDp = (barHeightDp / safeCount).coerceAtLeast(1f)
-    val maxNormalDp = if (isTablet) 18f else 16f
-    val maxSelectedDp = if (isTablet) 22f else 20f
+    val maxNormalDp = if (isTablet) 16f else 14f
+    val maxSelectedDp = if (isTablet) 19f else 17f
     val normalScale = if (isTablet) 0.78f else 0.84f
     val selectedScale = if (isTablet) 0.94f else 0.96f
     val minNormalDp = if (isTablet) 7f else 9f
@@ -1225,7 +1222,6 @@ fun ComposeAlphabetIndexBar(
 
     val density = LocalDensity.current
     val haptic = LocalHapticFeedback.current
-    val uiEffect = LocalUiEffect.current
     val baseTextStyle = LocalTextStyle.current.copy(
         lineHeight = TextUnit.Unspecified,
         platformStyle = PlatformTextStyle(includeFontPadding = false),
@@ -1237,8 +1233,7 @@ fun ComposeAlphabetIndexBar(
 
     val containerBase = resolveNavigationChromeContainerColor(
         surfaceColor = surfaceColor,
-        primaryColor = primaryColor,
-        uiEffectEnabled = uiEffect.isEnabled
+        primaryColor = primaryColor
     )
 
     var isDragging by remember { mutableStateOf(false) }
@@ -1289,7 +1284,7 @@ fun ComposeAlphabetIndexBar(
         label = "alphabetIndexIndicatorColor"
     )
 
-    val horizontalInnerPadding = 4.dp
+    val horizontalInnerPadding = 3.dp
     val verticalInnerPadding = ALPHABET_INDEX_VERTICAL_INNER_PADDING_DP.dp
 
     BoxWithConstraints(
@@ -1303,7 +1298,7 @@ fun ComposeAlphabetIndexBar(
             isTablet = isTablet
         )
         val barWidth = maxWidth
-        val barCornerRadius = (barWidth / 2).coerceAtLeast(16.dp)
+        val barCornerRadius = (barWidth / 2).coerceAtLeast(15.dp)
         val innerWidth = (barWidth - horizontalInnerPadding * 2).coerceAtLeast(1.dp)
         val slotHeightDp = (metrics.barHeightDp / items.size).dp
         val pillHeight = slotHeightDp.coerceIn(12.dp, innerWidth)
@@ -1514,16 +1509,13 @@ fun ComposeAlphabetIndexBar(
         }
 
         if (drawContainerSurface) {
-            UiEffectSurface(
+            Surface(
                 shape = RoundedCornerShape(barCornerRadius),
-                baseColor = containerBase,
-                accentColor = primaryColor,
-                defaultBorder = BorderStroke(
-                    FLOATING_CHROME_BORDER_WIDTH,
-                    primaryColor.copy(alpha = FLOATING_CHROME_BORDER_ALPHA)
+                color = lerp(surfaceColor, primaryColor, 0.06f),
+                border = BorderStroke(
+                    0.75.dp,
+                    primaryColor.copy(alpha = 0.14f)
                 ),
-                cornerRadiusHintDp = barCornerRadius,
-                isFloatingChrome = true,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(capsuleHeightDp)
@@ -1570,7 +1562,7 @@ private fun AlphabetIndexMenuCap(
             painter = painterResource(R.drawable.ic_tune_24dp),
             contentDescription = stringResource(R.string.menu_label),
             tint = primaryColor,
-            modifier = Modifier.size(if (isTablet) 22.dp else 20.dp)
+            modifier = Modifier.size(if (isTablet) 18.dp else 16.dp)
         )
     }
 }
@@ -1617,6 +1609,16 @@ private fun rememberPaletteColorForCard(
     return palette
 }
 
+internal fun formatInlineMetadata(subtitle: String, subtitle2: String?): String {
+    val first = subtitle.trim()
+    val second = subtitle2?.trim().orEmpty()
+    return when {
+        first.isNotEmpty() && second.isNotEmpty() -> "$first • $second"
+        first.isNotEmpty() -> first
+        else -> second
+    }
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun LibraryMediaItem(
@@ -1659,18 +1661,25 @@ fun LibraryMediaItem(
         null
     }
 
+    val combinedMetadata = remember(subtitle, subtitle2) {
+        formatInlineMetadata(subtitle, subtitle2)
+    }
+
     when (style) {
         LibraryItemStyle.ListRow -> {
-            val rowShape = RoundedCornerShape(12.dp)
+            val rowShape = RoundedCornerShape(14.dp)
+            val rowBg = when {
+                isChecked || masterActive -> primaryColor.copy(alpha = 0.11f)
+                isPlayingIndicatorVisible -> primaryColor.copy(alpha = 0.07f)
+                else -> Color.Transparent
+            }
+            val artShape = RoundedCornerShape(12.dp)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(
-                        horizontal = if (isTablet) 5.dp else 0.dp,
-                        vertical = 5.dp
-                    )
+                    .padding(horizontal = if (isTablet) 14.dp else 10.dp, vertical = 2.dp)
                     .clip(rowShape)
-                    .background(Color.Transparent, rowShape)
+                    .background(rowBg, rowShape)
                     .then(
                         if (highlightBorder != null) {
                             Modifier.border(highlightBorder, rowShape)
@@ -1679,49 +1688,42 @@ fun LibraryMediaItem(
                         }
                     )
                     .then(clickModifier)
-                    .padding(4.dp),
+                    .padding(start = 8.dp, end = 4.dp, top = 7.dp, bottom = 7.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 LibraryArtworkBox(
                     model = model,
                     placeholderIcon = placeholderIcon,
-                    shape = CircleShape,
+                    shape = artShape,
                     showPlayingEq = isPlayingIndicatorVisible,
                     isChecked = isChecked,
                     primaryColor = primaryColor,
                     surfaceColor = surfaceColor,
-                    modifier = Modifier.size(73.dp)
+                    modifier = Modifier
+                        .size(if (isTablet) 58.dp else 54.dp)
+                        .border(0.75.dp, primaryColor.copy(alpha = 0.12f), artShape)
                 )
 
                 Column(
                     modifier = Modifier
                         .weight(1f)
-                        .padding(start = 16.dp),
+                        .padding(start = 14.dp, end = 4.dp),
                     verticalArrangement = Arrangement.Center
                 ) {
                     Text(
                         text = title,
                         style = MaterialTheme.typography.titleMedium,
+                        fontWeight = if (isPlayingIndicatorVisible) FontWeight.Bold else FontWeight.SemiBold,
                         color = primaryColor,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                    if (subtitle.isNotEmpty()) {
-                        Spacer(Modifier.height(4.dp))
+                    if (combinedMetadata.isNotEmpty()) {
+                        Spacer(Modifier.height(2.dp))
                         Text(
-                            text = subtitle,
-                            style = MaterialTheme.typography.titleSmall,
-                            color = primaryColor,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                    if (!subtitle2.isNullOrEmpty()) {
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            text = subtitle2,
+                            text = combinedMetadata,
                             style = MaterialTheme.typography.bodyMedium,
-                            color = primaryColor,
+                            color = primaryColor.copy(alpha = 0.66f),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -1734,12 +1736,13 @@ fun LibraryMediaItem(
                             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                             onMenuClick()
                         },
-                        modifier = Modifier.size(width = 36.dp, height = 48.dp)
+                        modifier = Modifier.size(width = 36.dp, height = 44.dp)
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.ic_more_vert_24dp),
                             contentDescription = stringResource(R.string.menu_label),
-                            tint = primaryColor
+                            tint = primaryColor.copy(alpha = 0.68f),
+                            modifier = Modifier.size(20.dp)
                         )
                     }
                 }
@@ -1747,85 +1750,77 @@ fun LibraryMediaItem(
         }
 
         LibraryItemStyle.GridNormal -> {
-            val shape = RoundedCornerShape(12.dp)
-            Box(
+            val tileShape = RoundedCornerShape(14.dp)
+            val artShape = RoundedCornerShape(14.dp)
+            val captionSubtitle = subtitle.ifEmpty { subtitle2.orEmpty() }
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(4.dp)
-                    .clip(shape)
-                    .background(Color.Transparent, shape)
-                    .then(
-                        if (highlightBorder != null) {
-                            Modifier.border(highlightBorder, shape)
-                        } else {
-                            Modifier
-                        }
-                    )
+                    .padding(5.dp)
+                    .clip(tileShape)
                     .then(clickModifier)
             ) {
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .aspectRatio(1f)
-                    ) {
-                        LibraryArtworkBox(
-                            model = model,
-                            placeholderIcon = placeholderIcon,
-                            shape = CircleShape,
-                            showPlayingEq = isPlayingIndicatorVisible,
-                            isChecked = isChecked,
-                            primaryColor = primaryColor,
-                            surfaceColor = surfaceColor,
-                            modifier = Modifier.fillMaxSize()
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .aspectRatio(1f)
+                        .clip(artShape)
+                        .border(
+                            width = if (isChecked || masterActive) 2.5.dp else 0.75.dp,
+                            color = if (isChecked || masterActive) primaryColor else primaryColor.copy(alpha = 0.14f),
+                            shape = artShape
                         )
+                ) {
+                    LibraryArtworkBox(
+                        model = model,
+                        placeholderIcon = placeholderIcon,
+                        shape = artShape,
+                        showPlayingEq = isPlayingIndicatorVisible,
+                        isChecked = isChecked,
+                        primaryColor = primaryColor,
+                        surfaceColor = surfaceColor,
+                        modifier = Modifier.fillMaxSize()
+                    )
 
-                        if (showMenuButton && !isChecked && onMenuClick != null) {
-                            GridOverlayMenuButton(
-                                containerColor = colorResource(R.color.alpha_surface_container),
-                                iconColor = surfaceColor,
-                                onClick = {
-                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    onMenuClick()
-                                },
-                                modifier = Modifier.align(Alignment.BottomEnd)
-                            )
-                        }
+                    if (showMenuButton && !isChecked && onMenuClick != null) {
+                        GridOverlayMenuButton(
+                            containerColor = Color.Black.copy(alpha = 0.46f),
+                            iconColor = Color.White,
+                            size = 26.dp,
+                            iconSize = 15.dp,
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                onMenuClick()
+                            },
+                            modifier = Modifier
+                                .align(Alignment.BottomEnd)
+                                .padding(6.dp)
+                        )
                     }
+                }
 
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(8.dp)
-                    ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 2.dp, end = 2.dp, top = 7.dp, bottom = 4.dp)
+                ) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = primaryColor,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    if (captionSubtitle.isNotEmpty()) {
+                        Spacer(Modifier.height(2.dp))
                         Text(
-                            text = title,
-                            style = MaterialTheme.typography.bodyLarge,
-                            fontWeight = FontWeight.Bold,
-                            color = primaryColor,
+                            text = captionSubtitle,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = primaryColor.copy(alpha = 0.65f),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
-                        if (subtitle.isNotEmpty()) {
-                            Spacer(Modifier.height(4.dp))
-                            Text(
-                                text = subtitle,
-                                style = MaterialTheme.typography.titleSmall,
-                                color = primaryColor,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                        if (!subtitle2.isNullOrEmpty()) {
-                            Spacer(Modifier.height(4.dp))
-                            Text(
-                                text = subtitle2,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = primaryColor,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
                     }
                 }
             }
@@ -1840,11 +1835,15 @@ fun LibraryMediaItem(
                 enabled = isColored
             )
             val cardShape = RoundedCornerShape(18.dp)
+            val artShape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp)
+            val tonalSurface = remember(surfaceColor, primaryColor) {
+                lerp(surfaceColor, primaryColor, 0.06f)
+            }
 
             val targetBgColor = if (isColored && palette != null) {
                 Color(palette.backgroundColor)
             } else {
-                surfaceColor
+                tonalSurface
             }
             val targetTitleColor = if (isColored && palette != null) {
                 Color(palette.primaryTextColor)
@@ -1854,108 +1853,176 @@ fun LibraryMediaItem(
             val targetSecondaryColor = if (isColored && palette != null) {
                 Color(palette.secondaryTextColor)
             } else {
-                primaryColor
+                primaryColor.copy(alpha = 0.68f)
             }
             val bgColor by animateColorAsState(targetBgColor, label = "cardBg")
             val titleColor by animateColorAsState(targetTitleColor, label = "cardTitle")
             val secondaryColor by animateColorAsState(targetSecondaryColor, label = "cardSub")
 
             val cardBorder = when {
-                isChecked -> BorderStroke(3.dp, primaryColor)
-                masterActive -> BorderStroke(3.dp, primaryColor)
-                !isColored -> BorderStroke(1.dp, primaryColor)
+                isChecked || masterActive -> BorderStroke(2.5.dp, primaryColor)
+                !isColored -> BorderStroke(0.75.dp, primaryColor.copy(alpha = 0.14f))
                 else -> null
             }
 
-            UiEffectSurface(
+            Surface(
                 shape = cardShape,
-                baseColor = bgColor,
-                accentColor = if (isColored && palette != null) titleColor else primaryColor,
-                defaultBorder = cardBorder,
-                cornerRadiusHintDp = 18.dp,
+                color = bgColor,
+                border = cardBorder,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(4.dp)
+                    .padding(5.dp)
                     .clip(cardShape)
                     .then(clickModifier)
             ) {
-                Box(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.fillMaxWidth()) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .aspectRatio(1f)
-                        ) {
-                            LibraryArtworkBox(
-                                model = model,
-                                placeholderIcon = placeholderIcon,
-                                shape = CircleShape,
-                                showPlayingEq = isPlayingIndicatorVisible,
-                                isChecked = isChecked,
-                                primaryColor = primaryColor,
-                                surfaceColor = surfaceColor,
-                                modifier = Modifier.fillMaxSize()
-                            )
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .aspectRatio(1f)
+                    ) {
+                        LibraryArtworkBox(
+                            model = model,
+                            placeholderIcon = placeholderIcon,
+                            shape = artShape,
+                            showPlayingEq = isPlayingIndicatorVisible,
+                            isChecked = isChecked,
+                            primaryColor = primaryColor,
+                            surfaceColor = surfaceColor,
+                            modifier = Modifier.fillMaxSize()
+                        )
 
-                            if (showMenuButton && !isChecked && onMenuClick != null) {
-                                val menuBg = if (isColored && palette != null) {
-                                    Color(palette.primaryTextColor).copy(alpha = 0.85f)
-                                } else {
-                                    colorResource(R.color.alpha_surface_container)
-                                }
-                                val menuIconTint = if (isColored && palette != null) {
-                                    Color(palette.backgroundColor).copy(alpha = 0.85f)
-                                } else {
-                                    surfaceColor
-                                }
-                                GridOverlayMenuButton(
-                                    containerColor = menuBg,
-                                    iconColor = menuIconTint,
-                                    onClick = {
-                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                        onMenuClick()
-                                    },
-                                    modifier = Modifier
-                                        .align(Alignment.BottomEnd)
-                                        .padding(4.dp)
-                                )
+                        if (showMenuButton && !isChecked && onMenuClick != null) {
+                            val menuBg = if (isColored && palette != null) {
+                                Color(palette.backgroundColor).copy(alpha = 0.72f)
+                            } else {
+                                Color.Black.copy(alpha = 0.48f)
                             }
+                            val menuIconTint = if (isColored && palette != null) {
+                                Color(palette.primaryTextColor)
+                            } else {
+                                Color.White
+                            }
+                            GridOverlayMenuButton(
+                                containerColor = menuBg,
+                                iconColor = menuIconTint,
+                                size = 30.dp,
+                                iconSize = 16.dp,
+                                onClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    onMenuClick()
+                                },
+                                modifier = Modifier
+                                    .align(Alignment.BottomEnd)
+                                    .padding(8.dp)
+                            )
                         }
+                    }
 
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(12.dp)
-                        ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 10.dp)
+                    ) {
+                        Text(
+                            text = title,
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = titleColor,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        if (combinedMetadata.isNotEmpty()) {
+                            Spacer(Modifier.height(3.dp))
                             Text(
-                                text = title,
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = titleColor,
+                                text = combinedMetadata,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = secondaryColor,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
-                            if (subtitle.isNotEmpty()) {
-                                Spacer(Modifier.height(4.dp))
-                                Text(
-                                    text = subtitle,
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = secondaryColor,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                        }
+                    }
+                }
+            }
+        }
+
+        LibraryItemStyle.GridMosaic -> {
+            val shape = RoundedCornerShape(10.dp)
+            val mosaicSubtitle = subtitle.ifEmpty { subtitle2.orEmpty() }
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(2.5.dp)
+                    .aspectRatio(1f)
+                    .clip(shape)
+                    .border(
+                        width = if (isChecked || masterActive) 2.5.dp else 0.5.dp,
+                        color = if (isChecked || masterActive) primaryColor else primaryColor.copy(alpha = 0.12f),
+                        shape = shape
+                    )
+                    .then(clickModifier)
+            ) {
+                LibraryArtworkBox(
+                    model = model,
+                    placeholderIcon = placeholderIcon,
+                    shape = shape,
+                    showPlayingEq = isPlayingIndicatorVisible,
+                    isChecked = isChecked,
+                    primaryColor = primaryColor,
+                    surfaceColor = surfaceColor,
+                    modifier = Modifier.fillMaxSize()
+                )
+
+                if (showMenuButton && !isChecked && onMenuClick != null) {
+                    GridOverlayMenuButton(
+                        containerColor = Color.Black.copy(alpha = 0.42f),
+                        iconColor = Color.White,
+                        size = 24.dp,
+                        iconSize = 14.dp,
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            onMenuClick()
+                        },
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(5.dp)
+                    )
+                }
+
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .background(
+                            Brush.verticalGradient(
+                                colorStops = arrayOf(
+                                    0.0f to Color.Transparent,
+                                    0.32f to Color.Black.copy(alpha = 0.25f),
+                                    0.74f to Color.Black.copy(alpha = 0.65f),
+                                    1.0f to Color.Black.copy(alpha = 0.86f)
                                 )
-                            }
-                            if (!subtitle2.isNullOrEmpty()) {
-                                Spacer(Modifier.height(4.dp))
-                                Text(
-                                    text = subtitle2,
-                                    style = MaterialTheme.typography.titleSmall,
-                                    color = secondaryColor,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
+                            )
+                        )
+                        .padding(start = 7.dp, end = 7.dp, top = 16.dp, bottom = 6.dp)
+                ) {
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        Text(
+                            text = title,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        if (mosaicSubtitle.isNotEmpty()) {
+                            Text(
+                                text = mosaicSubtitle,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = Color.White.copy(alpha = 0.78f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
                     }
                 }
@@ -2087,21 +2154,25 @@ fun LibraryFolderRowItem(
 
     val masterActive = !isChecked && isMasterSelected
     val highlightBorder = if (isChecked || masterActive) {
-        BorderStroke(2.dp, primaryColor)
+        BorderStroke(1.5.dp, primaryColor.copy(alpha = 0.72f))
     } else {
         null
     }
 
-    val imageSize: Dp = if (isMasterDetailRow) 44.dp else 73.dp
-    val horizontalMargin: Dp = if (isMasterDetailRow) 4.dp else 12.dp
-    val verticalMargin: Dp = if (isMasterDetailRow) 3.dp else 5.dp
+    val imageSize: Dp = if (isMasterDetailRow) 44.dp else 52.dp
+    val horizontalMargin: Dp = if (isMasterDetailRow) 4.dp else 10.dp
+    val verticalMargin: Dp = 2.dp
+    val artShape = RoundedCornerShape(12.dp)
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = horizontalMargin, vertical = verticalMargin)
             .clip(rowShape)
-            .background(Color.Transparent, rowShape)
+            .background(
+                if (isChecked || masterActive) primaryColor.copy(alpha = 0.08f) else Color.Transparent,
+                rowShape
+            )
             .then(
                 if (highlightBorder != null) {
                     Modifier.border(highlightBorder, rowShape)
@@ -2121,17 +2192,16 @@ fun LibraryFolderRowItem(
                 }
             )
             .padding(
-                vertical = if (isMasterDetailRow) 6.dp else 4.dp,
-                horizontal = 4.dp
+                vertical = if (isMasterDetailRow) 6.dp else 5.dp,
+                horizontal = 6.dp
             ),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (isSongItem) {
-            val artShape = if (isChecked) CircleShape else RoundedCornerShape(6.dp)
             LibraryArtworkBox(
                 model = model,
                 placeholderIcon = iconRes,
-                shape = artShape,
+                shape = if (isChecked) CircleShape else artShape,
                 showPlayingEq = false,
                 isChecked = isChecked,
                 primaryColor = primaryColor,
@@ -2142,14 +2212,9 @@ fun LibraryFolderRowItem(
             Box(
                 modifier = Modifier
                     .size(imageSize)
-                    .then(
-                        if (isChecked) {
-                            Modifier
-                                .clip(CircleShape)
-                                .background(primaryColor)
-                        } else {
-                            Modifier
-                        }
+                    .clip(if (isChecked) CircleShape else artShape)
+                    .background(
+                        if (isChecked) primaryColor else primaryColor.copy(alpha = 0.08f)
                     ),
                 contentAlignment = Alignment.Center
             ) {
@@ -2158,14 +2223,14 @@ fun LibraryFolderRowItem(
                         painter = painterResource(R.drawable.ic_check_24dp),
                         contentDescription = null,
                         tint = surfaceColor,
-                        modifier = Modifier.size(if (isMasterDetailRow) 22.dp else 28.dp)
+                        modifier = Modifier.size(if (isMasterDetailRow) 20.dp else 24.dp)
                     )
                 } else if (iconRes != 0) {
                     Icon(
                         painter = painterResource(iconRes),
                         contentDescription = null,
                         tint = primaryColor,
-                        modifier = Modifier.size(if (isMasterDetailRow) 24.dp else 32.dp)
+                        modifier = Modifier.size(if (isMasterDetailRow) 22.dp else 26.dp)
                     )
                 }
             }
@@ -2174,27 +2239,22 @@ fun LibraryFolderRowItem(
         Column(
             modifier = Modifier
                 .weight(1f)
-                .padding(start = if (isMasterDetailRow) 8.dp else 16.dp),
-            verticalArrangement = Arrangement.Center
+                .padding(start = if (isMasterDetailRow) 10.dp else 12.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = if (isMasterDetailRow) FontWeight.Bold else FontWeight.Normal,
+                fontWeight = FontWeight.SemiBold,
                 color = primaryColor,
                 maxLines = if (isMasterDetailRow) 2 else 1,
                 overflow = TextOverflow.Ellipsis
             )
             if (!subtitle.isNullOrEmpty()) {
-                Spacer(Modifier.height(if (isMasterDetailRow) 2.dp else 4.dp))
                 Text(
                     text = subtitle,
-                    style = if (isMasterDetailRow) {
-                        MaterialTheme.typography.bodySmall
-                    } else {
-                        MaterialTheme.typography.titleSmall
-                    },
-                    color = primaryColor.copy(alpha = if (isMasterDetailRow) 0.75f else 1f),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = primaryColor.copy(alpha = 0.66f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -2207,12 +2267,12 @@ fun LibraryFolderRowItem(
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                     onMenuClick()
                 },
-                modifier = Modifier.size(width = 36.dp, height = 48.dp)
+                modifier = Modifier.size(width = 36.dp, height = 44.dp)
             ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_more_vert_24dp),
                     contentDescription = stringResource(R.string.menu_label),
-                    tint = primaryColor
+                    tint = primaryColor.copy(alpha = 0.66f)
                 )
             }
         }
@@ -2230,47 +2290,52 @@ private fun LibraryArtworkBox(
     surfaceColor: Color,
     modifier: Modifier = Modifier
 ) {
+    val placeholderBg = remember(surfaceColor, primaryColor) {
+        lerp(surfaceColor, primaryColor, 0.08f)
+    }
     Box(
-        modifier = modifier.clip(shape),
+        modifier = modifier
+            .clip(shape)
+            .background(placeholderBg, shape),
         contentAlignment = Alignment.Center
     ) {
+        val placeholder = rememberMediaPlaceholderPainter(placeholderIcon)
+        AsyncImage(
+            model = model,
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            placeholder = placeholder,
+            error = placeholder,
+            modifier = Modifier.fillMaxSize()
+        )
+
         if (showPlayingEq) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(primaryColor, CircleShape),
+                    .background(primaryColor.copy(alpha = 0.74f), shape),
                 contentAlignment = Alignment.Center
             ) {
                 AnimatedEqBars(
                     color = surfaceColor,
                     isPlaying = true,
-                    modifier = Modifier.size(32.dp, 24.dp)
+                    modifier = Modifier.size(26.dp, 20.dp)
                 )
             }
-        } else {
-            val placeholder = rememberMediaPlaceholderPainter(placeholderIcon)
-            AsyncImage(
-                model = model,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                placeholder = placeholder,
-                error = placeholder,
-                modifier = Modifier.fillMaxSize()
-            )
         }
 
         if (isChecked) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(primaryColor.copy(alpha = 0.55f)),
+                    .background(primaryColor.copy(alpha = 0.58f), shape),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_check_24dp),
                     contentDescription = null,
                     tint = surfaceColor,
-                    modifier = Modifier.size(28.dp)
+                    modifier = Modifier.size(24.dp)
                 )
             }
         }
@@ -2282,20 +2347,22 @@ private fun GridOverlayMenuButton(
     containerColor: Color,
     iconColor: Color,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    size: Dp = 30.dp,
+    iconSize: Dp = 16.dp
 ) {
     Surface(
         onClick = onClick,
         shape = CircleShape,
         color = containerColor,
-        modifier = modifier.size(38.dp)
+        modifier = modifier.size(size)
     ) {
         Box(contentAlignment = Alignment.Center) {
             Icon(
                 painter = painterResource(R.drawable.ic_more_vert_24dp),
                 contentDescription = stringResource(R.string.menu_label),
                 tint = iconColor,
-                modifier = Modifier.size(20.dp)
+                modifier = Modifier.size(iconSize)
             )
         }
     }

@@ -97,9 +97,7 @@ import com.ttop.audiodeck.ui.theme.SideBTheme
 import com.ttop.audiodeck.util.CUSTOM_HIGHLIGHT
 import com.ttop.audiodeck.util.CUSTOM_PRIMARY
 import com.ttop.audiodeck.util.CUSTOM_SURFACE
-import com.ttop.audiodeck.util.EXPERIENCE_MODE
 import com.ttop.audiodeck.util.GeneralTheme
-import com.ttop.audiodeck.util.HIDE_NAV_LABELS
 import com.ttop.audiodeck.util.LIBRARY_CATEGORIES
 import com.ttop.audiodeck.util.MINI_PLAYER_ALBUM_COLORS
 import com.ttop.audiodeck.util.NAV_RAIL_EXPANDED
@@ -159,7 +157,6 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
     protected var selectedNavDestinationIdState by mutableIntStateOf(CategoryInfo.Category.Home.id)
     private var navChromeVisibleState by mutableStateOf(true)
     private var navRailExpandedState by mutableStateOf(Preferences.navRailExpanded)
-    private var hideNavLabelsState by mutableStateOf(Preferences.hideNavLabels)
     private var playerExpandProgressState by mutableFloatStateOf(0f)
     private var floatingNavBarHeightPx: Int = 0
 
@@ -375,7 +372,6 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
         if (!::binding.isInitialized) return
         Preferences.registerOnSharedPreferenceChangeListener(this)
         navRailExpandedState = Preferences.navRailExpanded
-        hideNavLabelsState = Preferences.hideNavLabels
         val shouldOpenOnResume = App.consumeOpenPlayerOnResume()
         if (binding.sheetView.state == STATE_EXPANDED) {
             playerExpandProgressState = 1f
@@ -447,7 +443,7 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
                         selectedDestinationId = selectedNavDestinationIdState,
                         visible = navChromeVisibleState,
                         expandProgress = playerExpandProgressState,
-                        hideLabels = hideNavLabelsState,
+                        hideLabels = true,
                         surfaceColor = surface,
                         primaryColor = primary,
                         onSelectTab = { category -> onNavigationTabSelected(category) },
@@ -984,8 +980,6 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
 
             NAV_RAIL_EXPANDED -> navRailExpandedState = Preferences.navRailExpanded
 
-            HIDE_NAV_LABELS -> hideNavLabelsState = Preferences.hideNavLabels
-
             NOW_PLAYING_SCREEN,
             NOW_PLAYING_SCREEN_FOLDABLE,
             UNIFIED_NPS,
@@ -1041,20 +1035,6 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
                 updateSlidingPanelBackground()
                 if (!isHiddenByDestination) {
                     hideBottomSheet(shouldHideBottomSheet(), animate = true)
-                }
-            }
-
-            EXPERIENCE_MODE -> {
-                binding.root.post {
-                    if (!isFinishing && !isDestroyed) {
-                        chooseFragmentForTheme()
-                        updateSlidingPanelHeight()
-                        updateSlidingPanelBackground()
-                        updateSideQueueVisibility()
-                        if (!isHiddenByDestination) {
-                            hideBottomSheet(shouldHideBottomSheet(), animate = true)
-                        }
-                    }
                 }
             }
         }

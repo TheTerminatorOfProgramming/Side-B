@@ -160,7 +160,6 @@ fun CoverLyricsScreen(
     lyricsViewModel: LyricsViewModel,
     playerViewModel: PlayerViewModel = koinActivityViewModel(),
     nowPlayingScreen: NowPlayingScreen = Preferences.nowPlayingScreen,
-    isLimitedExperience: Boolean = false,
     bottomOverlayPadding: Dp = 0.dp,
     onEditorClick: () -> Unit,
     onTagClick: () -> Unit,
@@ -313,38 +312,36 @@ fun CoverLyricsScreen(
                         .padding(top = 12.dp)
                 )
 
-                if (!isLimitedExperience) {
-                    val interactionSource1 = remember { MutableInteractionSource() }
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.BottomStart)
-                            .padding(buttonHorizontalPadding, 0.dp, 0.dp, buttonPosition)
-                            .size(42.dp)
-                            .clip(CircleShape)
-                            .background(buttonContainerColor, CircleShape)
-                            .combinedClickable(
-                                interactionSource = interactionSource1,
-                                indication = ripple(color = buttonContentColor),
-                                onClick = {
-                                    hapticFeedback.performHapticFeedback(HapticFeedbackType.ContextClick)
-                                    onEditorClick()
-                                },
-                                onLongClick = {
-                                    hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    onTagClick()
-                                }
-                            ),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_edit_note_24dp),
-                            contentDescription = stringResource(R.string.action_lyrics_editor),
-                            tint = buttonContentColor
-                        )
-                    }
+                val interactionSource1 = remember { MutableInteractionSource() }
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(buttonHorizontalPadding, 0.dp, 0.dp, buttonPosition)
+                        .size(42.dp)
+                        .clip(CircleShape)
+                        .background(buttonContainerColor, CircleShape)
+                        .combinedClickable(
+                            interactionSource = interactionSource1,
+                            indication = ripple(color = buttonContentColor),
+                            onClick = {
+                                hapticFeedback.performHapticFeedback(HapticFeedbackType.ContextClick)
+                                onEditorClick()
+                            },
+                            onLongClick = {
+                                hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
+                                onTagClick()
+                            }
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_edit_note_24dp),
+                        contentDescription = stringResource(R.string.action_lyrics_editor),
+                        tint = buttonContentColor
+                    )
                 }
 
-                if (!isLimitedExperience && uiState is LyricsUiState.Synced) {
+                if (uiState is LyricsUiState.Synced) {
                     val interactionSource2 = remember { MutableInteractionSource() }
                     Box(
                         modifier = Modifier
@@ -374,7 +371,7 @@ fun CoverLyricsScreen(
                     }
                 }
 
-                if (!isLimitedExperience && uiState is LyricsUiState.Synced && showDelayControls) {
+                if (uiState is LyricsUiState.Synced && showDelayControls) {
                     var isGlobalDelay by remember { mutableStateOf(Preferences.useGlobalLyricsDelay) }
                     var delayMs by remember(uiState, isGlobalDelay) {
                         mutableLongStateOf(

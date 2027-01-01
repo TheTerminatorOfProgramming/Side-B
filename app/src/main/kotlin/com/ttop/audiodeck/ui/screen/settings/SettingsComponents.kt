@@ -98,16 +98,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.resources.colorControlHighlight
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.surfaceColor
-import com.ttop.audiodeck.ui.component.compose.ApplyDialogWindowUiEffect
 import com.ttop.audiodeck.ui.component.compose.DialogListItemWithRadio
-import com.ttop.audiodeck.ui.component.compose.UiEffectSurface
+import com.ttop.audiodeck.ui.component.compose.rememberDeviceBottomCornerRadius
 import com.ttop.audiodeck.ui.component.compose.rememberHostModalBottomSheetProperties
 import com.ttop.audiodeck.util.GeneralTheme
-import com.ttop.audiodeck.util.Preferences
 import kotlin.math.roundToInt
 
 /**
@@ -812,14 +809,11 @@ fun SettingsBottomSearchBar(
     val haptic = LocalHapticFeedback.current
     val keyboardController = LocalSoftwareKeyboardController.current
 
-    UiEffectSurface(
+    Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(28.dp),
-        baseColor = colors.surface,
-        accentColor = colors.primary,
-        defaultBorder = BorderStroke(2.dp, colors.primary),
-        cornerRadiusHintDp = 28.dp,
-        useBackdrop = true
+        color = colors.surface,
+        border = BorderStroke(2.dp, colors.primary)
     ) {
         Row(
             modifier = Modifier
@@ -901,8 +895,7 @@ fun SettingsSingleChoiceBottomSheet(
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
-    val isPreview = LocalInspectionMode.current
-    val bottomCorner = if (isPreview || context.isTablet()) 0.dp else Preferences.bottomSheetCornerRadius.dp
+    val bottomCorner = rememberDeviceBottomCornerRadius(context)
     val selectedIndex = remember(choice.options, choice.selectedValue) {
         choice.options.indexOfFirst { it.value == choice.selectedValue }.coerceAtLeast(0)
     }
@@ -920,15 +913,10 @@ fun SettingsSingleChoiceBottomSheet(
         tonalElevation = 0.dp,
         properties = rememberHostModalBottomSheetProperties()
     ) {
-        ApplyDialogWindowUiEffect()
-
-        UiEffectSurface(
+        Surface(
             modifier = Modifier.fillMaxWidth(),
-            baseColor = colors.surface,
-            accentColor = colors.primary,
-            defaultBorder = BorderStroke(4.dp, colors.primary),
-            cornerRadiusHintDp = 28.dp,
-            isBottomSheet = true,
+            color = colors.surface,
+            border = BorderStroke(4.dp, colors.primary),
             shape = RoundedCornerShape(
                 topStart = 28.dp,
                 topEnd = 28.dp,

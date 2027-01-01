@@ -42,7 +42,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -67,16 +66,13 @@ import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.extensions.utilities.buildInfoString
 import com.ttop.audiodeck.ui.component.compose.DetailFloatingBottomControls
-import com.ttop.audiodeck.ui.component.compose.LocalUiEffectBackdrop
 import com.ttop.audiodeck.ui.component.compose.MediaDetailAlbumCard
 import com.ttop.audiodeck.ui.component.compose.MediaDetailHeroHeader
 import com.ttop.audiodeck.ui.component.compose.MediaDetailSectionHeader
 import com.ttop.audiodeck.ui.component.compose.MediaDetailSongRow
 import com.ttop.audiodeck.ui.component.compose.MediaDetailWikiSection
 import com.ttop.audiodeck.ui.component.compose.rememberDetailBottomClearance
-import com.ttop.audiodeck.ui.component.compose.rememberUiEffectBackdropState
 import com.ttop.audiodeck.ui.component.compose.shouldUseSplitTabletHeader
-import com.ttop.audiodeck.ui.component.compose.uiEffectBackdropSource
 
 @Composable
 fun AlbumDetailScreen(
@@ -165,17 +161,13 @@ fun AlbumDetailScreen(
             WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)
         }
     ) { innerPadding ->
-        val backdropState = rememberUiEffectBackdropState()
-        CompositionLocalProvider(LocalUiEffectBackdrop provides backdropState) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
             Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .uiEffectBackdropSource(backdropState)
+                modifier = Modifier.fillMaxSize()
             ) {
             if (isLoading) {
                 CircularProgressIndicator(
@@ -353,7 +345,6 @@ fun AlbumDetailScreen(
                 },
                 onOverflowClick = onOverflowClick
             )
-        }
         }
     }
 }

@@ -24,11 +24,18 @@ import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.DefaultAudioSink
 import com.ttop.audiodeck.playback.processor.BalanceAudioProcessor
+import com.ttop.audiodeck.playback.processor.ClipGuardAudioProcessor
+import com.ttop.audiodeck.playback.processor.CrossfeedAudioProcessor
+import com.ttop.audiodeck.playback.processor.MonoDownmixAudioProcessor
 import com.ttop.audiodeck.playback.processor.ReplayGainAudioProcessor
+
 @OptIn(UnstableApi::class)
 class SideBRenderersFactory(
     context: Context,
     private val balanceProcessor: BalanceAudioProcessor,
+    private val crossfeedProcessor: CrossfeedAudioProcessor,
+    private val monoDownmixProcessor: MonoDownmixAudioProcessor,
+    private val clipGuardProcessor: ClipGuardAudioProcessor,
     private val replayGainProcessor: ReplayGainAudioProcessor
 ) : DefaultRenderersFactory(context) {
 
@@ -38,7 +45,15 @@ class SideBRenderersFactory(
         enableAudioOutputPlaybackParams: Boolean
     ): AudioSink {
         return DefaultAudioSink.Builder(context)
-            .setAudioProcessors(arrayOf(balanceProcessor, replayGainProcessor))
+            .setAudioProcessors(
+                arrayOf(
+                    replayGainProcessor,
+                    crossfeedProcessor,
+                    monoDownmixProcessor,
+                    balanceProcessor,
+                    clipGuardProcessor
+                )
+            )
             .setEnableFloatOutput(enableFloatOutput)
             .setEnableAudioOutputPlaybackParameters(enableAudioOutputPlaybackParams)
             .build()

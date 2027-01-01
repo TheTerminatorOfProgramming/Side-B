@@ -35,6 +35,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -84,6 +85,8 @@ class WidgetSettingsActivity : AbsThemeActivity() {
                 val effectiveBottomPadding = if (buttonsOnTop) 16.dp else 88.dp
                 val textColor = if (isSystemInDarkTheme()) Color.White else Color.Black
                 val surfaceColor = if (isSystemInDarkTheme()) Color.Black else Color.White
+                var config by remember { mutableStateOf(stored) }
+                val isCompactHeight = LocalConfiguration.current.screenHeightDp < 580
 
                 Scaffold(
                     containerColor = surfaceColor,
@@ -99,6 +102,9 @@ class WidgetSettingsActivity : AbsThemeActivity() {
                         Column(
                             modifier = Modifier
                                 .fillMaxSize()
+                                .then(
+                                    if (isCompactHeight) Modifier.verticalScroll(rememberScrollState()) else Modifier
+                                )
                                 .padding(top = effectiveTopPadding)
                         ) {
                             Text(
@@ -111,11 +117,28 @@ class WidgetSettingsActivity : AbsThemeActivity() {
                                 modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp)
                             )
 
+                            WidgetLivePreviewCard(
+                                widget = widget,
+                                config = config,
+                                primaryColor = textColor,
+                                surfaceColor = surfaceColor
+                            )
+
                             WidgetSettingsList(
                                 settings = widget.settings,
-                                stored = stored,
-                                onChanged = { config -> apply(widget, appWidgetId, config) },
-                                modifier = Modifier.padding(bottom = effectiveBottomPadding)
+                                config = config,
+                                scrollable = !isCompactHeight,
+                                onChanged = { next ->
+                                    config = next
+                                    apply(widget, appWidgetId, next)
+                                },
+                                modifier = if (isCompactHeight) {
+                                    Modifier.padding(bottom = effectiveBottomPadding)
+                                } else {
+                                    Modifier
+                                        .weight(1f)
+                                        .padding(bottom = effectiveBottomPadding)
+                                }
                             )
                         }
 
@@ -150,23 +173,22 @@ class WidgetSettingsActivity : AbsThemeActivity() {
 @Composable
 private fun WidgetSettingsList(
     settings: List<WidgetSetting>,
-    stored: WidgetConfig,
+    config: WidgetConfig,
+    scrollable: Boolean,
     onChanged: (WidgetConfig) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var config by remember { mutableStateOf(stored) }
     var choosingIndex by rememberSaveable { mutableStateOf<Int?>(null) }
     val choosing = choosingIndex?.let { settings.getOrNull(it) as? WidgetSetting.Choice }
 
     fun change(next: WidgetConfig) {
         if (next == config) return
-        config = next
         onChanged(next)
     }
 
     Column(
         modifier = modifier
-            .verticalScroll(rememberScrollState())
+            .then(if (scrollable) Modifier.verticalScroll(rememberScrollState()) else Modifier)
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
     ) {

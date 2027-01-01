@@ -6,12 +6,11 @@ import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import androidx.core.content.getSystemService
 import com.ttop.audiodeck.BuildConfig
-import com.ttop.audiodeck.R
 import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.util.Preferences.requireString
 import com.ttop.audiodeck.util.UpdateSearchMode
-import org.koin.core.component.get
 import org.koin.core.component.KoinComponent
+import org.koin.core.component.get
 import org.koin.core.component.inject
 import java.util.concurrent.TimeUnit
 
@@ -27,20 +26,13 @@ sealed class NetworkFeature(
             return preferences.getBoolean(preferenceKey, isOnByDefault)
         }
 
-        open val isAvailable: Boolean
-            get() = isAvailableForCurrentPolicy && isEnabled && isOnline()
+    open val isAvailable: Boolean
+        get() = isAvailableForCurrentPolicy && isEnabled && isOnline()
 
     open val isAvailableForCurrentPolicy: Boolean get() = true
 
-        protected fun boolResource(id: Int): Boolean {
-            return get<Context>().resources.getBoolean(id)
-    }
-
     sealed class Images(preferenceKey: String, isOnByDefault: Boolean) :
         NetworkFeature(preferenceKey, isOnByDefault) {
-        override val isAvailableForCurrentPolicy: Boolean
-            get() = !Preferences.isLimitedExperience
-
         object Artists : Images(ALLOW_ONLINE_ARTIST_IMAGES_KEY, true)
         object Albums : Images(ALLOW_ONLINE_ALBUM_COVERS_KEY, false)
     }
@@ -50,24 +42,6 @@ sealed class NetworkFeature(
         object LRCLib : Lyrics(LRCLIB_ENABLED_KEY, false)
         object BetterLyrics : Lyrics(BETTERLYRICS_ENABLED_KEY, false)
         object Lyrically : Lyrics(LYRICALLY_ENABLED_KEY, false)
-    }
-
-    sealed class Lastfm(preferenceKey: String, isOnByDefault: Boolean) :
-        NetworkFeature(preferenceKey, isOnByDefault) {
-        object Scrobbling : Lastfm(LASTFM_SCROBBLING_ENABLED_KEY, false)
-        object NowPlaying : Lastfm(LASTFM_NOW_PLAYING_ENABLED_KEY, false)
-
-        override val isAvailableForCurrentPolicy: Boolean
-            get() = !Preferences.isLimitedExperience && boolResource(R.bool.enable_lastfm_integration)
-    }
-
-    sealed class ListenBrainz(preferenceKey: String, isOnByDefault: Boolean) :
-        NetworkFeature(preferenceKey, isOnByDefault) {
-        override val isAvailableForCurrentPolicy: Boolean
-            get() = !Preferences.isLimitedExperience
-
-        object Scrobbling : ListenBrainz(LISTENBRAINZ_SCROBBLING_ENABLED_KEY, false)
-        object NowPlaying : ListenBrainz(LISTENBRAINZ_NOW_PLAYING_ENABLED_KEY, false)
     }
 
     data object Updater : NetworkFeature(UPDATE_SEARCH_MODE_KEY, false) {
@@ -95,17 +69,14 @@ sealed class NetworkFeature(
         const val BETTERLYRICS_ENABLED_KEY = "betterlyrics_enabled"
         const val LYRICALLY_ENABLED_KEY = "lyrically_enabled"
         const val LRCLIB_ENABLED_KEY = "lrclib_enabled"
-        const val LASTFM_SCROBBLING_ENABLED_KEY = "lastfm_scrobbling_enabled"
-        const val LASTFM_NOW_PLAYING_ENABLED_KEY = "lastfm_now_playing_enabled"
-        const val LISTENBRAINZ_SCROBBLING_ENABLED_KEY = "listenbrainz_scrobbling_enabled"
-        const val LISTENBRAINZ_NOW_PLAYING_ENABLED_KEY = "listenbrainz_now_playing_enabled"
         const val UPDATE_SEARCH_MODE_KEY = "update_search_mode"
+
         fun isOnline(): Boolean {
             val context = get<Context>()
             val cm = context.getSystemService<ConnectivityManager>() ?: return false
             val nc = cm.getNetworkCapabilities(cm.activeNetwork)
             return nc != null && (nc.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
-                    nc.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR))
+                nc.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR))
         }
     }
 }

@@ -163,27 +163,6 @@
         android:label="SleepTimerFragment">
     </dialog>
 
-    <dialog
-        android:id="@+id/nav_radius_test"
-        android:name="com.ttop.audiodeck.ui.dialogs.compose.radiustest.RadiusTestFragment"
-        android:label="RadiusTestFragment">
-    </dialog>
-
-    <dialog
-        android:id="@+id/nav_web_search"
-        android:name="com.ttop.audiodeck.ui.dialogs.compose.websearch.WebSearchFragment"
-        android:label="WebSearchFragment">
-        <argument
-            android:name="extraSong"
-            app:argType="com.ttop.audiodeck.data.model.Song" />
-    </dialog>
-
-    <dialog
-        android:id="@+id/nav_read_images_permission"
-        android:name="com.ttop.audiodeck.ui.dialogs.compose.readimages.ReadImagesFragment"
-        android:label="ReadImagesFragment">
-    </dialog>
-
     <fragment
         android:id="@+id/nav_play_info"
         android:name="com.ttop.audiodeck.ui.screen.info.PlayInfoFragment"
@@ -224,5 +203,19 @@
         android:id="@+id/nav_about"
         android:name="com.ttop.audiodeck.ui.screen.about.AboutFragment"
         android:label="AboutFragment"/>
+
+    <fragment
+        android:id="@+id/nav_smart_rule_playlist_detail"
+        android:name="com.ttop.audiodeck.ui.screen.library.playlists.SmartRulePlaylistDetailFragment"
+        android:label="SmartRulePlaylistDetailFragment">
+        <argument
+            android:name="smartPlaylistId"
+            app:argType="long" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/nav_library_maintenance"
+        android:name="com.ttop.audiodeck.ui.screen.library.maintenance.LibraryMaintenanceFragment"
+        android:label="LibraryMaintenanceFragment" />
 
 </navigation>

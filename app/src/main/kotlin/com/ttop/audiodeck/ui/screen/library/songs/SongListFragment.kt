@@ -46,6 +46,7 @@ import com.ttop.audiodeck.core.model.sort.SortKey
 import com.ttop.audiodeck.core.sort.SongSortMode
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.extensions.getCurrentScreenId
+import com.ttop.audiodeck.extensions.isLandscape
 import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.media.asSectionName
 import com.ttop.audiodeck.extensions.media.displayArtistName
@@ -54,13 +55,16 @@ import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.ui.component.base.AbsLibraryTabFragment
-import com.ttop.audiodeck.ui.component.compose.LibraryItemStyle
 import com.ttop.audiodeck.ui.component.compose.LibraryMediaItem
 import com.ttop.audiodeck.ui.component.compose.LibraryTabScaffold
 import com.ttop.audiodeck.ui.component.menu.onSongMenu
 import com.ttop.audiodeck.ui.component.menu.onSongsMenu
 import com.ttop.audiodeck.ui.screen.library.ReloadType
+import com.ttop.audiodeck.ui.screen.library.albums.AlbumLayoutMode
+import com.ttop.audiodeck.ui.screen.library.albums.AlbumLayoutResolver
+import com.ttop.audiodeck.ui.screen.library.albums.LibraryLayoutSwitcherBar
 import com.ttop.audiodeck.ui.theme.SideBTheme
+import com.ttop.audiodeck.util.Preferences
 
 /**
  * @author Christians M. A. (mardous)
@@ -68,8 +72,7 @@ import com.ttop.audiodeck.ui.theme.SideBTheme
 class SongListFragment : AbsLibraryTabFragment() {
 
     override val emptyMessageRes: Int = R.string.no_songs_label
-    override val showGridSizeOption: Boolean
-        get() = resources.isTablet
+    override val showGridSizeOption: Boolean = false
     override val maxGridSize: Int
         get() = if (resources.isTablet) MAX_TABLET_GRID_SIZE else super.maxGridSize
     override val gridSizePrefKey: String = GRID_SIZE
@@ -88,6 +91,7 @@ class SongListFragment : AbsLibraryTabFragment() {
                 SideBTheme {
                     val context = LocalContext.current
                     val isTablet = LocalResources.current.isTablet
+                    val isLandscape = LocalResources.current.isLandscape
                     val primaryColor = Color(context.primaryColor())
                     val surfaceColor = Color(context.surfaceColor())
 
@@ -102,8 +106,19 @@ class SongListFragment : AbsLibraryTabFragment() {
                     val songs = songsState.orEmpty()
                     val currentSortVersion = sortVersion
 
-                    val gridColumns = currentGridSize
-                    val itemStyle = LibraryItemStyle.ListRow
+                    var songLayoutMode by remember {
+                        mutableStateOf(AlbumLayoutMode.fromKey(Preferences.songLayoutMode))
+                    }
+                    val layoutSpec = remember(songLayoutMode, isTablet, isLandscape) {
+                        AlbumLayoutResolver.resolve(
+                            mode = songLayoutMode,
+                            isTablet = isTablet,
+                            isMasterDetailActive = false,
+                            isLandscape = isLandscape
+                        )
+                    }
+                    val gridColumns = layoutSpec.columns
+                    val itemStyle = layoutSpec.itemStyle
 
                     val sortKey = remember(currentSortVersion) { SongSortMode.AllSongs.selectedKey }
                     val sectionLabels = remember(songs, sortKey, sortPrefsVersion) {
@@ -175,7 +190,23 @@ class SongListFragment : AbsLibraryTabFragment() {
                             )
                         },
                         onMenuFabClick = { showTabMenu() },
-                        onDetailContainerAttached = {}
+                        onDetailContainerAttached = {},
+                        headerContent = if (hasObserved && songs.isNotEmpty()) {
+                            {
+                                LibraryLayoutSwitcherBar(
+                                    countText = stringResource(R.string.song_layout_count, songs.size),
+                                    selectedMode = songLayoutMode,
+                                    primaryColor = primaryColor,
+                                    surfaceColor = surfaceColor,
+                                    onModeSelected = { nextMode ->
+                                        songLayoutMode = nextMode
+                                        Preferences.songLayoutMode = nextMode.storageKey
+                                    }
+                                )
+                            }
+                        } else {
+                            null
+                        }
                     ) {
                         itemsIndexed(
                             items = songs,

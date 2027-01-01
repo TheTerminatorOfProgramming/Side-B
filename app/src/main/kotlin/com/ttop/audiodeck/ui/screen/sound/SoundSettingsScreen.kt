@@ -10,15 +10,19 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ttop.audiodeck.R
+import com.ttop.audiodeck.core.audio.AudioSignalPathBuilder
 import com.ttop.audiodeck.core.model.player.PlayerColorScheme
+import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.ui.component.compose.BottomSheetDialogSurface
 import com.ttop.audiodeck.ui.screen.equalizer.EqualizerViewModel
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
@@ -31,6 +35,7 @@ fun SoundSettingsSheet(
     playerViewModel: PlayerViewModel = koinActivityViewModel()
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
 
     val playerColorScheme by playerViewModel.colorSchemeFlow.collectAsStateWithLifecycle(
         initialValue = PlayerColorScheme.themeColorScheme(context)
@@ -38,15 +43,24 @@ fun SoundSettingsSheet(
 
     val outputDevice by viewModel.audioDevice.collectAsStateWithLifecycle()
     val bitPerfectState by viewModel.bitPerfectState.collectAsStateWithLifecycle()
+    val activeAudioFormat by viewModel.activeAudioFormat.collectAsStateWithLifecycle()
     val soundSettings by viewModel.soundSettings.collectAsStateWithLifecycle()
+    val equalizerSettings by viewModel.equalizerSettings.collectAsStateWithLifecycle()
+    val deviceAudioSettings by viewModel.deviceAudioSettings.collectAsStateWithLifecycle()
+    val autoSwitchDeviceProfiles by viewModel.autoSwitchDeviceProfiles.collectAsStateWithLifecycle()
+
+    var showSignalPathDialog by remember { mutableStateOf(false) }
 
     val volume = soundSettings.volume
     val bitPerfect = soundSettings.bitPerfect
     val audioOffload = soundSettings.audioOffload
     val audioFloatOutput = soundSettings.audioFloatOutput
     val skipSilence = soundSettings.skipSilence
+    val monoDownmix = soundSettings.monoDownmix
+    val clipGuard = soundSettings.clipGuard
     val balance = soundSettings.balance
     val tempo = soundSettings.tempo
+    val crossfeed = soundSettings.crossfeed
 
     val isBitPerfectActuallyActive = bitPerfect && bitPerfectState.isActive
     val enableAudioEffects = !audioOffload && !isBitPerfectActuallyActive && !audioFloatOutput
@@ -70,6 +84,35 @@ fun SoundSettingsSheet(
         tempoPitchSliderState.value = if (tempo.isFixedPitch) tempoSpeed else tempoPitch
     }
 
+    if (showSignalPathDialog) {
+        val deviceKey = outputDevice.profileKey
+        val snapshot = remember(
+            activeAudioFormat,
+            soundSettings,
+            equalizerSettings,
+            outputDevice,
+            bitPerfectState,
+            deviceAudioSettings
+        ) {
+            AudioSignalPathBuilder.build(
+                format = activeAudioFormat,
+                soundSettings = soundSettings,
+                equalizerSettings = equalizerSettings,
+                outputDevice = outputDevice,
+                outputDeviceName = outputDevice.getDeviceName(context),
+                bitPerfectState = bitPerfectState,
+                currentReplayGainDb = viewModel.currentReplayGainDb,
+                eqProfileName = equalizerSettings.currentProfile.getName(context),
+                hasSavedDeviceProfile = deviceKey != null && deviceAudioSettings.containsKey(deviceKey)
+            )
+        }
+        AudioSignalPathDialog(
+            snapshot = snapshot,
+            playerColorScheme = playerColorScheme,
+            onDismiss = { showSignalPathDialog = false }
+        )
+    }
+
     BottomSheetDialogSurface(
         playerColorScheme = playerColorScheme,
         isFromPlayer = true,
@@ -90,7 +133,8 @@ fun SoundSettingsSheet(
                     outputDevice = outputDevice,
                     bitPerfectState = bitPerfectState,
                     playerColorScheme = playerColorScheme,
-                    onClick = { viewModel.showOutputDeviceSelector(context) }
+                    onClick = { viewModel.showOutputDeviceSelector(context) },
+                    onInspectSignalPath = { showSignalPathDialog = true }
                 )
             }
 
@@ -119,6 +163,15 @@ fun SoundSettingsSheet(
                 )
             }
 
+            item(key = "crossfeed", contentType = "crossfeed") {
+                CrossfeedCard(
+                    visible = !isBitPerfectActuallyActive && !audioOffload,
+                    currentMode = crossfeed,
+                    playerColorScheme = playerColorScheme,
+                    onSelectMode = viewModel::setCrossfeedMode
+                )
+            }
+
             item(key = "speed_pitch", contentType = "tempo") {
                 SpeedAndPitchCard(
                     visible = !isBitPerfectActuallyActive,
@@ -126,6 +179,8 @@ fun SoundSettingsSheet(
                     tempoPitchSliderState = tempoPitchSliderState,
                     tempoSpeed = tempoSpeed,
                     tempoPitch = tempoPitch,
+                    speedRange = tempo.speedRange,
+                    pitchRange = tempo.pitchRange,
                     isFixedPitch = tempo.isFixedPitch,
                     playerColorScheme = playerColorScheme,
                     onToggleFixedPitch = { viewModel.setTempo(isFixedPitch = !tempo.isFixedPitch) },
@@ -140,7 +195,39 @@ fun SoundSettingsSheet(
                         viewModel.setTempo(pitch = it, apply = false)
                     },
                     onPitchChangeFinished = { viewModel.setTempo(pitch = tempoPitch) },
-                    onSelectSpeedPreset = { preset -> viewModel.setTempo(speed = preset) }
+                    onSelectSpeedPreset = { preset ->
+                        tempoSpeed = preset
+                        viewModel.setTempo(speed = preset)
+                    },
+                    onSelectPitchPreset = { preset ->
+                        tempoPitch = preset
+                        viewModel.setTempo(pitch = preset)
+                    }
+                )
+            }
+
+            item(key = "output_device_profiles", contentType = "device_profiles") {
+                OutputDeviceAutoProfileCard(
+                    outputDevice = outputDevice,
+                    autoSwitchEnabled = autoSwitchDeviceProfiles,
+                    savedProfiles = deviceAudioSettings,
+                    playerColorScheme = playerColorScheme,
+                    onToggleAutoSwitch = viewModel::setAutoSwitchDeviceProfiles,
+                    onCaptureCurrentForDevice = {
+                        viewModel.captureCurrentSoundProfileForDevice(outputDevice)
+                        context.showToast(
+                            resources.getString(
+                                R.string.device_profile_saved_toast,
+                                outputDevice.getDeviceName(context)
+                            )
+                        )
+                    },
+                    onSetVolumeCap = { cap ->
+                        viewModel.setDeviceVolumeCap(context, outputDevice, cap)
+                    },
+                    onClearDeviceProfile = { key ->
+                        viewModel.clearDeviceAudioSettings(key)
+                    }
                 )
             }
 
@@ -150,12 +237,17 @@ fun SoundSettingsSheet(
                     audioOffload = audioOffload,
                     audioFloatOutput = audioFloatOutput,
                     skipSilence = skipSilence,
+                    monoDownmix = monoDownmix,
+                    clipGuard = clipGuard,
                     enableAudioEffects = enableAudioEffects,
+                    dspAvailable = !isBitPerfectActuallyActive && !audioOffload,
                     playerColorScheme = playerColorScheme,
                     onBitPerfectChange = viewModel::setEnableBitPerfect,
                     onAudioOffloadChange = viewModel::setEnableAudioOffload,
                     onAudioFloatOutputChange = viewModel::setEnableAudioFloatOutput,
-                    onSkipSilenceChange = viewModel::setEnableSkipSilences
+                    onSkipSilenceChange = viewModel::setEnableSkipSilences,
+                    onMonoDownmixChange = viewModel::setEnableMonoDownmix,
+                    onClipGuardChange = viewModel::setEnableClipGuard
                 )
             }
         }

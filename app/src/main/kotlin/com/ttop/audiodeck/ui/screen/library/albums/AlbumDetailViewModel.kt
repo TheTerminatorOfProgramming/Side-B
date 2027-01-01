@@ -28,8 +28,4 @@ class AlbumDetailViewModel(
             if (it.isNotEmpty()) emit(it)
         }
     }
-
-    fun getAlbumWiki(album: Album, lang: String?) = liveData(Dispatchers.IO) {
-        emit(repository.albumInfo(album.albumArtistName ?: album.artistName, album.name, lang))
-    }
 }

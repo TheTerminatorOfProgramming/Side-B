@@ -66,7 +66,6 @@
 - **Folder Browsing, Playlist Sync & Backup/Restore** – Play directly from folders, filter with blacklist/whitelist rules, sync folders as playlists, fetch artist artwork automatically, and back up or restore your settings and playlists.
 
 ### Connected Experiences
-- **Native Scrobbling** – Seamlessly sync listening history with **Last.fm** and **ListenBrainz**.
 - **Google Cast** – Stream local library tracks directly to Cast-enabled devices.
 - **Android Auto Integration** – Full hands-free browsing and playback on the road.
 

@@ -45,6 +45,7 @@ import com.ttop.audiodeck.core.model.sort.SortKey
 import com.ttop.audiodeck.core.sort.AlbumSortMode
 import com.ttop.audiodeck.core.sort.SongSortMode
 import com.ttop.audiodeck.data.model.Album
+import com.ttop.audiodeck.extensions.isLandscape
 import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.media.asSectionName
 import com.ttop.audiodeck.extensions.media.displayArtistName
@@ -56,7 +57,6 @@ import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.ui.component.base.AbsLibraryTabFragment
 import com.ttop.audiodeck.ui.component.base.MasterDetailHandoff
-import com.ttop.audiodeck.ui.component.compose.LibraryItemStyle
 import com.ttop.audiodeck.ui.component.compose.LibraryMediaItem
 import com.ttop.audiodeck.ui.component.compose.LibraryTabScaffold
 import com.ttop.audiodeck.ui.component.menu.onAlbumMenu
@@ -85,6 +85,7 @@ class AlbumListFragment : AbsLibraryTabFragment() {
                 SideBTheme {
                     val context = LocalContext.current
                     val isTablet = LocalResources.current.isTablet
+                    val isLandscape = LocalResources.current.isLandscape
                     val primaryColor = Color(context.primaryColor())
                     val surfaceColor = Color(context.surfaceColor())
 
@@ -97,9 +98,21 @@ class AlbumListFragment : AbsLibraryTabFragment() {
                     val albums = albumsState.orEmpty()
                     val currentSortVersion = sortVersion
 
+                    var albumLayoutMode by remember {
+                        mutableStateOf(AlbumLayoutMode.fromKey(Preferences.albumLayoutMode))
+                    }
+
                     val masterDetailActive = isMasterDetailActive
-                    val gridColumns = currentGridSize
-                    val itemStyle = LibraryItemStyle.ListRow
+                    val layoutSpec = remember(albumLayoutMode, isTablet, masterDetailActive, isLandscape) {
+                        AlbumLayoutResolver.resolve(
+                            mode = albumLayoutMode,
+                            isTablet = isTablet,
+                            isMasterDetailActive = masterDetailActive,
+                            isLandscape = isLandscape
+                        )
+                    }
+                    val gridColumns = layoutSpec.columns
+                    val itemStyle = layoutSpec.itemStyle
 
                     LaunchedEffect(albumsState, masterDetailActive, detailContainerVersion) {
                         if (masterDetailActive && albumsState != null) {
@@ -183,7 +196,23 @@ class AlbumListFragment : AbsLibraryTabFragment() {
                             )
                         },
                         onMenuFabClick = { showTabMenu() },
-                        onDetailContainerAttached = { onDetailContainerAttached(it) }
+                        onDetailContainerAttached = { onDetailContainerAttached(it) },
+                        headerContent = if (hasObserved && albums.isNotEmpty()) {
+                            {
+                                AlbumLayoutSwitcherBar(
+                                    albumCount = albums.size,
+                                    selectedMode = albumLayoutMode,
+                                    primaryColor = primaryColor,
+                                    surfaceColor = surfaceColor,
+                                    onModeSelected = { nextMode ->
+                                        albumLayoutMode = nextMode
+                                        Preferences.albumLayoutMode = nextMode.storageKey
+                                    }
+                                )
+                            }
+                        } else {
+                            null
+                        }
                     ) {
                         items(
                             items = albums,

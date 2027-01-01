@@ -26,7 +26,6 @@ import com.ttop.audiodeck.BuildConfig
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.CategoryInfo
 import com.ttop.audiodeck.core.model.lyrics.LyricsViewSettings
-import com.ttop.audiodeck.data.local.LocalMusicVideoResolver
 import com.ttop.audiodeck.data.model.network.NetworkFeature
 import com.ttop.audiodeck.extensions.utilities.dateStr
 import com.ttop.audiodeck.ui.component.preferences.ColorPalette
@@ -36,13 +35,9 @@ import com.ttop.audiodeck.util.ALBUM_SHUFFLE_MODE
 import com.ttop.audiodeck.util.ALWAYS_SHOW_LYRICS
 import com.ttop.audiodeck.util.ALWAYS_SKIP_TO_FIRST_VOCAL
 import com.ttop.audiodeck.util.ARTIST_SHUFFLE_MODE
-import com.ttop.audiodeck.util.AUTO_LAUNCH_CAR_BT_DEVICE
-import com.ttop.audiodeck.util.AUTO_LAUNCH_CAR_MODE
-import com.ttop.audiodeck.util.AUTO_LAUNCH_DESK_MODE
 import com.ttop.audiodeck.util.BOTTOM_BUTTONS_ON_TOP
-import com.ttop.audiodeck.util.BOTTOM_SHEET_CORNER_RADIUS
-import com.ttop.audiodeck.util.BOTTOM_SHEET_CORNER_RADIUS_FOLDABLE
 import com.ttop.audiodeck.util.CHOOSE_LIBRARY_FOLDERS
+import com.ttop.audiodeck.util.LIBRARY_MAINTENANCE
 import com.ttop.audiodeck.util.CLEAR_QUEUE_ON_COMPLETION
 import com.ttop.audiodeck.util.COMPACT_SEARCH_LAYOUT
 import com.ttop.audiodeck.util.CROSSFADE_DURATION
@@ -53,27 +48,14 @@ import com.ttop.audiodeck.util.DISCOGS_API_ENABLED
 import com.ttop.audiodeck.util.DISCOGS_API_KEY
 import com.ttop.audiodeck.util.DISPLAY_EXTRA_INFO
 import com.ttop.audiodeck.util.ENABLE_CROSSFADE
-import com.ttop.audiodeck.util.ENABLE_EXPERIMENTAL
-import com.ttop.audiodeck.util.ENABLE_MUSIC_VIDEO
-import com.ttop.audiodeck.util.ENABLE_SONG_TRIVIA
 import com.ttop.audiodeck.util.ENABLE_PAUSE_FADE
 import com.ttop.audiodeck.util.ENABLE_SCROLLING_TEXT
-import com.ttop.audiodeck.util.EXPERIENCE_MODE
 import com.ttop.audiodeck.util.EXTERNAL_EQUALIZER_PACKAGE
 import com.ttop.audiodeck.util.EXTRA_INFO
 import com.ttop.audiodeck.util.GENERAL_THEME
 import com.ttop.audiodeck.util.GeneralTheme
-import com.ttop.audiodeck.util.HIDE_NAV_LABELS
 import com.ttop.audiodeck.util.HIDE_SEARCH_BAR
-import com.ttop.audiodeck.core.model.player.LocalMusicVideoLocation
-import com.ttop.audiodeck.core.model.player.MusicVideoProvider
-import com.ttop.audiodeck.util.LASTFM_LOGIN
 import com.ttop.audiodeck.util.LIBRARY_CATEGORIES
-import com.ttop.audiodeck.util.LISTENBRAINZ_LOGIN
-import com.ttop.audiodeck.util.LOCAL_MUSIC_VIDEO_FOLDER_URI
-import com.ttop.audiodeck.util.LOCAL_MUSIC_VIDEO_LOCATION
-import com.ttop.audiodeck.util.MUSIC_VIDEO_PROVIDER
-import com.ttop.audiodeck.util.YOUTUBE_API_KEY
 import com.ttop.audiodeck.util.LYRICS_GESTURE_DOUBLE_TAP
 import com.ttop.audiodeck.util.LYRICS_PINCH_TO_ZOOM
 import com.ttop.audiodeck.util.MARK_INSTRUMENTAL_TRACKS_BY_TITLE
@@ -89,16 +71,12 @@ import com.ttop.audiodeck.util.PREFERRED_IMAGE_SIZE
 import com.ttop.audiodeck.util.Preferences
 import com.ttop.audiodeck.util.QUEUE_NEXT_MODE
 import com.ttop.audiodeck.util.RERUN_ONBOARD_AFTER_UPDATE
-import com.ttop.audiodeck.core.model.theme.AppExperienceMode
-import com.ttop.audiodeck.core.model.theme.UiEffect
 import com.ttop.audiodeck.util.ROTATION_LOCK
 import com.ttop.audiodeck.util.STARTUP_PAGE
-import com.ttop.audiodeck.util.UI_EFFECT
 import com.ttop.audiodeck.util.UNIFIED_NPS
 import com.ttop.audiodeck.util.USE_APP_BROWSER
 import com.ttop.audiodeck.util.USE_CUSTOM_FONT
 import com.ttop.audiodeck.util.USE_FOLDER_ART
-import com.ttop.audiodeck.util.VOICE_SEARCH_DEFAULT
 
 internal const val KEY_FORCE_UTF8_LYRICS = "force_utf8_encoding_for_lyrics"
 internal const val KEY_CLEAR_LYRICS = "clear_lyrics"
@@ -107,7 +85,6 @@ internal const val KEY_APP_NOTICES = "app_notices"
 internal const val KEY_WHATS_NEW = "whats_new"
 internal const val KEY_SEARCH_FOR_UPDATE = "search_for_update"
 internal const val KEY_ABOUT = "about"
-internal const val KEY_GRANT_LOCAL_VIDEO_PERMISSION = "grant_local_video_permission"
 
 internal object SettingsCategoryId {
     const val LIBRARY = "library"
@@ -117,7 +94,6 @@ internal object SettingsCategoryId {
     const val LYRICS = "lyrics"
     const val NETWORK = "network"
     const val ADVANCED = "advanced"
-    const val EXPERIMENTAL = "experimental"
     const val ABOUT = "about"
 }
 
@@ -237,8 +213,6 @@ data class SettingsIndexedRow(
 data class SettingsSnapshot(
     val isTablet: Boolean,
     val isFoldable: Boolean,
-    val experienceMode: String = AppExperienceMode.Full.prefValue,
-    val isLimitedExperience: Boolean = false,
     val generalTheme: String,
     val customSurface: Int,
     val customPrimary: Int,
@@ -246,12 +220,9 @@ data class SettingsSnapshot(
     val useFolderArt: Boolean,
     val hideSearchBar: Boolean,
     val bottomButtonsOnTop: Boolean = false,
-    val hideNavLabels: Boolean = false,
     val startupPage: String = "",
     val startupPageCategories: List<CategoryInfo.Category> = emptyList(),
     val defaultStartupPage: String = "",
-    val bottomSheetCornerRadius: Int,
-    val bottomSheetCornerRadiusFoldable: Int,
     val openPlayerOnLaunch: Boolean,
     val unifiedNps: Boolean,
     val enableScrollingText: Boolean,
@@ -268,9 +239,6 @@ data class SettingsSnapshot(
     val playOnBluetoothConnect: Boolean,
     val pauseOnZeroVolume: Boolean = true,
     val preferredBluetoothDevice: String,
-    val autoLaunchCarMode: Boolean,
-    val autoLaunchCarBtDevice: String,
-    val autoLaunchDeskMode: Boolean,
     val bluetoothDevices: List<SettingsChoiceOption>,
     val externalEqualizerPackage: String = "",
     val externalEqualizerOptions: List<SettingsChoiceOption> = emptyList(),
@@ -290,27 +258,12 @@ data class SettingsSnapshot(
     val allowOnlineAlbumCovers: Boolean,
     val allowOnlineArtistImages: Boolean,
     val preferredImageSize: String,
-    val lastfmScrobblingEnabled: Boolean,
-    val lastfmNowPlayingEnabled: Boolean,
-    val listenBrainzScrobblingEnabled: Boolean,
-    val listenBrainzNowPlayingEnabled: Boolean,
-    val enableMusicVideo: Boolean,
-    val hasLocalVideoPermission: Boolean,
-    val musicVideoProvider: String,
-    val localMusicVideoLocation: String,
-    val localMusicVideoFolderUri: String,
-    val hasLocalVideoFolderAccess: Boolean,
-    val youtubeApiKeyConfigured: Boolean,
     val discogsApiEnabled: Boolean,
     val discogsApiKeyConfigured: Boolean,
     val rotationLock: String,
     val useAppBrowser: Boolean,
-    val voiceSearchDefault: Boolean,
     val compactSearchLayout: Boolean,
     val useCustomFont: Boolean,
-    val enableExperimental: Boolean,
-    val enableSongTrivia: Boolean,
-    val uiEffect: String,
     val enableCrossfade: Boolean,
     val crossfadeDurationSeconds: Int,
     val updateSearchMode: String,
@@ -355,12 +308,9 @@ fun readSettingsSnapshot(
     isCheckingAppNotices: Boolean = false
 ): SettingsSnapshot {
     val crossfadeSeconds = (Preferences.crossfadeDuration / 1000L).toInt().coerceIn(1, 10)
-    val experienceMode = Preferences.experienceMode
     return SettingsSnapshot(
         isTablet = isTablet,
         isFoldable = isFoldable,
-        experienceMode = experienceMode.prefValue,
-        isLimitedExperience = experienceMode.isLimited,
         generalTheme = Preferences.generalTheme,
         customSurface = Preferences.customColorSurface,
         customPrimary = Preferences.customColorPrimary,
@@ -368,13 +318,10 @@ fun readSettingsSnapshot(
         useFolderArt = preferences.getBoolean(USE_FOLDER_ART, false),
         hideSearchBar = preferences.getBoolean(HIDE_SEARCH_BAR, false),
         bottomButtonsOnTop = preferences.getBoolean(BOTTOM_BUTTONS_ON_TOP, false),
-        hideNavLabels = preferences.getBoolean(HIDE_NAV_LABELS, false),
         startupPage = Preferences.startupPage,
         startupPageCategories = Preferences.libraryCategories.map { it.category },
         defaultStartupPage = Preferences.libraryCategories.firstOrNull { it.visible }?.category?.name
             ?: CategoryInfo.Category.Home.name,
-        bottomSheetCornerRadius = preferences.getInt(BOTTOM_SHEET_CORNER_RADIUS, 0),
-        bottomSheetCornerRadiusFoldable = preferences.getInt(BOTTOM_SHEET_CORNER_RADIUS_FOLDABLE, 0),
         openPlayerOnLaunch = preferences.getBoolean(OPEN_PLAYER_ON_LAUNCH, false),
         unifiedNps = preferences.getBoolean(UNIFIED_NPS, false),
         enableScrollingText = preferences.getBoolean(ENABLE_SCROLLING_TEXT, false),
@@ -391,9 +338,6 @@ fun readSettingsSnapshot(
         playOnBluetoothConnect = preferences.getBoolean(PLAY_ON_BLUETOOTH_CONNECT, false),
         pauseOnZeroVolume = preferences.getBoolean(PAUSE_ON_ZERO_VOLUME, true),
         preferredBluetoothDevice = preferences.getString(PREFERRED_BLUETOOTH_DEVICE, "").orEmpty(),
-        autoLaunchCarMode = preferences.getBoolean(AUTO_LAUNCH_CAR_MODE, false),
-        autoLaunchCarBtDevice = preferences.getString(AUTO_LAUNCH_CAR_BT_DEVICE, "").orEmpty(),
-        autoLaunchDeskMode = preferences.getBoolean(AUTO_LAUNCH_DESK_MODE, false),
         bluetoothDevices = bluetoothDevices,
         externalEqualizerPackage = Preferences.externalEqualizerPackage,
         externalEqualizerOptions = externalEqualizerOptions,
@@ -413,30 +357,12 @@ fun readSettingsSnapshot(
         allowOnlineAlbumCovers = preferences.getBoolean(NetworkFeature.ALLOW_ONLINE_ALBUM_COVERS_KEY, false),
         allowOnlineArtistImages = preferences.getBoolean(NetworkFeature.ALLOW_ONLINE_ARTIST_IMAGES_KEY, true),
         preferredImageSize = preferences.getString(PREFERRED_IMAGE_SIZE, "medium") ?: "medium",
-        lastfmScrobblingEnabled = preferences.getBoolean(NetworkFeature.LASTFM_SCROBBLING_ENABLED_KEY, false),
-        lastfmNowPlayingEnabled = preferences.getBoolean(NetworkFeature.LASTFM_NOW_PLAYING_ENABLED_KEY, false),
-        listenBrainzScrobblingEnabled = preferences.getBoolean(NetworkFeature.LISTENBRAINZ_SCROBBLING_ENABLED_KEY, false),
-        listenBrainzNowPlayingEnabled = preferences.getBoolean(NetworkFeature.LISTENBRAINZ_NOW_PLAYING_ENABLED_KEY, false),
-        enableMusicVideo = preferences.getBoolean(ENABLE_MUSIC_VIDEO, false),
-        hasLocalVideoPermission = LocalMusicVideoResolver.hasVideoReadPermission(context),
-        musicVideoProvider = Preferences.musicVideoProvider.prefValue,
-        localMusicVideoLocation = Preferences.localMusicVideoLocation.prefValue,
-        localMusicVideoFolderUri = Preferences.localMusicVideoFolderUri,
-        hasLocalVideoFolderAccess = LocalMusicVideoResolver.hasPersistedReadAccess(
-            context = context,
-            treeUriString = Preferences.localMusicVideoFolderUri
-        ),
-        youtubeApiKeyConfigured = preferences.getString(YOUTUBE_API_KEY, "").orEmpty().isNotBlank(),
         discogsApiEnabled = preferences.getBoolean(DISCOGS_API_ENABLED, false),
         discogsApiKeyConfigured = preferences.getString(DISCOGS_API_KEY, "").orEmpty().isNotBlank(),
         rotationLock = preferences.getString(ROTATION_LOCK, "unspecified") ?: "unspecified",
         useAppBrowser = preferences.getBoolean(USE_APP_BROWSER, true),
-        voiceSearchDefault = preferences.getBoolean(VOICE_SEARCH_DEFAULT, false),
         compactSearchLayout = preferences.getBoolean(COMPACT_SEARCH_LAYOUT, false),
         useCustomFont = preferences.getBoolean(USE_CUSTOM_FONT, false),
-        enableExperimental = preferences.getBoolean(ENABLE_EXPERIMENTAL, false),
-        enableSongTrivia = preferences.getBoolean(ENABLE_SONG_TRIVIA, false),
-        uiEffect = UiEffect.fromPrefValue(preferences.getString(UI_EFFECT, UiEffect.None.prefValue)).prefValue,
         enableCrossfade = preferences.getBoolean(ENABLE_CROSSFADE, false),
         crossfadeDurationSeconds = crossfadeSeconds,
         updateSearchMode = preferences.getString(NetworkFeature.UPDATE_SEARCH_MODE_KEY, "never") ?: "never",
@@ -479,17 +405,6 @@ fun buildSettingsCategories(
     val imageSizeOptions = readOptions(R.array.pref_image_size_entries, R.array.pref_image_size_values)
     val rotationLockOptions = readOptions(R.array.pref_rotation_lock_entries, R.array.pref_rotation_lock_values)
     val updateModeOptions = readOptions(R.array.pref_update_mode_titles, R.array.pref_update_mode_values)
-    val experienceModeOptions = listOf(
-        SettingsChoiceOption(
-            label = context.getString(R.string.experience_mode_limited_title),
-            value = AppExperienceMode.Limited.prefValue
-        ),
-        SettingsChoiceOption(
-            label = context.getString(R.string.experience_mode_full_title),
-            value = AppExperienceMode.Full.prefValue
-        )
-    )
-    val isLimited = snapshot.isLimitedExperience
 
     return buildList {
         // 1. Library
@@ -553,17 +468,6 @@ fun buildSettingsCategories(
                                     summary = context.getString(R.string.library_categories_summary)
                                 )
                             )
-                            if (!snapshot.isTablet) {
-                                add(
-                                    SettingsItem.Switch(
-                                        key = HIDE_NAV_LABELS,
-                                        iconRes = R.drawable.ic_visibility_off_24dp,
-                                        title = context.getString(R.string.hide_nav_labels_title),
-                                        summary = context.getString(R.string.hide_nav_labels_summary),
-                                        checked = snapshot.hideNavLabels
-                                    )
-                                )
-                            }
                             val startupPageOptions = snapshot.startupPageCategories.map { category ->
                                 SettingsChoiceOption(
                                     label = context.getString(category.titleRes),
@@ -598,57 +502,41 @@ fun buildSettingsCategories(
                                     secondaryButtonLabel = context.getString(R.string.action_scan)
                                 )
                             )
-                            if (!isLimited) {
-                                add(
-                                    SettingsItem.Switch(
-                                        key = USE_FOLDER_ART,
-                                        iconRes = R.drawable.ic_image_24dp,
-                                        title = context.getString(R.string.use_folder_album_cover_title),
-                                        summary = context.getString(R.string.use_folder_album_cover_summary),
-                                        checked = snapshot.useFolderArt
-                                    )
+                            add(
+                                SettingsItem.Action(
+                                    key = LIBRARY_MAINTENANCE,
+                                    iconRes = R.drawable.ic_library_music_24dp,
+                                    title = context.getString(R.string.library_maintenance_title),
+                                    summary = context.getString(R.string.library_maintenance_summary)
                                 )
-                                add(
-                                    SettingsItem.Switch(
-                                        key = HIDE_SEARCH_BAR,
-                                        iconRes = R.drawable.ic_search_off_24dp,
-                                        title = context.getString(R.string.hide_search_bar_title),
-                                        summary = context.getString(R.string.hide_search_bar_summary),
-                                        checked = snapshot.hideSearchBar
-                                    )
+                            )
+                            add(
+                                SettingsItem.Switch(
+                                    key = USE_FOLDER_ART,
+                                    iconRes = R.drawable.ic_image_24dp,
+                                    title = context.getString(R.string.use_folder_album_cover_title),
+                                    summary = context.getString(R.string.use_folder_album_cover_summary),
+                                    checked = snapshot.useFolderArt
                                 )
-                                add(
-                                    SettingsItem.Switch(
-                                        key = BOTTOM_BUTTONS_ON_TOP,
-                                        iconRes = R.drawable.ic_dock_top_24dp,
-                                        title = context.getString(R.string.bottom_buttons_on_top_title),
-                                        summary = context.getString(R.string.bottom_buttons_on_top_summary),
-                                        checked = snapshot.bottomButtonsOnTop
-                                    )
+                            )
+                            add(
+                                SettingsItem.Switch(
+                                    key = HIDE_SEARCH_BAR,
+                                    iconRes = R.drawable.ic_search_off_24dp,
+                                    title = context.getString(R.string.hide_search_bar_title),
+                                    summary = context.getString(R.string.hide_search_bar_summary),
+                                    checked = snapshot.hideSearchBar
                                 )
-                                val cornerRadiusKey = if (!snapshot.isTablet) {
-                                    BOTTOM_SHEET_CORNER_RADIUS
-                                } else {
-                                    BOTTOM_SHEET_CORNER_RADIUS_FOLDABLE
-                                }
-                                val cornerRadiusValue = (if (!snapshot.isTablet) {
-                                    snapshot.bottomSheetCornerRadius
-                                } else {
-                                    snapshot.bottomSheetCornerRadiusFoldable
-                                }).coerceIn(0, 30)
-                                add(
-                                    SettingsItem.Action(
-                                        key = cornerRadiusKey,
-                                        iconRes = if (!snapshot.isTablet) {
-                                            R.drawable.ic_rounded_corner_24dp
-                                        } else {
-                                            R.drawable.ic_crop_square_24dp
-                                        },
-                                        title = context.getString(R.string.dialog_bottom_radius_title),
-                                        summary = "${context.getString(R.string.dialog_bottom_radius_summary)} • $cornerRadiusValue dp"
-                                    )
+                            )
+                            add(
+                                SettingsItem.Switch(
+                                    key = BOTTOM_BUTTONS_ON_TOP,
+                                    iconRes = R.drawable.ic_dock_top_24dp,
+                                    title = context.getString(R.string.bottom_buttons_on_top_title),
+                                    summary = context.getString(R.string.bottom_buttons_on_top_summary),
+                                    checked = snapshot.bottomButtonsOnTop
                                 )
-                            }
+                            )
                         }
                     )
                 )
@@ -656,8 +544,7 @@ fun buildSettingsCategories(
         )
 
         // 2. Now Playing
-        if (!isLimited) {
-            add(
+        add(
             SettingsCategorySpec(
                 id = SettingsCategoryId.NOW_PLAYING,
                 title = context.getString(R.string.now_playing_title),
@@ -721,8 +608,7 @@ fun buildSettingsCategories(
                     )
                 )
             )
-            )
-        }
+        )
 
         // 3. Playback
         add(
@@ -776,37 +662,35 @@ fun buildSettingsCategories(
                                     checked = snapshot.pauseOnZeroVolume
                                 )
                             )
-                            if (!isLimited) {
-                                add(
-                                    SettingsItem.Switch(
-                                        key = MP3_INDEX_SEEKING,
-                                        iconRes = R.drawable.ic_fast_forward_24dp,
-                                        title = context.getString(R.string.mp3_index_seeking_title),
-                                        summary = context.getString(R.string.mp3_index_seeking_summary),
-                                        checked = snapshot.mp3IndexSeeking
-                                    )
+                            add(
+                                SettingsItem.Switch(
+                                    key = MP3_INDEX_SEEKING,
+                                    iconRes = R.drawable.ic_fast_forward_24dp,
+                                    title = context.getString(R.string.mp3_index_seeking_title),
+                                    summary = context.getString(R.string.mp3_index_seeking_summary),
+                                    checked = snapshot.mp3IndexSeeking
                                 )
-                                add(
-                                    SettingsItem.Switch(
-                                        key = PLAY_ALL_SONGS_WHEN_SEARCHING,
-                                        iconRes = R.drawable.ic_playlist_play_24dp,
-                                        title = context.getString(R.string.play_all_songs_when_searching_title),
-                                        summary = context.getString(R.string.play_all_songs_when_searching_summary),
-                                        checked = snapshot.playAllSongsWhenSearching
-                                    )
+                            )
+                            add(
+                                SettingsItem.Switch(
+                                    key = PLAY_ALL_SONGS_WHEN_SEARCHING,
+                                    iconRes = R.drawable.ic_playlist_play_24dp,
+                                    title = context.getString(R.string.play_all_songs_when_searching_title),
+                                    summary = context.getString(R.string.play_all_songs_when_searching_summary),
+                                    checked = snapshot.playAllSongsWhenSearching
                                 )
-                                add(
-                                    SettingsItem.Choice(
-                                        key = QUEUE_NEXT_MODE,
-                                        iconRes = R.drawable.ic_queue_play_next_24dp,
-                                        title = context.getString(R.string.queue_next_mode_title),
-                                        dialogTitle = context.getString(R.string.queue_next_mode_title),
-                                        summary = selectedLabel(queueNextOptions, snapshot.queueNextMode),
-                                        selectedValue = snapshot.queueNextMode,
-                                        options = queueNextOptions
-                                    )
+                            )
+                            add(
+                                SettingsItem.Choice(
+                                    key = QUEUE_NEXT_MODE,
+                                    iconRes = R.drawable.ic_queue_play_next_24dp,
+                                    title = context.getString(R.string.queue_next_mode_title),
+                                    dialogTitle = context.getString(R.string.queue_next_mode_title),
+                                    summary = selectedLabel(queueNextOptions, snapshot.queueNextMode),
+                                    selectedValue = snapshot.queueNextMode,
+                                    options = queueNextOptions
                                 )
-                            }
+                            )
                             add(
                                 SettingsItem.Action(
                                     key = ON_CLEAR_QUEUE_ACTION,
@@ -824,30 +708,28 @@ fun buildSettingsCategories(
                                     checked = snapshot.clearQueueOnCompletion
                                 )
                             )
-                            if (!isLimited) {
-                                add(
-                                    SettingsItem.Choice(
-                                        key = ALBUM_SHUFFLE_MODE,
-                                        iconRes = R.drawable.ic_shuffle_24dp,
-                                        title = context.getString(R.string.album_shuffle_mode_title),
-                                        dialogTitle = context.getString(R.string.album_shuffle_mode_title),
-                                        summary = selectedLabel(albumShuffleOptions, snapshot.albumShuffleMode),
-                                        selectedValue = snapshot.albumShuffleMode,
-                                        options = albumShuffleOptions
-                                    )
+                            add(
+                                SettingsItem.Choice(
+                                    key = ALBUM_SHUFFLE_MODE,
+                                    iconRes = R.drawable.ic_shuffle_24dp,
+                                    title = context.getString(R.string.album_shuffle_mode_title),
+                                    dialogTitle = context.getString(R.string.album_shuffle_mode_title),
+                                    summary = selectedLabel(albumShuffleOptions, snapshot.albumShuffleMode),
+                                    selectedValue = snapshot.albumShuffleMode,
+                                    options = albumShuffleOptions
                                 )
-                                add(
-                                    SettingsItem.Choice(
-                                        key = ARTIST_SHUFFLE_MODE,
-                                        iconRes = R.drawable.ic_shuffle_on_24dp,
-                                        title = context.getString(R.string.artist_shuffle_mode_title),
-                                        dialogTitle = context.getString(R.string.artist_shuffle_mode_title),
-                                        summary = selectedLabel(artistShuffleOptions, snapshot.artistShuffleMode),
-                                        selectedValue = snapshot.artistShuffleMode,
-                                        options = artistShuffleOptions
-                                    )
+                            )
+                            add(
+                                SettingsItem.Choice(
+                                    key = ARTIST_SHUFFLE_MODE,
+                                    iconRes = R.drawable.ic_shuffle_on_24dp,
+                                    title = context.getString(R.string.artist_shuffle_mode_title),
+                                    dialogTitle = context.getString(R.string.artist_shuffle_mode_title),
+                                    summary = selectedLabel(artistShuffleOptions, snapshot.artistShuffleMode),
+                                    selectedValue = snapshot.artistShuffleMode,
+                                    options = artistShuffleOptions
                                 )
-                            }
+                            )
                             if (snapshot.externalEqualizerOptions.isNotEmpty()) {
                                 val effectiveExternalEq = snapshot.externalEqualizerOptions
                                     .firstOrNull {
@@ -923,50 +805,12 @@ fun buildSettingsCategories(
                                     )
                                 )
                             }
-                            if (!isLimited) {
-                                add(
-                                    SettingsItem.Switch(
-                                        key = AUTO_LAUNCH_CAR_MODE,
-                                        iconRes = R.drawable.ic_directions_car_24dp,
-                                        title = context.getString(R.string.auto_launch_car_mode_title),
-                                        summary = context.getString(R.string.auto_launch_car_mode_summary),
-                                        checked = snapshot.autoLaunchCarMode
-                                    )
-                                )
-                                if (snapshot.autoLaunchCarMode) {
-                                    add(
-                                        SettingsItem.Choice(
-                                            key = AUTO_LAUNCH_CAR_BT_DEVICE,
-                                            iconRes = R.drawable.ic_bluetooth_drive_24dp,
-                                            title = context.getString(R.string.auto_launch_car_bt_device_title),
-                                            dialogTitle = context.getString(R.string.auto_launch_car_bt_device_title),
-                                            summary = selectedLabel(
-                                                snapshot.bluetoothDevices,
-                                                snapshot.autoLaunchCarBtDevice,
-                                                context.getString(R.string.auto_launch_car_bt_device_summary)
-                                            ),
-                                            selectedValue = snapshot.autoLaunchCarBtDevice,
-                                            options = snapshot.bluetoothDevices
-                                        )
-                                    )
-                                }
-                                add(
-                                    SettingsItem.Switch(
-                                        key = AUTO_LAUNCH_DESK_MODE,
-                                        iconRes = R.drawable.ic_dock_24dp,
-                                        title = context.getString(R.string.auto_launch_desk_mode_title),
-                                        summary = context.getString(R.string.auto_launch_desk_mode_summary),
-                                        checked = snapshot.autoLaunchDeskMode
-                                    )
-                                )
-                            }
                         }
                     )
                 )
             )
         )
 
-        if (!isLimited) {
         // 5. Lyrics + Lyrics Providers
         add(
             SettingsCategorySpec(
@@ -1152,58 +996,6 @@ fun buildSettingsCategories(
                                 )
                             )
                             add(
-                                SettingsItem.Action(
-                                    key = LASTFM_LOGIN,
-                                    iconRes = R.drawable.ic_person_24dp,
-                                    title = context.getString(R.string.lastfm_login_title),
-                                    summary = context.getString(R.string.lastfm_login_summary)
-                                )
-                            )
-                            add(
-                                SettingsItem.Switch(
-                                    key = NetworkFeature.LASTFM_SCROBBLING_ENABLED_KEY,
-                                    iconRes = R.drawable.ic_radio_24dp,
-                                    title = context.getString(R.string.lastfm_scrobbling_title),
-                                    summary = context.getString(R.string.lastfm_scrobbling_summary),
-                                    checked = snapshot.lastfmScrobblingEnabled
-                                )
-                            )
-                            add(
-                                SettingsItem.Switch(
-                                    key = NetworkFeature.LASTFM_NOW_PLAYING_ENABLED_KEY,
-                                    iconRes = R.drawable.ic_podcasts_24dp,
-                                    title = context.getString(R.string.lastfm_now_playing_title),
-                                    summary = context.getString(R.string.lastfm_now_playing_summary),
-                                    checked = snapshot.lastfmNowPlayingEnabled
-                                )
-                            )
-                            add(
-                                SettingsItem.Action(
-                                    key = LISTENBRAINZ_LOGIN,
-                                    iconRes = R.drawable.ic_account_circle_24dp,
-                                    title = context.getString(R.string.listenbrainz_login_title),
-                                    summary = context.getString(R.string.listenbrainz_login_summary)
-                                )
-                            )
-                            add(
-                                SettingsItem.Switch(
-                                    key = NetworkFeature.LISTENBRAINZ_SCROBBLING_ENABLED_KEY,
-                                    iconRes = R.drawable.ic_hub_24dp,
-                                    title = context.getString(R.string.listenbrainz_scrobbling_title),
-                                    summary = context.getString(R.string.listenbrainz_scrobbling_summary),
-                                    checked = snapshot.listenBrainzScrobblingEnabled
-                                )
-                            )
-                            add(
-                                SettingsItem.Switch(
-                                    key = NetworkFeature.LISTENBRAINZ_NOW_PLAYING_ENABLED_KEY,
-                                    iconRes = R.drawable.ic_sensors_24dp,
-                                    title = context.getString(R.string.listenbrainz_now_playing_title),
-                                    summary = context.getString(R.string.listenbrainz_now_playing_summary),
-                                    checked = snapshot.listenBrainzNowPlayingEnabled
-                                )
-                            )
-                            add(
                                 SettingsItem.Switch(
                                     key = DISCOGS_API_ENABLED,
                                     iconRes = R.drawable.ic_library_add_24dp,
@@ -1231,7 +1023,6 @@ fun buildSettingsCategories(
                 )
             )
         )
-        }
 
         // 7. Advanced
         add(
@@ -1246,255 +1037,51 @@ fun buildSettingsCategories(
                         items = buildList {
                             add(
                                 SettingsItem.Choice(
-                                    key = EXPERIENCE_MODE,
-                                    iconRes = R.drawable.ic_tune_24dp,
-                                    title = context.getString(R.string.experience_mode_title),
-                                    dialogTitle = context.getString(R.string.experience_mode_title),
-                                    summary = selectedLabel(
-                                        experienceModeOptions,
-                                        snapshot.experienceMode,
-                                        context.getString(R.string.experience_mode_full_title)
-                                    ),
-                                    selectedValue = snapshot.experienceMode,
-                                    options = experienceModeOptions
+                                    key = ROTATION_LOCK,
+                                    iconRes = R.drawable.ic_screen_rotation_24dp,
+                                    title = context.getString(R.string.rotation_lock_title),
+                                    dialogTitle = context.getString(R.string.rotation_lock_title),
+                                    summary = selectedLabel(rotationLockOptions, snapshot.rotationLock),
+                                    selectedValue = snapshot.rotationLock,
+                                    options = rotationLockOptions
                                 )
                             )
-                            if (!isLimited) {
-                                add(
-                                    SettingsItem.Choice(
-                                        key = ROTATION_LOCK,
-                                        iconRes = R.drawable.ic_screen_rotation_24dp,
-                                        title = context.getString(R.string.rotation_lock_title),
-                                        dialogTitle = context.getString(R.string.rotation_lock_title),
-                                        summary = selectedLabel(rotationLockOptions, snapshot.rotationLock),
-                                        selectedValue = snapshot.rotationLock,
-                                        options = rotationLockOptions
-                                    )
+                            add(
+                                SettingsItem.Switch(
+                                    key = USE_APP_BROWSER,
+                                    iconRes = R.drawable.ic_open_in_new_24dp,
+                                    title = context.getString(R.string.use_app_browser_title),
+                                    summary = context.getString(R.string.use_app_browser_summary),
+                                    checked = snapshot.useAppBrowser
                                 )
+                            )
+                            if (snapshot.isTablet) {
                                 add(
                                     SettingsItem.Switch(
-                                        key = USE_APP_BROWSER,
-                                        iconRes = R.drawable.ic_open_in_new_24dp,
-                                        title = context.getString(R.string.use_app_browser_title),
-                                        summary = context.getString(R.string.use_app_browser_summary),
-                                        checked = snapshot.useAppBrowser
-                                    )
-                                )
-                                add(
-                                    SettingsItem.Switch(
-                                        key = VOICE_SEARCH_DEFAULT,
-                                        iconRes = R.drawable.ic_mic_24dp,
-                                        title = context.getString(R.string.voice_search_title),
-                                        summary = context.getString(R.string.voice_search_summary),
-                                        checked = snapshot.voiceSearchDefault
-                                    )
-                                )
-                                if (snapshot.isTablet) {
-                                    add(
-                                        SettingsItem.Switch(
-                                            key = COMPACT_SEARCH_LAYOUT,
-                                            iconRes = R.drawable.ic_phone_android_24dp,
-                                            title = context.getString(R.string.compact_search_layout_title),
-                                            summary = context.getString(R.string.compact_search_layout_summary),
-                                            checked = snapshot.compactSearchLayout
-                                        )
-                                    )
-                                }
-                                add(
-                                    SettingsItem.Switch(
-                                        key = USE_CUSTOM_FONT,
-                                        iconRes = R.drawable.ic_font_download_24dp,
-                                        title = context.getString(R.string.custom_font_title),
-                                        summary = context.getString(R.string.custom_font_summary),
-                                        checked = snapshot.useCustomFont
-                                    )
-                                )
-                                add(
-                                    SettingsItem.Switch(
-                                        key = ENABLE_EXPERIMENTAL,
-                                        iconRes = R.drawable.ic_science_24dp,
-                                        title = context.getString(R.string.enable_experimental_title),
-                                        summary = context.getString(R.string.enable_experimental_summary),
-                                        checked = snapshot.enableExperimental
+                                        key = COMPACT_SEARCH_LAYOUT,
+                                        iconRes = R.drawable.ic_phone_android_24dp,
+                                        title = context.getString(R.string.compact_search_layout_title),
+                                        summary = context.getString(R.string.compact_search_layout_summary),
+                                        checked = snapshot.compactSearchLayout
                                     )
                                 )
                             }
+                            add(
+                                SettingsItem.Switch(
+                                    key = USE_CUSTOM_FONT,
+                                    iconRes = R.drawable.ic_font_download_24dp,
+                                    title = context.getString(R.string.custom_font_title),
+                                    summary = context.getString(R.string.custom_font_summary),
+                                    checked = snapshot.useCustomFont
+                                )
+                            )
                         }
                     )
                 )
             )
         )
 
-        // 8. Experimental
-        if (!isLimited && snapshot.enableExperimental) {
-            val uiEffectOptions = listOf(
-                SettingsChoiceOption(
-                    context.getString(R.string.ui_effect_none),
-                    UiEffect.None.prefValue
-                ),
-                SettingsChoiceOption(
-                    context.getString(R.string.ui_effect_frosted_glass),
-                    UiEffect.FrostedGlass.prefValue
-                ),
-                SettingsChoiceOption(
-                    context.getString(R.string.ui_effect_liquid_glass),
-                    UiEffect.LiquidGlass.prefValue
-                ),
-                SettingsChoiceOption(
-                    context.getString(R.string.ui_effect_ambient_glow),
-                    UiEffect.AmbientGlow.prefValue
-                ),
-                SettingsChoiceOption(
-                    context.getString(R.string.ui_effect_soft_depth),
-                    UiEffect.SoftDepth.prefValue
-                ),
-                SettingsChoiceOption(
-                    context.getString(R.string.ui_effect_brushed_metal),
-                    UiEffect.BrushedMetal.prefValue
-                )
-            )
-            val musicVideoProviderOptions = MusicVideoProvider
-                .availableProviders(BuildConfig.ENABLE_INNERTUBE)
-                .map { provider ->
-                    SettingsChoiceOption(
-                        label = context.getString(provider.titleRes),
-                        value = provider.prefValue
-                    )
-                }
-            val selectedMusicVideoProvider = MusicVideoProvider.fromPrefValue(
-                snapshot.musicVideoProvider,
-                default = MusicVideoProvider.defaultForBuild(BuildConfig.ENABLE_INNERTUBE)
-            ).coerceForBuild(BuildConfig.ENABLE_INNERTUBE)
-            val localVideoLocationOptions = LocalMusicVideoLocation.entries.map { location ->
-                SettingsChoiceOption(
-                    label = context.getString(location.titleRes),
-                    value = location.prefValue
-                )
-            }
-            val selectedLocalVideoLocation = LocalMusicVideoLocation.fromPrefValue(
-                snapshot.localMusicVideoLocation
-            )
-            add(
-                SettingsCategorySpec(
-                    id = SettingsCategoryId.EXPERIMENTAL,
-                    title = context.getString(R.string.experimental_title),
-                    iconRes = R.drawable.ic_auto_awesome_24dp,
-                    sections = listOf(
-                        SettingsSectionSpec(
-                            id = "section_experimental",
-                            title = context.getString(R.string.experimental_title),
-                            summary = context.getString(R.string.experimental_summary),
-                            items = buildList {
-                                add(
-                                    SettingsItem.Choice(
-                                        key = UI_EFFECT,
-                                        iconRes = R.drawable.ic_sound_sampler_24dp,
-                                        title = context.getString(R.string.ui_effect_title),
-                                        dialogTitle = context.getString(R.string.ui_effect_title),
-                                        summary = selectedLabel(uiEffectOptions, snapshot.uiEffect),
-                                        selectedValue = snapshot.uiEffect,
-                                        options = uiEffectOptions
-                                    )
-                                )
-                                add(
-                                    SettingsItem.Switch(
-                                        key = ENABLE_SONG_TRIVIA,
-                                        iconRes = R.drawable.ic_lightbulb_24dp,
-                                        title = context.getString(R.string.song_trivia_setting_title),
-                                        summary = context.getString(R.string.song_trivia_setting_summary),
-                                        checked = snapshot.enableSongTrivia
-                                    )
-                                )
-                                add(
-                                    SettingsItem.Switch(
-                                        key = ENABLE_MUSIC_VIDEO,
-                                        iconRes = R.drawable.ic_music_video_24dp,
-                                        title = context.getString(R.string.music_video_setting_title),
-                                        summary = context.getString(R.string.music_video_setting_summary),
-                                        checked = snapshot.enableMusicVideo
-                                    )
-                                )
-                                if (snapshot.enableMusicVideo) {
-                                    add(
-                                        SettingsItem.Choice(
-                                            key = MUSIC_VIDEO_PROVIDER,
-                                            iconRes = R.drawable.ic_hdmi_24dp,
-                                            title = context.getString(R.string.music_video_provider_title),
-                                            dialogTitle = context.getString(R.string.music_video_provider_title),
-                                            summary = selectedLabel(
-                                                musicVideoProviderOptions,
-                                                selectedMusicVideoProvider.prefValue
-                                            ),
-                                            selectedValue = selectedMusicVideoProvider.prefValue,
-                                            options = musicVideoProviderOptions
-                                        )
-                                    )
-                                    if (selectedMusicVideoProvider.usesLocalVideos) {
-                                        add(
-                                            SettingsItem.Choice(
-                                                key = LOCAL_MUSIC_VIDEO_LOCATION,
-                                                iconRes = R.drawable.ic_folder_24dp,
-                                                title = context.getString(R.string.local_music_video_location_title),
-                                                dialogTitle = context.getString(R.string.local_music_video_location_title),
-                                                summary = selectedLabel(
-                                                    localVideoLocationOptions,
-                                                    selectedLocalVideoLocation.prefValue
-                                                ),
-                                                selectedValue = selectedLocalVideoLocation.prefValue,
-                                                options = localVideoLocationOptions
-                                            )
-                                        )
-                                        if (selectedLocalVideoLocation == LocalMusicVideoLocation.CustomFolder) {
-                                            val folderDisplay = snapshot.localMusicVideoFolderUri
-                                                .takeIf { it.isNotBlank() && snapshot.hasLocalVideoFolderAccess }
-                                                ?.let { LocalMusicVideoResolver.formatFolderDisplayPath(it) }
-                                                ?.takeIf { it.isNotBlank() }
-                                            add(
-                                                SettingsItem.Action(
-                                                    key = LOCAL_MUSIC_VIDEO_FOLDER_URI,
-                                                    iconRes = R.drawable.ic_folder_24dp,
-                                                    title = context.getString(R.string.local_music_video_folder_title),
-                                                    summary = folderDisplay
-                                                        ?: context.getString(R.string.local_music_video_folder_unset)
-                                                )
-                                            )
-                                        } else if (!snapshot.hasLocalVideoPermission) {
-                                            add(
-                                                SettingsItem.Action(
-                                                    key = KEY_GRANT_LOCAL_VIDEO_PERMISSION,
-                                                    iconRes = R.drawable.ic_lock_open_24dp,
-                                                    title = context.getString(R.string.music_video_grant_permission_title),
-                                                    summary = context.getString(R.string.music_video_grant_permission_summary)
-                                                )
-                                            )
-                                        }
-                                    }
-                                    if (selectedMusicVideoProvider.usesOfficialApi) {
-                                        add(
-                                            SettingsItem.Action(
-                                                key = YOUTUBE_API_KEY,
-                                                iconRes = R.drawable.ic_vpn_key_24dp,
-                                                title = context.getString(R.string.youtube_api_key_title),
-                                                summary = when {
-                                                    snapshot.youtubeApiKeyConfigured ->
-                                                        context.getString(R.string.youtube_api_key_summary_custom)
-                                                    BuildConfig.YOUTUBE_API_KEY.isNotBlank() ->
-                                                        context.getString(R.string.youtube_api_key_summary_builtin)
-                                                    else ->
-                                                        context.getString(R.string.youtube_api_key_summary_unset)
-                                                }
-                                            )
-                                        )
-                                    }
-                                }
-                            }
-                        )
-                    )
-                )
-            )
-        }
-
-        // 9. Help & Updates
+        // 8. Help & Updates
         val updateInstallState = snapshot.updateInstallState
         val isUpdateInProgress = updateInstallState is UpdateInstallState.Downloading ||
             updateInstallState is UpdateInstallState.Installing

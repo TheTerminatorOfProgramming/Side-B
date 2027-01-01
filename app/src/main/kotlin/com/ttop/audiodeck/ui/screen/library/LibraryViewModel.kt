@@ -36,8 +36,6 @@ import com.ttop.audiodeck.data.local.room.*
 import com.ttop.audiodeck.data.mapper.toSongEntity
 import com.ttop.audiodeck.data.mapper.toSongsEntity
 import com.ttop.audiodeck.data.model.*
-import com.ttop.audiodeck.data.model.network.LoginParams
-import com.ttop.audiodeck.data.model.network.ScrobblingService
 import com.ttop.audiodeck.data.repository.Repository
 import com.ttop.audiodeck.extensions.files.getCanonicalPathSafe
 import com.ttop.audiodeck.extensions.media.indexOfSong
@@ -513,16 +511,6 @@ class LibraryViewModel(
     private suspend fun initializeWhitelist() {
         repository.initializeWhitelist()
         Preferences.initializedWhitelist = true
-    }
-
-    fun getLoginState(service: ScrobblingService) = repository.getLoginState(service)
-
-    fun logInToService(service: ScrobblingService, params: LoginParams) = viewModelScope.launch(IO) {
-        repository.loginToService(service, params)
-    }
-
-    fun logoutFromService(service: ScrobblingService) = viewModelScope.launch(IO) {
-        repository.logoutFromService(service)
     }
 
     @Suppress("DEPRECATION")

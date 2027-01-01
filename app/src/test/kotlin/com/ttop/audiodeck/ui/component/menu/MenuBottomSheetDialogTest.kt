@@ -37,7 +37,6 @@ class MenuBottomSheetDialogTest {
         assertFalse(MenuBottomSheetDialog.shouldDismissOnClick(R.id.action_ignore_articles))
         assertFalse(MenuBottomSheetDialog.shouldDismissOnClick(R.id.action_ab_loop))
         assertFalse(MenuBottomSheetDialog.shouldDismissOnClick(R.id.action_lyrics_over_album_art))
-        assertFalse(MenuBottomSheetDialog.shouldDismissOnClick(R.id.action_show_trivia_button))
         assertFalse(MenuBottomSheetDialog.shouldDismissOnClick(R.id.action_skip_to_first_vocal))
         assertFalse(MenuBottomSheetDialog.shouldDismissOnClick(R.id.action_play_next))
         assertFalse(MenuBottomSheetDialog.shouldDismissOnClick(R.id.action_add_to_playing_queue))

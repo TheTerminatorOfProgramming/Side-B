@@ -34,7 +34,6 @@ enum class KeyboardAction {
     OpenSearch,
     OpenQueue,
     OpenEqualizer,
-    OpenDashboard,
     ToggleAbLoop,
     CollapseOrBack
 }
@@ -87,7 +86,6 @@ object KeyboardShortcutHandler {
             KeyEvent.KEYCODE_SLASH -> KeyboardAction.OpenSearch
             KeyEvent.KEYCODE_Q -> KeyboardAction.OpenQueue
             KeyEvent.KEYCODE_E -> KeyboardAction.OpenEqualizer
-            KeyEvent.KEYCODE_D -> KeyboardAction.OpenDashboard
             KeyEvent.KEYCODE_A -> KeyboardAction.ToggleAbLoop
             else -> null
         }

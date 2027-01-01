@@ -53,9 +53,7 @@ import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import com.ttop.audiodeck.extensions.isTablet
-import com.ttop.audiodeck.ui.component.compose.ApplyDialogWindowUiEffect
-import com.ttop.audiodeck.ui.component.compose.UiEffectSurface
+import androidx.compose.material3.Surface
 import com.ttop.audiodeck.ui.component.compose.rememberHostModalBottomSheetProperties
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
@@ -96,7 +94,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.player.PlayerColorScheme
 import com.ttop.audiodeck.ui.component.compose.DetailFloatingBottomControls
+import com.ttop.audiodeck.ui.component.compose.rememberDeviceBottomCornerRadius
 import com.ttop.audiodeck.util.Preferences
+import com.ttop.audiodeck.data.local.lyrics.lrc.LrcTapSyncEngine
+import com.ttop.audiodeck.data.local.lyrics.lrc.TapSyncSession
 import com.ttop.audiodeck.data.model.Song
 import com.ttop.audiodeck.data.model.lyrics.LyricsMode
 import com.ttop.audiodeck.data.model.lyrics.LyricsSource
@@ -106,8 +107,10 @@ import com.ttop.audiodeck.extensions.media.isArtistNameUnknown
 import com.ttop.audiodeck.extensions.openUrl
 import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.extensions.webSearch
+import com.ttop.audiodeck.ui.component.compose.ButtonGroup
 import com.ttop.audiodeck.ui.component.compose.ObserveAsEvent
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
+import androidx.compose.material3.ToggleButtonDefaults
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinActivityViewModel
@@ -137,6 +140,11 @@ private fun TextFieldState.setContent(content: String?) {
 
 enum class LyricsEditorResult {
     NoChanges, Failed, Success
+}
+
+private enum class LyricsEditorWorkspaceMode {
+    TextEditor,
+    TapSyncStudio
 }
 
 @Immutable
@@ -229,12 +237,32 @@ fun LyricsEditorScreen(
     val uiState by viewModel.lyricsEditorUiState.collectAsStateWithLifecycle()
     val editedContent = rememberSaveable(saver = SnapshotMapSaver) { mutableStateMapOf() }
     var selectedSource by rememberSaveable { mutableStateOf(LyricsSource.Embedded) }
+    var workspaceMode by rememberSaveable { mutableStateOf(LyricsEditorWorkspaceMode.TextEditor) }
+    var tapSyncSession by remember { mutableStateOf(TapSyncSession()) }
     val isFileSource by remember { derivedStateOf { selectedSource == LyricsSource.File } }
 
     fun setLyricsContent(content: String?) {
         val text = content.orEmpty()
         editedContent[selectedSource] = text
         textFieldState.setContent(text)
+        if (workspaceMode == LyricsEditorWorkspaceMode.TapSyncStudio) {
+            tapSyncSession = LrcTapSyncEngine.parseFromText(text)
+        }
+    }
+
+    fun switchWorkspaceMode(target: LyricsEditorWorkspaceMode) {
+        if (target == LyricsEditorWorkspaceMode.TapSyncStudio && isFileSource) return
+        if (target == LyricsEditorWorkspaceMode.TapSyncStudio) {
+            keyboardController?.hide()
+            tapSyncSession = LrcTapSyncEngine.parseFromText(textFieldState.text.toString())
+        }
+        workspaceMode = target
+    }
+
+    LaunchedEffect(isFileSource) {
+        if (isFileSource && workspaceMode == LyricsEditorWorkspaceMode.TapSyncStudio) {
+            workspaceMode = LyricsEditorWorkspaceMode.TextEditor
+        }
     }
 
     ObserveAsEvent(viewModel.downloadEvent) { downloadedLyrics ->
@@ -264,6 +292,9 @@ fun LyricsEditorScreen(
                 visibleLyrics.getLyricsContent(selectedSource)
             }
             textFieldState.setContent(content)
+            if (workspaceMode == LyricsEditorWorkspaceMode.TapSyncStudio) {
+                tapSyncSession = LrcTapSyncEngine.parseFromText(content)
+            }
         }
     }
 
@@ -444,6 +475,16 @@ fun LyricsEditorScreen(
                                 modifier = Modifier.fillMaxWidth()
                             )
 
+                            if (!isFileSource) {
+                                LyricsWorkspaceModeSelector(
+                                    selectedMode = workspaceMode,
+                                    enabled = !uiState.isLoading,
+                                    playerColorScheme = playerColorScheme,
+                                    onModeSelected = { switchWorkspaceMode(it) },
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            }
+
                             LyricsFileNotice(
                                 isFileSource = isFileSource,
                                 playerColorScheme = playerColorScheme,
@@ -451,25 +492,46 @@ fun LyricsEditorScreen(
                             )
                         }
 
-                        OutlinedTextField(
-                            state = textFieldState,
-                            readOnly = isFileSource,
-                            placeholder = {
-                                Text(
-                                    stringResource(R.string.write_lyrics_here),
-                                    color = playerColorScheme.primary
-                                )
-                            },
-                            colors = editorTextFieldColors,
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight()
-                                .focusRequester(focusRequester)
-                        )
+                        if (workspaceMode == LyricsEditorWorkspaceMode.TapSyncStudio && !isFileSource) {
+                            LyricsTapSyncStudio(
+                                song = song,
+                                session = tapSyncSession,
+                                playerViewModel = playerViewModel,
+                                playerColorScheme = playerColorScheme,
+                                onSessionChange = { updated ->
+                                    tapSyncSession = updated
+                                    val exported = LrcTapSyncEngine.exportLrc(updated)
+                                    editedContent[selectedSource] = exported
+                                    textFieldState.setContent(exported)
+                                },
+                                onSwitchToTextEditor = {
+                                    switchWorkspaceMode(LyricsEditorWorkspaceMode.TextEditor)
+                                },
+                                modifier = Modifier
+                                    .weight(1.35f)
+                                    .fillMaxHeight()
+                            )
+                        } else {
+                            OutlinedTextField(
+                                state = textFieldState,
+                                readOnly = isFileSource,
+                                placeholder = {
+                                    Text(
+                                        stringResource(R.string.write_lyrics_here),
+                                        color = playerColorScheme.primary
+                                    )
+                                },
+                                colors = editorTextFieldColors,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                                    .focusRequester(focusRequester)
+                            )
+                        }
                     }
                 } else {
                     Column(
-                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
                         modifier = Modifier
                             .fillMaxSize()
                             .padding(top = 8.dp, bottom = effectiveBottomPadding)
@@ -489,22 +551,53 @@ fun LyricsEditorScreen(
                             modifier = Modifier.padding(horizontal = 16.dp)
                         )
 
-                        OutlinedTextField(
-                            state = textFieldState,
-                            readOnly = isFileSource,
-                            placeholder = {
-                                Text(
-                                    stringResource(R.string.write_lyrics_here),
-                                    color = playerColorScheme.primary
-                                )
-                            },
-                            colors = editorTextFieldColors,
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp)
-                                .focusRequester(focusRequester)
-                        )
+                        if (!isFileSource) {
+                            LyricsWorkspaceModeSelector(
+                                selectedMode = workspaceMode,
+                                enabled = !uiState.isLoading,
+                                playerColorScheme = playerColorScheme,
+                                onModeSelected = { switchWorkspaceMode(it) },
+                                modifier = Modifier.padding(horizontal = 16.dp)
+                            )
+                        }
+
+                        if (workspaceMode == LyricsEditorWorkspaceMode.TapSyncStudio && !isFileSource) {
+                            LyricsTapSyncStudio(
+                                song = song,
+                                session = tapSyncSession,
+                                playerViewModel = playerViewModel,
+                                playerColorScheme = playerColorScheme,
+                                onSessionChange = { updated ->
+                                    tapSyncSession = updated
+                                    val exported = LrcTapSyncEngine.exportLrc(updated)
+                                    editedContent[selectedSource] = exported
+                                    textFieldState.setContent(exported)
+                                },
+                                onSwitchToTextEditor = {
+                                    switchWorkspaceMode(LyricsEditorWorkspaceMode.TextEditor)
+                                },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxWidth()
+                            )
+                        } else {
+                            OutlinedTextField(
+                                state = textFieldState,
+                                readOnly = isFileSource,
+                                placeholder = {
+                                    Text(
+                                        stringResource(R.string.write_lyrics_here),
+                                        color = playerColorScheme.primary
+                                    )
+                                },
+                                colors = editorTextFieldColors,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp)
+                                    .focusRequester(focusRequester)
+                            )
+                        }
 
                         LyricsFileNotice(
                             isFileSource = isFileSource,
@@ -565,7 +658,7 @@ private fun LyricsEditorMenuBottomSheet(
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
-    val bottomCorner = if (context.isTablet()) 0.dp else Preferences.bottomSheetCornerRadius.dp
+    val bottomCorner = rememberDeviceBottomCornerRadius(context)
     val sheetState = rememberBottomSheetState(
         initialValue = SheetValue.Hidden,
         enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
@@ -579,15 +672,10 @@ private fun LyricsEditorMenuBottomSheet(
         tonalElevation = 0.dp,
         properties = rememberHostModalBottomSheetProperties()
     ) {
-        ApplyDialogWindowUiEffect()
-
-        UiEffectSurface(
+        Surface(
             modifier = Modifier.fillMaxWidth(),
-            baseColor = surfaceColor,
-            accentColor = primaryColor,
-            defaultBorder = BorderStroke(4.dp, primaryColor),
-            cornerRadiusHintDp = 28.dp,
-            isBottomSheet = true,
+            color = surfaceColor,
+            border = BorderStroke(4.dp, primaryColor),
             shape = RoundedCornerShape(
                 topStart = 28.dp,
                 topEnd = 28.dp,
@@ -787,3 +875,42 @@ private fun LyricsEditorMenuBottomSheet(
         }
     }
 }
+
+@Composable
+private fun LyricsWorkspaceModeSelector(
+    selectedMode: LyricsEditorWorkspaceMode,
+    enabled: Boolean,
+    playerColorScheme: PlayerColorScheme,
+    onModeSelected: (LyricsEditorWorkspaceMode) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    ButtonGroup(
+        onSelected = onModeSelected,
+        buttonItems = LyricsEditorWorkspaceMode.entries,
+        buttonStateResolver = { mode -> mode == selectedMode },
+        buttonTextResolver = { mode ->
+            when (mode) {
+                LyricsEditorWorkspaceMode.TextEditor -> stringResource(R.string.lyrics_editor_mode_text)
+                LyricsEditorWorkspaceMode.TapSyncStudio -> stringResource(R.string.lyrics_editor_mode_tap_sync)
+            }
+        },
+        buttonIconResolver = { mode, _ ->
+            when (mode) {
+                LyricsEditorWorkspaceMode.TextEditor -> painterResource(R.drawable.ic_edit_24dp)
+                LyricsEditorWorkspaceMode.TapSyncStudio -> painterResource(R.drawable.ic_timer_24dp)
+            }
+        },
+        enabled = enabled,
+        borderColor = playerColorScheme.surface,
+        buttonColors = ToggleButtonDefaults.colors(
+            containerColor = playerColorScheme.surface,
+            contentColor = playerColorScheme.primary,
+            disabledContainerColor = playerColorScheme.primary,
+            disabledContentColor = playerColorScheme.primary,
+            checkedContainerColor = playerColorScheme.primary,
+            checkedContentColor = playerColorScheme.surface,
+        ),
+        modifier = modifier
+    )
+}
+

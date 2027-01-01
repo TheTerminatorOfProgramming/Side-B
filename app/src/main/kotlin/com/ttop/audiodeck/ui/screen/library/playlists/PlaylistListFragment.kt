@@ -43,6 +43,7 @@ import com.ttop.audiodeck.R
 import com.ttop.audiodeck.coil.DEFAULT_PLAYLIST_IMAGE
 import com.ttop.audiodeck.core.sort.PlaylistSortMode
 import com.ttop.audiodeck.data.local.room.PlaylistWithSongs
+import com.ttop.audiodeck.extensions.isLandscape
 import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.media.asNumberOfSongs
 import com.ttop.audiodeck.extensions.media.asSectionName
@@ -52,7 +53,6 @@ import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.ui.component.base.AbsLibraryTabFragment
 import com.ttop.audiodeck.ui.component.base.MasterDetailHandoff
-import com.ttop.audiodeck.ui.component.compose.LibraryItemStyle
 import com.ttop.audiodeck.ui.component.compose.LibraryMediaItem
 import com.ttop.audiodeck.ui.component.compose.LibraryTabScaffold
 import com.ttop.audiodeck.ui.component.menu.onPlaylistMenu
@@ -61,7 +61,11 @@ import com.ttop.audiodeck.ui.dialogs.playlists.CreatePlaylistDialog
 import com.ttop.audiodeck.ui.dialogs.playlists.ImportPlaylistDialog
 import com.ttop.audiodeck.ui.dialogs.playlists.SmartPlaylistsBottomSheet
 import com.ttop.audiodeck.ui.screen.library.ReloadType
+import com.ttop.audiodeck.ui.screen.library.albums.AlbumLayoutMode
+import com.ttop.audiodeck.ui.screen.library.albums.AlbumLayoutResolver
+import com.ttop.audiodeck.ui.screen.library.albums.LibraryLayoutSwitcherBar
 import com.ttop.audiodeck.ui.theme.SideBTheme
+import com.ttop.audiodeck.util.Preferences
 
 /**
  * @author Christians M. A. (mardous)
@@ -86,6 +90,7 @@ class PlaylistListFragment : AbsLibraryTabFragment() {
                 SideBTheme {
                     val context = LocalContext.current
                     val isTablet = LocalResources.current.isTablet
+                    val isLandscape = LocalResources.current.isLandscape
                     val primaryColor = Color(context.primaryColor())
                     val surfaceColor = Color(context.surfaceColor())
 
@@ -98,9 +103,21 @@ class PlaylistListFragment : AbsLibraryTabFragment() {
                     val playlists = playlistsState.orEmpty()
                     val currentSortVersion = sortVersion
 
+                    var playlistLayoutMode by remember {
+                        mutableStateOf(AlbumLayoutMode.fromKey(Preferences.playlistLayoutMode))
+                    }
+
                     val masterDetailActive = isMasterDetailActive
-                    val gridColumns = currentGridSize
-                    val itemStyle = LibraryItemStyle.ListRow
+                    val layoutSpec = remember(playlistLayoutMode, isTablet, masterDetailActive, isLandscape) {
+                        AlbumLayoutResolver.resolve(
+                            mode = playlistLayoutMode,
+                            isTablet = isTablet,
+                            isMasterDetailActive = masterDetailActive,
+                            isLandscape = isLandscape
+                        )
+                    }
+                    val gridColumns = layoutSpec.columns
+                    val itemStyle = layoutSpec.itemStyle
 
                     LaunchedEffect(playlistsState, masterDetailActive, detailContainerVersion) {
                         if (masterDetailActive && playlistsState != null) {
@@ -185,7 +202,23 @@ class PlaylistListFragment : AbsLibraryTabFragment() {
                             )
                         },
                         onMenuFabClick = { showTabMenu() },
-                        onDetailContainerAttached = { onDetailContainerAttached(it) }
+                        onDetailContainerAttached = { onDetailContainerAttached(it) },
+                        headerContent = if (hasObserved && playlists.isNotEmpty()) {
+                            {
+                                LibraryLayoutSwitcherBar(
+                                    countText = stringResource(R.string.playlist_layout_count, playlists.size),
+                                    selectedMode = playlistLayoutMode,
+                                    primaryColor = primaryColor,
+                                    surfaceColor = surfaceColor,
+                                    onModeSelected = { nextMode ->
+                                        playlistLayoutMode = nextMode
+                                        Preferences.playlistLayoutMode = nextMode.storageKey
+                                    }
+                                )
+                            }
+                        } else {
+                            null
+                        }
                     ) {
                         items(
                             items = playlists,

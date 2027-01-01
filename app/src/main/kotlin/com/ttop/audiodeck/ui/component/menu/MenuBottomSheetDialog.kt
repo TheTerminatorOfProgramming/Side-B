@@ -82,7 +82,6 @@ import com.ttop.audiodeck.ui.component.compose.BottomSheetDialogSurface
 import com.ttop.audiodeck.ui.component.compose.LocalBottomSheetBehavior
 import com.ttop.audiodeck.ui.component.compose.ShuffleBottomSheetDialogSurface
 import com.ttop.audiodeck.ui.theme.SideBTheme
-import com.ttop.audiodeck.util.Preferences
 import androidx.core.view.get
 import java.util.UUID
 
@@ -240,10 +239,6 @@ class MenuBottomSheetDialog : BottomSheetDialogFragment() {
             }
             val rootMenu = popupMenu.menu
             prepare?.invoke(rootMenu)
-            if (Preferences.isLimitedExperience) {
-                rootMenu.removeItem(R.id.action_tag_editor)
-                rootMenu.removeItem(R.id.action_web_search)
-            }
             return extractItems(rootMenu, sectionIndex)
         }
 
@@ -686,7 +681,6 @@ class MenuBottomSheetDialog : BottomSheetDialogFragment() {
             R.id.action_shuffle_advanced -> R.drawable.ic_instant_mix_24dp
             R.id.media_route_menu_item -> androidx.media3.cast.R.drawable.media_route_button_disconnected
             R.id.action_favorite -> R.drawable.ic_favorite_outline_24dp
-            R.id.action_dashboard -> R.drawable.ic_dashboard_24dp
             R.id.action_sleep_timer -> R.drawable.ic_timer_24dp
             R.id.action_style -> R.drawable.ic_settings_applications_24dp
             R.id.action_use_album_art_colors -> R.drawable.ic_palette_24dp
@@ -708,7 +702,6 @@ class MenuBottomSheetDialog : BottomSheetDialogFragment() {
             R.id.action_go_to_artist -> R.drawable.ic_artist_24dp
             R.id.action_go_to_genre -> R.drawable.ic_library_music_24dp
             R.id.action_tag_editor -> R.drawable.ic_edit_24dp
-            R.id.action_web_search -> R.drawable.ic_language_24dp
             R.id.action_details -> R.drawable.ic_info_24dp
             R.id.action_share -> R.drawable.ic_share_24dp
             R.id.action_delete_playlist -> R.drawable.ic_delete_24dp
@@ -754,8 +747,6 @@ class MenuBottomSheetDialog : BottomSheetDialogFragment() {
             R.id.action_go_to_genre,
             R.id.action_tag_editor,
             R.id.action_equalizer,
-            R.id.action_dashboard,
-            R.id.action_web_search,
             R.id.action_share,
             R.id.media_route_menu_item,
             R.id.action_sleep_timer,

@@ -19,6 +19,8 @@ package com.ttop.audiodeck.core.model.equalizer
 
 import androidx.compose.runtime.Immutable
 import com.ttop.audiodeck.data.model.replaygain.ReplayGainMode
+import kotlin.math.log2
+import kotlin.math.pow
 
 @Immutable
 data class BalanceState(
@@ -44,8 +46,22 @@ data class TempoState(
     val actualPitch: Float
         get() = if (isFixedPitch) speed else pitch
 
+    val semitones: Float
+        get() = pitchToSemitones(actualPitch)
+
+    val tuningHz: Float
+        get() = CONCERT_A_HZ * actualPitch
+
     companion object {
+        const val CONCERT_A_HZ = 440f
+        const val TUNING_432_HZ_PITCH = 432f / CONCERT_A_HZ
         val Unspecified = TempoState(1f, 1f..1f, 1f, 1f..1f, false)
+
+        fun semitonesToPitch(semitones: Float): Float =
+            2.0.pow(semitones.toDouble() / 12.0).toFloat()
+
+        fun pitchToSemitones(pitch: Float): Float =
+            if (pitch > 0f && pitch.isFinite()) (12.0 * log2(pitch.toDouble())).toFloat() else 0f
     }
 }
 

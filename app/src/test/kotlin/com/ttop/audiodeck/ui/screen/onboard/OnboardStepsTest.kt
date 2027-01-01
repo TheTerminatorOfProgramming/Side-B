@@ -21,7 +21,6 @@ class OnboardStepsTest {
                 OnboardStep.WHATS_NEW,
                 OnboardStep.PERMISSIONS,
                 OnboardStep.MUSIC_FOLDERS,
-                OnboardStep.EXPERIENCE,
                 OnboardStep.CONTROLS,
                 OnboardStep.CONFIGURATION
             ),
@@ -78,7 +77,6 @@ class OnboardStepsTest {
             listOf(
                 OnboardStep.WELCOME,
                 OnboardStep.WHATS_NEW,
-                OnboardStep.EXPERIENCE,
                 OnboardStep.CONTROLS
             ),
             steps
@@ -99,7 +97,6 @@ class OnboardStepsTest {
                 OnboardStep.WELCOME,
                 OnboardStep.WHATS_NEW,
                 OnboardStep.PERMISSIONS,
-                OnboardStep.EXPERIENCE,
                 OnboardStep.CONTROLS
             ),
             steps
@@ -120,7 +117,6 @@ class OnboardStepsTest {
                 OnboardStep.WELCOME,
                 OnboardStep.WHATS_NEW,
                 OnboardStep.MUSIC_FOLDERS,
-                OnboardStep.EXPERIENCE,
                 OnboardStep.CONTROLS
             ),
             steps
@@ -132,18 +128,15 @@ class OnboardStepsTest {
         val steps = listOf(
             OnboardStep.WELCOME,
             OnboardStep.WHATS_NEW,
-            OnboardStep.EXPERIENCE,
             OnboardStep.CONTROLS
         )
 
         assertEquals(OnboardStep.WHATS_NEW, nextOnboardStep(steps, OnboardStep.WELCOME))
-        assertEquals(OnboardStep.EXPERIENCE, nextOnboardStep(steps, OnboardStep.WHATS_NEW))
-        assertEquals(OnboardStep.CONTROLS, nextOnboardStep(steps, OnboardStep.EXPERIENCE))
+        assertEquals(OnboardStep.CONTROLS, nextOnboardStep(steps, OnboardStep.WHATS_NEW))
         assertNull(nextOnboardStep(steps, OnboardStep.CONTROLS))
 
         assertNull(previousOnboardStep(steps, OnboardStep.WELCOME))
         assertEquals(OnboardStep.WELCOME, previousOnboardStep(steps, OnboardStep.WHATS_NEW))
-        assertEquals(OnboardStep.WHATS_NEW, previousOnboardStep(steps, OnboardStep.EXPERIENCE))
-        assertEquals(OnboardStep.EXPERIENCE, previousOnboardStep(steps, OnboardStep.CONTROLS))
+        assertEquals(OnboardStep.WHATS_NEW, previousOnboardStep(steps, OnboardStep.CONTROLS))
     }
 }

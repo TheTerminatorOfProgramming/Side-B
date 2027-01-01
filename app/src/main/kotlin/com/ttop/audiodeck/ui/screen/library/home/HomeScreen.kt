@@ -20,9 +20,7 @@ package com.ttop.audiodeck.ui.screen.library.home
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.animation.Crossfade
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -64,7 +62,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -83,7 +80,6 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.core.model.CategoryInfo
 import com.ttop.audiodeck.data.model.Album
 import com.ttop.audiodeck.data.model.Artist
 import com.ttop.audiodeck.data.model.ContentType
@@ -96,12 +92,8 @@ import com.ttop.audiodeck.extensions.media.songDurationStr
 import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.ui.component.compose.AnimatedEqBars
-import com.ttop.audiodeck.ui.component.compose.FLOATING_CHROME_BORDER_ALPHA
-import com.ttop.audiodeck.ui.component.compose.FLOATING_CHROME_BORDER_WIDTH
 import com.ttop.audiodeck.ui.component.compose.MediaImage
-import com.ttop.audiodeck.ui.component.compose.UiEffectSurface
-import com.ttop.audiodeck.ui.component.compose.composeIconRes
-import com.ttop.audiodeck.ui.theme.LocalUiEffect
+import com.ttop.audiodeck.ui.component.compose.formatInlineMetadata
 import java.util.Calendar
 
 private data class QuickAccessSpec(
@@ -131,10 +123,8 @@ fun HomeScreen(
     currentSong: Song,
     hasQueue: Boolean,
     isPlaying: Boolean,
-    exploreCategories: List<CategoryInfo.Category>,
     rootBottomMargin: Dp,
     scrollToTopTrigger: Int,
-    onNavigateToCategory: (CategoryInfo.Category) -> Unit,
     onOpenDetailList: (ContentType) -> Unit,
     onAlbumClick: (Album) -> Unit,
     onArtistClick: (Artist) -> Unit,
@@ -342,23 +332,8 @@ fun HomeScreen(
                     )
                 }
 
-                if (exploreCategories.isNotEmpty()) {
-                    item(key = "home_library_nav_strip") {
-                        Spacer(Modifier.height(12.dp))
-                        HomeLibraryNavigationStrip(
-                            categories = exploreCategories,
-                            primaryColor = primaryColor,
-                            surfaceColor = surfaceColor,
-                            onCategoryClick = { category ->
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                onNavigateToCategory(category)
-                            }
-                        )
-                    }
-                }
-
                 item(key = "home_hero_card") {
-                    Spacer(Modifier.height(16.dp))
+                    Spacer(Modifier.height(12.dp))
                     HomeHeroCard(
                         currentSong = currentSong,
                         hasQueue = hasQueue,
@@ -387,7 +362,7 @@ fun HomeScreen(
                 }
 
                 item(key = "quick_access_grid") {
-                    Spacer(Modifier.height(18.dp))
+                    Spacer(Modifier.height(14.dp))
                     QuickAccessSection(
                         items = quickAccessItems,
                         isWideLayout = isWideLayout,
@@ -402,13 +377,13 @@ fun HomeScreen(
 
                 if (jumpBackSongs.isNotEmpty()) {
                     item(key = "jump_back_section") {
-                        Spacer(Modifier.height(24.dp))
+                        Spacer(Modifier.height(28.dp))
                         HomeSectionHeader(
                             title = stringResource(R.string.home_jump_back_in),
                             primaryColor = primaryColor,
                             onSeeAllClick = { onOpenDetailList(ContentType.History) }
                         )
-                        Spacer(Modifier.height(8.dp))
+                        Spacer(Modifier.height(10.dp))
                         HomeGroupedTrackCard(
                             songs = jumpBackSongs,
                             fullList = historySongs,
@@ -427,7 +402,7 @@ fun HomeScreen(
 
                 if (previewTopAlbums.isNotEmpty()) {
                     item(key = "top_albums_section") {
-                        Spacer(Modifier.height(24.dp))
+                        Spacer(Modifier.height(28.dp))
                         HomeSectionHeader(
                             title = stringResource(R.string.top_albums),
                             primaryColor = primaryColor,
@@ -454,7 +429,7 @@ fun HomeScreen(
 
                 if (previewTopArtists.isNotEmpty()) {
                     item(key = "top_artists_section") {
-                        Spacer(Modifier.height(24.dp))
+                        Spacer(Modifier.height(28.dp))
                         HomeSectionHeader(
                             title = stringResource(R.string.top_artists),
                             primaryColor = primaryColor,
@@ -481,7 +456,7 @@ fun HomeScreen(
 
                 if (previewRecentAlbums.isNotEmpty()) {
                     item(key = "recent_albums_section") {
-                        Spacer(Modifier.height(24.dp))
+                        Spacer(Modifier.height(28.dp))
                         HomeSectionHeader(
                             title = stringResource(R.string.recent_albums),
                             primaryColor = primaryColor,
@@ -508,13 +483,13 @@ fun HomeScreen(
 
                 if (previewRecentSongs.isNotEmpty()) {
                     item(key = "recent_songs_section") {
-                        Spacer(Modifier.height(24.dp))
+                        Spacer(Modifier.height(28.dp))
                         HomeSectionHeader(
                             title = stringResource(R.string.last_added_label),
                             primaryColor = primaryColor,
                             onSeeAllClick = { onOpenDetailList(ContentType.RecentSongs) }
                         )
-                        Spacer(Modifier.height(8.dp))
+                        Spacer(Modifier.height(10.dp))
                         HomeGroupedTrackCard(
                             songs = previewRecentSongs,
                             fullList = recentSongs,
@@ -533,7 +508,7 @@ fun HomeScreen(
 
                 if (smartMixes.isNotEmpty()) {
                     item(key = "smart_mixes_section") {
-                        Spacer(Modifier.height(24.dp))
+                        Spacer(Modifier.height(28.dp))
                         HomeSectionHeader(
                             title = stringResource(R.string.home_smart_mixes),
                             primaryColor = primaryColor,
@@ -637,9 +612,8 @@ private fun HeaderTonalActionButton(
     Surface(
         onClick = onClick,
         shape = CircleShape,
-        color = primaryColor.copy(alpha = 0.10f),
-        border = BorderStroke(1.dp, primaryColor.copy(alpha = 0.12f)),
-        modifier = Modifier.size(40.dp)
+        color = primaryColor.copy(alpha = 0.08f),
+        modifier = Modifier.size(38.dp)
     ) {
         Box(
             modifier = Modifier.fillMaxSize(),
@@ -649,62 +623,8 @@ private fun HeaderTonalActionButton(
                 painter = painterResource(iconRes),
                 contentDescription = contentDescription,
                 tint = primaryColor,
-                modifier = Modifier.size(20.dp)
+                modifier = Modifier.size(19.dp)
             )
-        }
-    }
-}
-
-@Composable
-private fun HomeLibraryNavigationStrip(
-    categories: List<CategoryInfo.Category>,
-    primaryColor: Color,
-    surfaceColor: Color,
-    onCategoryClick: (CategoryInfo.Category) -> Unit
-) {
-    val chipSurface = lerp(surfaceColor, primaryColor, 0.08f)
-
-    LazyRow(
-        contentPadding = PaddingValues(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        items(
-            items = categories,
-            key = { "home_cat_${it.name}" }
-        ) { category ->
-            UiEffectSurface(
-                onClick = { onCategoryClick(category) },
-                shape = CircleShape,
-                baseColor = chipSurface,
-                accentColor = primaryColor,
-                defaultBorder = BorderStroke(
-                    FLOATING_CHROME_BORDER_WIDTH,
-                    primaryColor.copy(alpha = FLOATING_CHROME_BORDER_ALPHA)
-                ),
-                cornerRadiusHintDp = 20.dp,
-                isFloatingChrome = true
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp)
-                ) {
-                    Icon(
-                        painter = painterResource(category.composeIconRes(selected = false)),
-                        contentDescription = null,
-                        tint = primaryColor,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Text(
-                        text = stringResource(category.titleRes),
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold,
-                        color = primaryColor,
-                        maxLines = 1
-                    )
-                }
-            }
         }
     }
 }
@@ -724,266 +644,200 @@ private fun HomeHeroCard(
     onSearchClick: () -> Unit
 ) {
     val resources = LocalResources.current
-    val uiEffect = LocalUiEffect.current
-    val cardBase = if (uiEffect.isEnabled) {
-        lerp(surfaceColor, primaryColor, 0.12f)
-    } else {
-        lerp(surfaceColor, primaryColor, 0.11f)
-    }
+    val cardBase = lerp(surfaceColor, primaryColor, 0.07f)
     val hasActiveSong = hasQueue && currentSong != Song.emptySong
+    val heroClickAction = if (hasActiveSong) onOpenPlayer else if (canShuffle) onShuffleAll else null
 
-    UiEffectSurface(
-        onClick = if (hasActiveSong) onOpenPlayer else if (canShuffle) onShuffleAll else null,
-        shape = RoundedCornerShape(24.dp),
-        baseColor = cardBase,
-        accentColor = primaryColor,
-        defaultBorder = BorderStroke(
-            FLOATING_CHROME_BORDER_WIDTH,
-            primaryColor.copy(alpha = FLOATING_CHROME_BORDER_ALPHA)
-        ),
-        cornerRadiusHintDp = 24.dp,
-        isFloatingChrome = true,
+    Surface(
+        onClick = heroClickAction ?: {},
+        enabled = heroClickAction != null,
+        shape = RoundedCornerShape(20.dp),
+        color = cardBase,
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
     ) {
-        Box(
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier
                 .fillMaxWidth()
-                .background(
-                    Brush.linearGradient(
-                        colors = listOf(
-                            primaryColor.copy(alpha = 0.12f),
-                            Color.Transparent,
-                            primaryColor.copy(alpha = 0.05f)
-                        )
-                    )
-                )
-                .padding(16.dp)
+                .padding(horizontal = 12.dp, vertical = 12.dp)
         ) {
             if (hasActiveSong) {
-                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                MediaImage(
+                    model = currentSong,
+                    placeholderIcon = R.drawable.ic_music_note_24dp,
+                    modifier = Modifier
+                        .size(52.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                )
+
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(14.dp),
-                        modifier = Modifier.fillMaxWidth()
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
-                        MediaImage(
-                            model = currentSong,
-                            placeholderIcon = R.drawable.ic_music_note_24dp,
-                            modifier = Modifier
-                                .size(74.dp)
-                                .clip(CircleShape)
-                                .border(1.dp, primaryColor.copy(alpha = 0.18f), CircleShape)
-                        )
-
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                if (isPlaying) {
-                                    AnimatedEqBars(
-                                        color = primaryColor,
-                                        isPlaying = true,
-                                        modifier = Modifier.size(14.dp, 12.dp)
-                                    )
-                                }
-                                Text(
-                                    text = stringResource(
-                                        if (isPlaying) R.string.now_playing_title else R.string.home_continue_listening
-                                    ).uppercase(),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = primaryColor.copy(alpha = 0.78f),
-                                    maxLines = 1
-                                )
-                            }
-                            Text(
-                                text = currentSong.title,
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
+                        if (isPlaying) {
+                            AnimatedEqBars(
                                 color = primaryColor,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                text = currentSong.displayArtistName(),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = primaryColor.copy(alpha = 0.76f),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                isPlaying = true,
+                                modifier = Modifier.size(12.dp, 10.dp)
                             )
                         }
+                        Text(
+                            text = stringResource(
+                                if (isPlaying) R.string.now_playing_title else R.string.home_continue_listening
+                            ).uppercase(),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = primaryColor.copy(alpha = 0.64f),
+                            maxLines = 1
+                        )
                     }
-
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Surface(
-                            onClick = onTogglePlayPause,
-                            shape = CircleShape,
-                            color = primaryColor
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp)
-                            ) {
-                                Icon(
-                                    painter = painterResource(
-                                        if (isPlaying) R.drawable.ic_pause_24dp else R.drawable.ic_play_24dp
-                                    ),
-                                    contentDescription = null,
-                                    tint = surfaceColor,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                                Text(
-                                    text = stringResource(
-                                        if (isPlaying) R.string.action_pause else R.string.action_play
-                                    ),
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = FontWeight.Bold,
-                                    color = surfaceColor
-                                )
-                            }
-                        }
-
-                        Surface(
-                            onClick = onOpenPlayer,
-                            shape = CircleShape,
-                            color = primaryColor.copy(alpha = 0.14f)
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(5.dp),
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp)
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.home_open_player),
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = primaryColor
-                                )
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_arrow_forward_24dp),
-                                    contentDescription = null,
-                                    tint = primaryColor,
-                                    modifier = Modifier.size(15.dp)
-                                )
-                            }
-                        }
-
-                        Spacer(Modifier.weight(1f))
-
-                        if (canShuffle) {
-                            Surface(
-                                onClick = onShuffleAll,
-                                shape = CircleShape,
-                                color = primaryColor.copy(alpha = 0.14f),
-                                modifier = Modifier.size(38.dp)
-                            ) {
-                                Box(
-                                    modifier = Modifier.fillMaxSize(),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        painter = painterResource(R.drawable.ic_shuffle_24dp),
-                                        contentDescription = stringResource(R.string.shuffle_all_label),
-                                        tint = primaryColor,
-                                        modifier = Modifier.size(19.dp)
-                                    )
-                                }
-                            }
-                        }
-                    }
+                    Text(
+                        text = currentSong.title,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = primaryColor,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = currentSong.displayArtistName(),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = primaryColor.copy(alpha = 0.66f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
-            } else {
+
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(14.dp),
-                    modifier = Modifier.fillMaxWidth()
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .size(58.dp)
-                            .clip(RoundedCornerShape(18.dp))
-                            .background(primaryColor.copy(alpha = 0.16f))
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_music_note_24dp),
-                            contentDescription = null,
-                            tint = primaryColor,
-                            modifier = Modifier.size(28.dp)
-                        )
-                    }
-
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
-                    ) {
-                        Text(
-                            text = stringResource(R.string.home_ready_to_listen),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = primaryColor,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        if (totalTrackCount > 0) {
-                            Text(
-                                text = resources.getQuantityString(R.plurals.x_tracks, totalTrackCount, totalTrackCount),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = primaryColor.copy(alpha = 0.74f),
-                                maxLines = 1
-                            )
-                        }
-                    }
-
                     if (canShuffle) {
                         Surface(
                             onClick = onShuffleAll,
                             shape = CircleShape,
-                            color = primaryColor
+                            color = primaryColor.copy(alpha = 0.11f),
+                            modifier = Modifier.size(38.dp)
                         ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
+                            Box(
+                                modifier = Modifier.fillMaxSize(),
+                                contentAlignment = Alignment.Center
                             ) {
                                 Icon(
                                     painter = painterResource(R.drawable.ic_shuffle_24dp),
-                                    contentDescription = null,
-                                    tint = surfaceColor,
+                                    contentDescription = stringResource(R.string.shuffle_all_label),
+                                    tint = primaryColor,
                                     modifier = Modifier.size(18.dp)
-                                )
-                                Text(
-                                    text = stringResource(R.string.app_shortcut_shuffle_all_short),
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = FontWeight.Bold,
-                                    color = surfaceColor
                                 )
                             }
                         }
-                    } else {
-                        Surface(
-                            onClick = onSearchClick,
-                            shape = CircleShape,
-                            color = primaryColor.copy(alpha = 0.14f)
+                    }
+
+                    Surface(
+                        onClick = onTogglePlayPause,
+                        shape = CircleShape,
+                        color = primaryColor,
+                        modifier = Modifier.size(40.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier.fillMaxSize(),
+                            contentAlignment = Alignment.Center
                         ) {
                             Icon(
-                                painter = painterResource(R.drawable.ic_search_24dp),
-                                contentDescription = stringResource(R.string.search_label),
-                                tint = primaryColor,
-                                modifier = Modifier.padding(10.dp).size(20.dp)
+                                painter = painterResource(
+                                    if (isPlaying) R.drawable.ic_pause_24dp else R.drawable.ic_play_24dp
+                                ),
+                                contentDescription = stringResource(
+                                    if (isPlaying) R.string.action_pause else R.string.action_play
+                                ),
+                                tint = surfaceColor,
+                                modifier = Modifier.size(20.dp)
                             )
                         }
+                    }
+                }
+            } else {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(primaryColor.copy(alpha = 0.13f))
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_music_note_24dp),
+                        contentDescription = null,
+                        tint = primaryColor,
+                        modifier = Modifier.size(24.dp)
+                    )
+                }
+
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.home_ready_to_listen),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = primaryColor,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    if (totalTrackCount > 0) {
+                        Text(
+                            text = resources.getQuantityString(R.plurals.x_tracks, totalTrackCount, totalTrackCount),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = primaryColor.copy(alpha = 0.66f),
+                            maxLines = 1
+                        )
+                    }
+                }
+
+                if (canShuffle) {
+                    Surface(
+                        onClick = onShuffleAll,
+                        shape = CircleShape,
+                        color = primaryColor
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp)
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_shuffle_24dp),
+                                contentDescription = null,
+                                tint = surfaceColor,
+                                modifier = Modifier.size(17.dp)
+                            )
+                            Text(
+                                text = stringResource(R.string.app_shortcut_shuffle_all_short),
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = surfaceColor
+                            )
+                        }
+                    }
+                } else {
+                    Surface(
+                        onClick = onSearchClick,
+                        shape = CircleShape,
+                        color = primaryColor.copy(alpha = 0.12f)
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_search_24dp),
+                            contentDescription = stringResource(R.string.search_label),
+                            tint = primaryColor,
+                            modifier = Modifier.padding(9.dp).size(19.dp)
+                        )
                     }
                 }
             }
@@ -1000,14 +854,14 @@ private fun QuickAccessSection(
     onItemClick: (ContentType) -> Unit
 ) {
     Column(
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
     ) {
         if (isWideLayout) {
             Row(
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 items.forEach { spec ->
@@ -1023,7 +877,7 @@ private fun QuickAccessSection(
         } else {
             items.chunked(2).forEach { rowItems ->
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     rowItems.forEach { spec ->
@@ -1056,44 +910,32 @@ private fun QuickAccessTile(
         null
     }
 
-    val uiEffect = LocalUiEffect.current
-    val tileSurface = if (uiEffect.isEnabled) {
-        lerp(surfaceColor, primaryColor, 0.08f)
-    } else {
-        lerp(surfaceColor, primaryColor, 0.07f)
-    }
+    val tileSurface = lerp(surfaceColor, primaryColor, 0.06f)
 
-    UiEffectSurface(
+    Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(20.dp),
-        baseColor = tileSurface,
-        accentColor = primaryColor,
-        defaultBorder = BorderStroke(
-            FLOATING_CHROME_BORDER_WIDTH,
-            primaryColor.copy(alpha = FLOATING_CHROME_BORDER_ALPHA)
-        ),
-        cornerRadiusHintDp = 20.dp,
-        isFloatingChrome = true,
+        shape = RoundedCornerShape(16.dp),
+        color = tileSurface,
         modifier = modifier
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 14.dp)
+                .padding(horizontal = 11.dp, vertical = 11.dp)
         ) {
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
-                    .size(38.dp)
-                    .clip(RoundedCornerShape(13.dp))
-                    .background(primaryColor.copy(alpha = 0.13f))
+                    .size(34.dp)
+                    .clip(RoundedCornerShape(11.dp))
+                    .background(primaryColor.copy(alpha = 0.11f))
             ) {
                 Icon(
                     painter = painterResource(spec.iconRes),
                     contentDescription = null,
                     tint = primaryColor,
-                    modifier = Modifier.size(20.dp)
+                    modifier = Modifier.size(18.dp)
                 )
             }
             Spacer(Modifier.width(10.dp))
@@ -1101,7 +943,7 @@ private fun QuickAccessTile(
                 Text(
                     text = stringResource(spec.type.titleRes),
                     style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                     color = primaryColor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -1110,7 +952,7 @@ private fun QuickAccessTile(
                     Text(
                         text = countText,
                         style = MaterialTheme.typography.bodySmall,
-                        color = primaryColor.copy(alpha = 0.68f),
+                        color = primaryColor.copy(alpha = 0.64f),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -1147,14 +989,14 @@ private fun HomeSectionHeader(
                     text = stringResource(R.string.home_see_all),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold,
-                    color = primaryColor.copy(alpha = 0.84f)
+                    color = primaryColor.copy(alpha = 0.72f)
                 )
                 Spacer(Modifier.width(2.dp))
                 Icon(
                     painter = painterResource(R.drawable.ic_arrow_forward_24dp),
                     contentDescription = null,
-                    tint = primaryColor.copy(alpha = 0.84f),
-                    modifier = Modifier.size(16.dp)
+                    tint = primaryColor.copy(alpha = 0.72f),
+                    modifier = Modifier.size(15.dp)
                 )
             }
         }
@@ -1172,23 +1014,11 @@ private fun HomeGroupedTrackCard(
     onSongClick: (songs: List<Song>, index: Int) -> Unit,
     onSongMenuClick: (songs: List<Song>, index: Int, song: Song) -> Unit
 ) {
-    val uiEffect = LocalUiEffect.current
-    val cardBase = if (uiEffect.isEnabled) {
-        lerp(surfaceColor, primaryColor, 0.06f)
-    } else {
-        lerp(surfaceColor, primaryColor, 0.06f)
-    }
+    val cardBase = lerp(surfaceColor, primaryColor, 0.05f)
 
-    UiEffectSurface(
-        shape = RoundedCornerShape(22.dp),
-        baseColor = cardBase,
-        accentColor = primaryColor,
-        defaultBorder = BorderStroke(
-            FLOATING_CHROME_BORDER_WIDTH,
-            primaryColor.copy(alpha = FLOATING_CHROME_BORDER_ALPHA)
-        ),
-        cornerRadiusHintDp = 22.dp,
-        isFloatingChrome = true,
+    Surface(
+        shape = RoundedCornerShape(20.dp),
+        color = cardBase,
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
@@ -1205,9 +1035,9 @@ private fun HomeGroupedTrackCard(
                 )
                 if (index < songs.lastIndex) {
                     HorizontalDivider(
-                        thickness = 0.75.dp,
+                        thickness = 0.5.dp,
                         color = primaryColor.copy(alpha = 0.08f),
-                        modifier = Modifier.padding(start = 72.dp, end = 16.dp)
+                        modifier = Modifier.padding(start = 70.dp, end = 16.dp)
                     )
                 }
             }
@@ -1224,19 +1054,22 @@ private fun HomeSongRow(
     onClick: () -> Unit,
     onMenuClick: () -> Unit
 ) {
-    val artShape = CircleShape
+    val artShape = RoundedCornerShape(10.dp)
+    val metadataText = remember(song.id, song.artistName, song.duration) {
+        formatInlineMetadata(song.displayArtistName(), song.songDurationStr())
+    }
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 8.dp)
+            .padding(start = 12.dp, end = 4.dp, top = 7.dp, bottom = 7.dp)
     ) {
         Crossfade(
             targetState = isCurrentPlaying,
             label = "homeSongEq",
             modifier = Modifier
-                .size(48.dp)
+                .size(46.dp)
                 .clip(artShape)
         ) { showEq ->
             if (showEq) {
@@ -1249,16 +1082,14 @@ private fun HomeSongRow(
                     AnimatedEqBars(
                         color = surfaceColor,
                         isPlaying = true,
-                        modifier = Modifier.size(22.dp, 18.dp)
+                        modifier = Modifier.size(20.dp, 16.dp)
                     )
                 }
             } else {
                 MediaImage(
                     model = song,
                     placeholderIcon = R.drawable.ic_music_note_24dp,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .border(0.75.dp, primaryColor.copy(alpha = 0.12f), artShape)
+                    modifier = Modifier.fillMaxSize()
                 )
             }
         }
@@ -1278,9 +1109,9 @@ private fun HomeSongRow(
                 overflow = TextOverflow.Ellipsis
             )
             Text(
-                text = "${song.displayArtistName()} • ${song.songDurationStr()}",
+                text = metadataText,
                 style = MaterialTheme.typography.bodySmall,
-                color = primaryColor.copy(alpha = 0.72f),
+                color = primaryColor.copy(alpha = 0.66f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -1290,7 +1121,7 @@ private fun HomeSongRow(
             Icon(
                 painter = painterResource(R.drawable.ic_more_vert_24dp),
                 contentDescription = null,
-                tint = primaryColor.copy(alpha = 0.8f)
+                tint = primaryColor.copy(alpha = 0.66f)
             )
         }
     }
@@ -1302,13 +1133,13 @@ private fun HomeAlbumCard(
     primaryColor: Color,
     onClick: () -> Unit
 ) {
-    val coverShape = CircleShape
+    val coverShape = RoundedCornerShape(14.dp)
     Column(
         modifier = Modifier
-            .width(138.dp)
-            .clip(RoundedCornerShape(20.dp))
+            .width(136.dp)
+            .clip(RoundedCornerShape(16.dp))
             .clickable(onClick = onClick)
-            .padding(4.dp)
+            .padding(3.dp)
     ) {
         MediaImage(
             model = album,
@@ -1316,9 +1147,8 @@ private fun HomeAlbumCard(
             modifier = Modifier
                 .size(130.dp)
                 .clip(coverShape)
-                .border(1.dp, primaryColor.copy(alpha = 0.14f), coverShape)
         )
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(7.dp))
         Text(
             text = album.name,
             style = MaterialTheme.typography.bodyMedium,
@@ -1331,7 +1161,7 @@ private fun HomeAlbumCard(
         Text(
             text = album.displayArtistName(),
             style = MaterialTheme.typography.bodySmall,
-            color = primaryColor.copy(alpha = 0.70f),
+            color = primaryColor.copy(alpha = 0.66f),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.fillMaxWidth()
@@ -1349,10 +1179,10 @@ private fun HomeArtistCard(
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
-            .width(138.dp)
-            .clip(RoundedCornerShape(20.dp))
+            .width(136.dp)
+            .clip(RoundedCornerShape(16.dp))
             .clickable(onClick = onClick)
-            .padding(4.dp)
+            .padding(3.dp)
     ) {
         MediaImage(
             model = artist,
@@ -1360,9 +1190,8 @@ private fun HomeArtistCard(
             modifier = Modifier
                 .size(130.dp)
                 .clip(coverShape)
-                .border(1.dp, primaryColor.copy(alpha = 0.14f), coverShape)
         )
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(7.dp))
         Text(
             text = artist.displayName(),
             style = MaterialTheme.typography.bodyMedium,
@@ -1384,29 +1213,17 @@ private fun SmartMixCard(
     onClick: () -> Unit
 ) {
     val resources = LocalResources.current
-    val uiEffect = LocalUiEffect.current
-    val cardSurface = if (uiEffect.isEnabled) {
-        lerp(surfaceColor, primaryColor, 0.09f)
-    } else {
-        lerp(surfaceColor, primaryColor, 0.08f)
-    }
+    val cardSurface = lerp(surfaceColor, primaryColor, 0.06f)
 
-    UiEffectSurface(
+    Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(22.dp),
-        baseColor = cardSurface,
-        accentColor = primaryColor,
-        defaultBorder = BorderStroke(
-            FLOATING_CHROME_BORDER_WIDTH,
-            primaryColor.copy(alpha = FLOATING_CHROME_BORDER_ALPHA)
-        ),
-        cornerRadiusHintDp = 22.dp,
-        isFloatingChrome = true,
-        modifier = Modifier.width(204.dp)
+        shape = RoundedCornerShape(18.dp),
+        color = cardSurface,
+        modifier = Modifier.width(198.dp)
     ) {
         Column(
             modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(7.dp)
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -1415,28 +1232,28 @@ private fun SmartMixCard(
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
-                        .size(32.dp)
+                        .size(30.dp)
                         .clip(CircleShape)
-                        .background(primaryColor.copy(alpha = 0.14f))
+                        .background(primaryColor.copy(alpha = 0.12f))
                 ) {
                     Icon(
                         painter = painterResource(mix.iconRes),
                         contentDescription = null,
                         tint = primaryColor,
-                        modifier = Modifier.size(17.dp)
+                        modifier = Modifier.size(16.dp)
                     )
                 }
                 Box(
                     modifier = Modifier
                         .clip(CircleShape)
-                        .background(primaryColor.copy(alpha = 0.09f))
+                        .background(primaryColor.copy(alpha = 0.08f))
                         .padding(horizontal = 8.dp, vertical = 3.dp)
                 ) {
                     Text(
                         text = resources.getQuantityString(R.plurals.x_tracks, mix.count, mix.count),
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Medium,
-                        color = primaryColor.copy(alpha = 0.80f),
+                        color = primaryColor.copy(alpha = 0.74f),
                         maxLines = 1
                     )
                 }
@@ -1452,7 +1269,7 @@ private fun SmartMixCard(
             Text(
                 text = stringResource(mix.descriptionRes),
                 style = MaterialTheme.typography.bodySmall,
-                color = primaryColor.copy(alpha = 0.72f),
+                color = primaryColor.copy(alpha = 0.66f),
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )

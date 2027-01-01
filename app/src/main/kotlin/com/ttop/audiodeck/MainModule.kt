@@ -34,22 +34,19 @@ import com.ttop.audiodeck.data.remote.deezer.DeezerService
 import com.ttop.audiodeck.data.remote.discogs.DiscogsService
 import com.ttop.audiodeck.data.remote.github.GitHubService
 import com.ttop.audiodeck.data.remote.jsonHttpClient
-import com.ttop.audiodeck.data.remote.lastfm.LastFmService
-import com.ttop.audiodeck.data.remote.listenbrainz.ListenBrainzService
 import com.ttop.audiodeck.data.remote.lyrics.LyricsDownloadService
 import com.ttop.audiodeck.data.remote.musicbrainz.MusicBrainzService
 import com.ttop.audiodeck.data.remote.about.TelegramLinksService
 import com.ttop.audiodeck.data.remote.notice.AppNoticeService
 import com.ttop.audiodeck.data.remote.provideOkHttp
-import com.ttop.audiodeck.data.remote.trivia.SongTriviaRepository
-import com.ttop.audiodeck.data.remote.youtube.InnerTubeService
-import com.ttop.audiodeck.data.remote.youtube.YouTubeCaptionsService
-import com.ttop.audiodeck.data.remote.youtube.YouTubeService
 import com.ttop.audiodeck.playback.QueueStateHolder
 import com.ttop.audiodeck.playback.ReplayGainScanManager
 import com.ttop.audiodeck.playback.SleepTimer
 import com.ttop.audiodeck.playback.equalizer.EqualizerManager
 import com.ttop.audiodeck.playback.processor.BalanceAudioProcessor
+import com.ttop.audiodeck.playback.processor.ClipGuardAudioProcessor
+import com.ttop.audiodeck.playback.processor.CrossfeedAudioProcessor
+import com.ttop.audiodeck.playback.processor.MonoDownmixAudioProcessor
 import com.ttop.audiodeck.playback.processor.ReplayGainAudioProcessor
 import com.ttop.audiodeck.ui.screen.about.AboutViewModel
 import com.ttop.audiodeck.ui.screen.equalizer.EqualizerViewModel
@@ -69,13 +66,11 @@ import com.ttop.audiodeck.ui.screen.backup.BackupViewModel
 import com.ttop.audiodeck.ui.screen.notice.AppNoticeViewModel
 import com.ttop.audiodeck.ui.screen.onboard.OnboardViewModel
 import com.ttop.audiodeck.ui.screen.tageditor.TagEditorViewModel
-import com.ttop.audiodeck.ui.screen.trivia.SongTriviaViewModel
 import com.ttop.audiodeck.ui.screen.update.AndroidApkVerifier
 import com.ttop.audiodeck.ui.screen.update.AndroidUpdateNotifier
 import com.ttop.audiodeck.ui.screen.update.OkHttpUpdateDownloader
 import com.ttop.audiodeck.ui.screen.update.UpdateManager
 import com.ttop.audiodeck.ui.screen.update.UpdateViewModel
-import com.ttop.audiodeck.ui.screen.video.MusicVideoViewModel
 import java.io.File
 import org.koin.android.ext.koin.androidApplication
 import org.koin.android.ext.koin.androidContext
@@ -88,14 +83,9 @@ val networkModule = module {
     factory { provideOkHttp(context = get()) }
     single { GitHubService(client = get()) }
     single { DeezerService(client = get()) }
-    single { LastFmService(client = get()) }
-    single { ListenBrainzService(client = get()) }
     single { MusicBrainzService(client = get()) }
     single { DiscogsService(client = get()) }
     single { LyricsDownloadService(client = get()) }
-    single { YouTubeService(client = get()) }
-    single { InnerTubeService(client = get()) }
-    single { YouTubeCaptionsService(client = get()) }
     single { AppNoticeService(client = get()) }
     single { TelegramLinksService(client = get()) }
     single {
@@ -123,12 +113,24 @@ private val mainModule = module {
         BalanceAudioProcessor()
     }
     single {
+        CrossfeedAudioProcessor()
+    }
+    single {
+        MonoDownmixAudioProcessor()
+    }
+    single {
+        ClipGuardAudioProcessor()
+    }
+    single {
         ReplayGainAudioProcessor()
     }
     single {
         EqualizerManager(
             context = androidContext(),
             balanceProcessor = get(),
+            crossfeedProcessor = get(),
+            monoDownmixProcessor = get(),
+            clipGuardProcessor = get(),
             replayGainProcessor = get(),
             eqRepository = get(),
             audioOutputObserver = get()
@@ -183,7 +185,9 @@ private val roomModule = module {
                 SideBDatabase.MIGRATION_3_4,
                 SideBDatabase.MIGRATION_4_5,
                 SideBDatabase.MIGRATION_5_6,
-                SideBDatabase.MIGRATION_6_7
+                SideBDatabase.MIGRATION_6_7,
+                SideBDatabase.MIGRATION_7_8,
+                SideBDatabase.MIGRATION_8_9
             )
             .build()
     }
@@ -217,6 +221,14 @@ private val roomModule = module {
     }
     factory {
         get<SideBDatabase>().autoEqDao()
+    }
+
+    factory {
+        get<SideBDatabase>().smartPlaylistDao()
+    }
+
+    factory {
+        get<SideBDatabase>().savedQueueDao()
     }
 }
 
@@ -290,6 +302,22 @@ private val dataModule = module {
     } bind SmartRepository::class
 
     single {
+        SmartPlaylistRepository(
+            smartPlaylistDao = get(),
+            songRepository = get(),
+            libraryDao = get(),
+            playCountDao = get()
+        )
+    }
+
+    single {
+        SavedQueueRepository(
+            savedQueueDao = get(),
+            songRepository = get()
+        )
+    }
+
+    single {
         RealSpecialRepository(
             songRepository = get(),
             libraryScanner = get()
@@ -308,10 +336,6 @@ private val dataModule = module {
 
     single {
         NetworkRepositoryImpl(
-            context = androidContext(),
-            preferences = get(),
-            lastFmService = get(),
-            listenBrainzService = get(),
             deezerService = get(),
             musicBrainzService = get(),
             discogsService = get()
@@ -321,23 +345,6 @@ private val dataModule = module {
     single {
         RealAutoEqRepository(gitHubService = get(), autoEqDao = get())
     } bind AutoEqRepository::class
-
-    single {
-        MusicVideoRepository(
-            context = androidContext(),
-            youTubeService = get(),
-            innerTubeService = get()
-        )
-    }
-
-    single {
-        SongTriviaRepository(
-            httpClient = get(),
-            lastFmService = get(),
-            musicBrainzService = get(),
-            playCountDao = get()
-        )
-    }
 }
 
 private val viewModule = module {
@@ -444,14 +451,6 @@ private val viewModule = module {
             backupManager = get(),
             replayGainScanManager = get()
         )
-    }
-
-    viewModel {
-        MusicVideoViewModel(repository = get(), captionsService = get())
-    }
-
-    viewModel {
-        SongTriviaViewModel(repository = get())
     }
 }
 

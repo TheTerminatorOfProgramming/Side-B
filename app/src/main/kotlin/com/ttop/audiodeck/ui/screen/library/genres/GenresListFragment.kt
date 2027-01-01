@@ -41,9 +41,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.fragment.findNavController
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.coil.DEFAULT_GENRE_IMAGE
-import com.ttop.audiodeck.core.model.GridViewType
 import com.ttop.audiodeck.core.sort.GenreSortMode
 import com.ttop.audiodeck.data.model.Genre
+import com.ttop.audiodeck.extensions.isLandscape
 import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.media.asNumberOfSongs
 import com.ttop.audiodeck.extensions.media.asSectionName
@@ -55,10 +55,13 @@ import com.ttop.audiodeck.ui.component.base.AbsLibraryTabFragment
 import com.ttop.audiodeck.ui.component.base.MasterDetailHandoff
 import com.ttop.audiodeck.ui.component.compose.LibraryMediaItem
 import com.ttop.audiodeck.ui.component.compose.LibraryTabScaffold
-import com.ttop.audiodeck.ui.component.compose.resolveLibraryItemStyle
 import com.ttop.audiodeck.ui.component.menu.onSongsMenu
 import com.ttop.audiodeck.ui.screen.library.ReloadType
+import com.ttop.audiodeck.ui.screen.library.albums.AlbumLayoutMode
+import com.ttop.audiodeck.ui.screen.library.albums.AlbumLayoutResolver
+import com.ttop.audiodeck.ui.screen.library.albums.LibraryLayoutSwitcherBar
 import com.ttop.audiodeck.ui.theme.SideBTheme
+import com.ttop.audiodeck.util.Preferences
 
 class GenresListFragment : AbsLibraryTabFragment() {
 
@@ -66,7 +69,7 @@ class GenresListFragment : AbsLibraryTabFragment() {
     override val masterDetailEmptyTextRes: Int = R.string.master_detail_select_genre
     override val tabMenuTitleRes: Int = R.string.genres_label
     override val emptyMessageRes: Int = R.string.no_genres_label
-    override val showGridSizeOption: Boolean = true
+    override val showGridSizeOption: Boolean = false
     override val gridSizePrefKey: String = GRID_SIZE
     override val gridSizeFoldablePrefKey: String = GRID_SIZE_FOLDABLE
     override val masterDetailGridSizeKey: String = MASTER_DETAIL_GRID_SIZE
@@ -84,6 +87,7 @@ class GenresListFragment : AbsLibraryTabFragment() {
                 SideBTheme {
                     val context = LocalContext.current
                     val isTablet = LocalResources.current.isTablet
+                    val isLandscape = LocalResources.current.isLandscape
                     val primaryColor = Color(context.primaryColor())
                     val surfaceColor = Color(context.surfaceColor())
 
@@ -96,12 +100,21 @@ class GenresListFragment : AbsLibraryTabFragment() {
                     val genres = genresState.orEmpty()
                     val currentSortVersion = sortVersion
 
+                    var genreLayoutMode by remember {
+                        mutableStateOf(AlbumLayoutMode.fromKey(Preferences.genreLayoutMode))
+                    }
+
                     val masterDetailActive = isMasterDetailActive
-                    val gridColumns = currentGridSize
-                    val itemStyle = resolveLibraryItemStyle(
-                        isGridMode = gridColumns > 1,
-                        viewType = GridViewType.Card
-                    )
+                    val layoutSpec = remember(genreLayoutMode, isTablet, masterDetailActive, isLandscape) {
+                        AlbumLayoutResolver.resolve(
+                            mode = genreLayoutMode,
+                            isTablet = isTablet,
+                            isMasterDetailActive = masterDetailActive,
+                            isLandscape = isLandscape
+                        )
+                    }
+                    val gridColumns = layoutSpec.columns
+                    val itemStyle = layoutSpec.itemStyle
 
                     LaunchedEffect(genresState, masterDetailActive, detailContainerVersion) {
                         if (masterDetailActive && genresState != null) {
@@ -186,7 +199,23 @@ class GenresListFragment : AbsLibraryTabFragment() {
                             )
                         },
                         onMenuFabClick = { showTabMenu() },
-                        onDetailContainerAttached = { onDetailContainerAttached(it) }
+                        onDetailContainerAttached = { onDetailContainerAttached(it) },
+                        headerContent = if (hasObserved && genres.isNotEmpty()) {
+                            {
+                                LibraryLayoutSwitcherBar(
+                                    countText = stringResource(R.string.genre_layout_count, genres.size),
+                                    selectedMode = genreLayoutMode,
+                                    primaryColor = primaryColor,
+                                    surfaceColor = surfaceColor,
+                                    onModeSelected = { nextMode ->
+                                        genreLayoutMode = nextMode
+                                        Preferences.genreLayoutMode = nextMode.storageKey
+                                    }
+                                )
+                            }
+                        } else {
+                            null
+                        }
                     ) {
                         items(
                             items = genres,

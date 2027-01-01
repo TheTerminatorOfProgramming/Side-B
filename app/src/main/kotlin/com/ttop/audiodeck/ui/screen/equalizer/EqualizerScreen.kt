@@ -34,7 +34,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -60,11 +59,8 @@ import com.ttop.audiodeck.extensions.toChooser
 import com.ttop.audiodeck.ui.component.compose.DetailFloatingBottomControls
 import com.ttop.audiodeck.ui.component.compose.EmptyView
 import com.ttop.audiodeck.ui.component.compose.EmptyViewDefaults
-import com.ttop.audiodeck.ui.component.compose.LocalUiEffectBackdrop
 import com.ttop.audiodeck.ui.component.compose.ObserveAsEvent
 import com.ttop.audiodeck.ui.component.compose.rememberDetailBottomClearance
-import com.ttop.audiodeck.ui.component.compose.rememberUiEffectBackdropState
-import com.ttop.audiodeck.ui.component.compose.uiEffectBackdropSource
 import com.ttop.audiodeck.playback.equalizer.ExternalEqualizerLaunchResult
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.util.Preferences
@@ -541,19 +537,15 @@ fun EqualizerScreen(
             )
         }
 
-        val backdropState = rememberUiEffectBackdropState()
-        CompositionLocalProvider(LocalUiEffectBackdrop provides backdropState) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(playerColorScheme.surface)
-                    .padding(contentPadding)
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(playerColorScheme.surface)
+                .padding(contentPadding)
+        ) {
+            BoxWithConstraints(
+                modifier = Modifier.fillMaxSize()
             ) {
-                BoxWithConstraints(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .uiEffectBackdropSource(backdropState)
-                ) {
                     if (eqState.isDisabledByReason) {
                         Column(
                             modifier = Modifier
@@ -743,5 +735,4 @@ fun EqualizerScreen(
                 )
             }
         }
-    }
 }

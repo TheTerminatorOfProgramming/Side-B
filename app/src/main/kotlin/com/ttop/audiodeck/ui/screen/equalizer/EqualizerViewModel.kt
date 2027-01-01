@@ -25,7 +25,9 @@ import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.audio.AudioOutputObserver
 import com.ttop.audiodeck.core.model.audiodevice.AudioDevice
 import com.ttop.audiodeck.core.model.audiodevice.AudioDeviceType
+import com.ttop.audiodeck.core.model.audiodevice.DeviceAudioProfileSettings
 import com.ttop.audiodeck.core.model.equalizer.CompressorState
+import com.ttop.audiodeck.core.model.equalizer.CrossfeedMode
 import com.ttop.audiodeck.core.model.equalizer.EqEngineMode
 import com.ttop.audiodeck.core.model.equalizer.EqProfile
 import com.ttop.audiodeck.core.model.equalizer.LimiterState
@@ -78,8 +80,16 @@ class EqualizerViewModel(
 
     val audioDevice = audioOutputObserver.audioDevice
     val bitPerfectState = audioOutputObserver.bitPerfectState
+    val activeAudioFormat = audioOutputObserver.activeAudioFormat
     val knownAudioDevices = equalizerManager.knownAudioDevices
     val deviceAudioSettings = equalizerManager.deviceAudioSettings
+    val autoSwitchDeviceProfiles = equalizerManager.autoSwitchDeviceProfiles
+
+    val currentReplayGainDb: Float
+        get() = equalizerManager.currentReplayGainDb
+
+    val activeCrossfeedMode: CrossfeedMode
+        get() = equalizerManager.activeCrossfeedMode
 
     val eqProfiles = equalizerSettings.map { settings ->
         val presets = settings.profiles.filter { !it.isAutoEq }
@@ -196,6 +206,14 @@ class EqualizerViewModel(
 
     fun setEnableSkipSilences(enabled: Boolean) = viewModelScope.launch {
         equalizerManager.setEnableSkipSilence(enabled)
+    }
+
+    fun setEnableMonoDownmix(enabled: Boolean) = viewModelScope.launch {
+        equalizerManager.setEnableMonoDownmix(enabled)
+    }
+
+    fun setEnableClipGuard(enabled: Boolean) = viewModelScope.launch {
+        equalizerManager.setEnableClipGuard(enabled)
     }
 
     fun setVolume(volume: Float, apply: Boolean = true) = viewModelScope.launch {
@@ -415,9 +433,57 @@ class EqualizerViewModel(
             equalizerManager.unbindDeviceFromAllProfiles(deviceKey)
         }
 
+    fun setCrossfeedMode(mode: CrossfeedMode) =
+        viewModelScope.launch(Dispatchers.IO) {
+            equalizerManager.setCrossfeedMode(mode)
+        }
+
+    fun setAutoSwitchDeviceProfiles(enabled: Boolean) =
+        viewModelScope.launch(Dispatchers.IO) {
+            equalizerManager.setAutoSwitchDeviceProfiles(enabled)
+        }
+
+    fun captureCurrentSoundProfileForDevice(device: AudioDevice, maxVolumeCap: Float? = null) =
+        viewModelScope.launch(Dispatchers.IO) {
+            equalizerManager.captureCurrentSoundProfileForDevice(device, maxVolumeCap)
+        }
+
+    fun saveDeviceAudioProfile(device: AudioDevice, settings: DeviceAudioProfileSettings) =
+        viewModelScope.launch(Dispatchers.IO) {
+            equalizerManager.saveDeviceAudioProfile(device, settings)
+        }
+
+    fun clearDeviceAudioSettings(deviceKey: String) =
+        viewModelScope.launch(Dispatchers.IO) {
+            equalizerManager.clearDeviceAudioSettings(deviceKey)
+        }
+
+    fun setDeviceVolumeCap(context: Context, device: AudioDevice, maxVolumeCap: Float?) =
+        viewModelScope.launch(Dispatchers.IO) {
+            val target = device.toProfileTarget(context) ?: return@launch
+            val existing = equalizerManager.deviceAudioSettings.value[target.key]
+            equalizerManager.saveDeviceAudioProfile(
+                device = device,
+                settings = DeviceAudioProfileSettings(
+                    deviceKey = target.key,
+                    deviceName = target.name,
+                    deviceType = target.type,
+                    preferredVolume = existing?.preferredVolume,
+                    maxVolumeCap = maxVolumeCap,
+                    bitPerfectEnabled = existing?.bitPerfectEnabled,
+                    replayGainMode = existing?.replayGainMode,
+                    balanceCenter = existing?.balanceCenter,
+                    crossfeedMode = existing?.crossfeedMode,
+                    skipSilenceEnabled = existing?.skipSilenceEnabled,
+                    monoDownmixEnabled = existing?.monoDownmixEnabled,
+                    clipGuardEnabled = existing?.clipGuardEnabled
+                )
+            )
+        }
+
     fun setDevicePreferredVolume(device: AudioDevice, rememberVolume: Boolean) =
         viewModelScope.launch(Dispatchers.IO) {
-            val key = device.specificDeviceKey ?: return@launch
+            val key = device.profileKey ?: return@launch
             val existing = equalizerManager.deviceAudioSettings.value[key]
             val volumeToSave = if (rememberVolume) soundSettings.value.volume.currentVolume else null
             equalizerManager.saveDeviceAudioSettings(
@@ -429,7 +495,7 @@ class EqualizerViewModel(
 
     fun setDeviceBitPerfect(device: AudioDevice, autoBitPerfect: Boolean) =
         viewModelScope.launch(Dispatchers.IO) {
-            val key = device.specificDeviceKey ?: return@launch
+            val key = device.profileKey ?: return@launch
             val existing = equalizerManager.deviceAudioSettings.value[key]
             equalizerManager.saveDeviceAudioSettings(
                 device = device,

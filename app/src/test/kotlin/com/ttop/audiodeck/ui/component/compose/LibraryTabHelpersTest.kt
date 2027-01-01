@@ -178,8 +178,8 @@ class LibraryTabHelpersTest {
             isTablet = true
         )
         assertEquals(192f, tabletFew.barHeightDp, 0.01f)
-        assertEquals(18f, tabletFew.normalFontDp, 0.01f)
-        assertEquals(22f, tabletFew.selectedFontDp, 0.01f)
+        assertEquals(16f, tabletFew.normalFontDp, 0.01f)
+        assertEquals(19f, tabletFew.selectedFontDp, 0.01f)
 
         val phoneFew = computeAlphabetIndexBarMetrics(
             availableHeightDp = 620f,
@@ -187,8 +187,8 @@ class LibraryTabHelpersTest {
             isTablet = false
         )
         assertEquals(176f, phoneFew.barHeightDp, 0.01f)
-        assertEquals(16f, phoneFew.normalFontDp, 0.01f)
-        assertEquals(20f, phoneFew.selectedFontDp, 0.01f)
+        assertEquals(14f, phoneFew.normalFontDp, 0.01f)
+        assertEquals(17f, phoneFew.selectedFontDp, 0.01f)
     }
 
     @Test
@@ -331,10 +331,10 @@ class LibraryTabHelpersTest {
 
     @Test
     fun `resolveLibraryIndexLane metrics and grid bottom clearance match phone and tablet geometry`() {
-        assertEquals(40, resolveLibraryIndexLaneWidthDp(isTablet = false))
-        assertEquals(44, resolveLibraryIndexLaneWidthDp(isTablet = true))
-        assertEquals(8, resolveLibraryIndexLaneEndMarginDp(isTablet = false))
-        assertEquals(10, resolveLibraryIndexLaneEndMarginDp(isTablet = true))
+        assertEquals(30, resolveLibraryIndexLaneWidthDp(isTablet = false))
+        assertEquals(36, resolveLibraryIndexLaneWidthDp(isTablet = true))
+        assertEquals(6, resolveLibraryIndexLaneEndMarginDp(isTablet = false))
+        assertEquals(8, resolveLibraryIndexLaneEndMarginDp(isTablet = true))
         assertEquals(10, resolveLibraryIndexLaneBottomMarginDp(isTablet = false))
         assertEquals(75, resolveLibraryIndexLaneBottomMarginDp(isTablet = true))
         assertEquals(80, resolveLibraryIndexLaneBottomMarginDp(isTablet = false, selectedCount = 2))
@@ -378,6 +378,15 @@ class LibraryTabHelpersTest {
     }
 
     @Test
+    fun `formatInlineMetadata joins non-blank metadata cleanly with bullet separator`() {
+        assertEquals("Artist • 3:42", formatInlineMetadata("Artist", "3:42"))
+        assertEquals("Artist", formatInlineMetadata("Artist", null))
+        assertEquals("Artist", formatInlineMetadata("Artist", "   "))
+        assertEquals("3:42", formatInlineMetadata("", "3:42"))
+        assertEquals("", formatInlineMetadata(" ", null))
+    }
+
+    @Test
     fun `computeDockedAlphabetIndexBarHeightDp tightly wraps items on tall screens and clamps on short screens`() {
         // Tall tablet portrait: 27 items * 24dp + 12dp inner padding = 660dp (no extra blank space)
         assertEquals(
@@ -403,12 +412,12 @@ class LibraryTabHelpersTest {
             0.01f
         )
 
-        // Constrained tablet landscape: clamps to available height minus menu cap (44) and divider (2)
+        // Constrained tablet landscape: clamps to available height minus menu cap (36) and divider (1)
         assertEquals(
-            354f,
+            363f,
             computeDockedAlphabetIndexBarHeightDp(
                 availableLaneHeightDp = 400f,
-                menuCapSizeDp = 44f,
+                menuCapSizeDp = 36f,
                 itemCount = 27,
                 isTablet = true
             ),
@@ -417,7 +426,7 @@ class LibraryTabHelpersTest {
     }
 
     @Test
-    fun `resolveNavigationChromeContainerColor matches navigation bar blend for both standard and ui-effect modes`() {
+    fun `resolveNavigationChromeContainerColor matches navigation bar blend`() {
         val surface = Color(0xFF101218)
         val primary = Color(0xFFD0E4FF)
 
@@ -425,16 +434,7 @@ class LibraryTabHelpersTest {
             lerp(surface, primary, 0.11f),
             resolveNavigationChromeContainerColor(
                 surfaceColor = surface,
-                primaryColor = primary,
-                uiEffectEnabled = false
-            )
-        )
-        assertEquals(
-            lerp(surface, primary, 0.08f),
-            resolveNavigationChromeContainerColor(
-                surfaceColor = surface,
-                primaryColor = primary,
-                uiEffectEnabled = true
+                primaryColor = primary
             )
         )
     }

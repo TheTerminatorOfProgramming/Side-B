@@ -31,18 +31,15 @@ import kotlinx.coroutines.withContext
 /**
  * Publishes dynamic launcher app shortcuts via [ShortcutManagerCompat]:
  * - Resume Playback
- * - Dashboard (Car / Desk)
  * - Top user playlist (or Favorites fallback)
  */
 object AppShortcutsManager {
 
     const val SHORTCUT_ID_RESUME = "dynamic_resume"
-    const val SHORTCUT_ID_DASHBOARD = "dynamic_dashboard"
     const val SHORTCUT_ID_TOP_PLAYLIST = "dynamic_top_playlist"
     const val SHORTCUT_ID_FAVORITES = "dynamic_favorites"
 
     const val ACTION_RESUME = "com.ttop.audiodeck.shortcut.RESUME"
-    const val ACTION_DASHBOARD = "com.ttop.audiodeck.shortcut.DASHBOARD"
     const val ACTION_PLAYLIST = "com.ttop.audiodeck.shortcut.PLAYLIST"
     const val EXTRA_PLAYLIST_ID = "extra_shortcut_playlist_id"
 
@@ -68,21 +65,7 @@ object AppShortcutsManager {
                 .setRank(0)
                 .build()
 
-            // 2. Dashboard (Car / Desk)
-            shortcuts += ShortcutInfoCompat.Builder(appContext, SHORTCUT_ID_DASHBOARD)
-                .setShortLabel(appContext.getString(R.string.app_shortcut_dashboard_short))
-                .setLongLabel(appContext.getString(R.string.app_shortcut_dashboard_long))
-                .setIcon(IconCompat.createWithResource(appContext, R.mipmap.ic_launcher_dashboard))
-                .setIntent(
-                    Intent(appContext, MainActivity::class.java).apply {
-                        action = ACTION_DASHBOARD
-                        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-                    }
-                )
-                .setRank(1)
-                .build()
-
-            // 3. Most populated user playlist (or Favorites fallback)
+            // 2. Most populated user playlist (or Favorites fallback)
             val topPlaylist = runCatching {
                 repository.playlistsWithSongs()
                     .filter { it.songs.isNotEmpty() }
@@ -104,7 +87,7 @@ object AppShortcutsManager {
                             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
                         }
                     )
-                    .setRank(2)
+                    .setRank(1)
                     .build()
             } else {
                 shortcuts += ShortcutInfoCompat.Builder(appContext, SHORTCUT_ID_FAVORITES)
@@ -117,7 +100,7 @@ object AppShortcutsManager {
                             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
                         }
                     )
-                    .setRank(2)
+                    .setRank(1)
                     .build()
             }
 

@@ -21,7 +21,6 @@ import android.content.Context
 import android.text.SpannableString
 import androidx.core.text.buildSpannedString
 import com.ttop.audiodeck.R
-import com.ttop.audiodeck.core.model.WebSearchEngine
 import com.ttop.audiodeck.data.local.ReplayGainTagExtractor
 import com.ttop.audiodeck.data.local.room.PlaylistEntity
 import com.ttop.audiodeck.data.model.Album
@@ -98,17 +97,6 @@ fun Song.displayArtistName() = artistName.displayArtistName()
 fun Song.albumArtistName() = if (albumArtistName.isNullOrBlank()) artistName else albumArtistName!!
 
 fun Song.songDurationStr() = duration.asReadableDuration()
-
-fun Song.searchQuery(engine: WebSearchEngine): String {
-    val searchQuery = when (engine) {
-        WebSearchEngine.Google, WebSearchEngine.YouTube ->
-            if (isArtistNameUnknown()) title else "$artistName $title"
-
-        WebSearchEngine.LastFm, WebSearchEngine.Wikipedia ->
-            if (isArtistNameUnknown()) title else if (albumArtistName.isNullOrEmpty()) artistName.extractMainArtistName() else albumArtistName!!
-    }
-    return engine.getURLForQuery(searchQuery)
-}
 
 fun Song.songInfo(): String {
     //default is buildInfoString(songDurationStr(), displayArtistName())

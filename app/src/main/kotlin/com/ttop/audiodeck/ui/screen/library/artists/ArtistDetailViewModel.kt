@@ -5,7 +5,6 @@ import androidx.lifecycle.*
 import com.ttop.audiodeck.core.sort.sortedByMediaName
 import com.ttop.audiodeck.data.repository.Repository
 import com.ttop.audiodeck.data.model.Artist
-import com.ttop.audiodeck.data.remote.lastfm.model.LastFmArtist
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
@@ -47,13 +46,5 @@ class ArtistDetailViewModel(
 
     fun getSimilarArtists(artist: Artist): LiveData<List<Artist>> = liveData(Dispatchers.IO) {
         emit(repository.similarAlbumArtists(artist).sortedByMediaName { it.name })
-    }
-
-    fun getArtistBio(
-        name: String,
-        lang: String?,
-        cache: String?
-    ): LiveData<LastFmArtist?> = liveData(Dispatchers.IO) {
-        emit(repository.artistInfo(name, lang, cache))
     }
 }

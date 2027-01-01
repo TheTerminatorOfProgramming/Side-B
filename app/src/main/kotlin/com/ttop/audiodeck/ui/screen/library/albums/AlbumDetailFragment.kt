@@ -46,7 +46,6 @@ import com.ttop.audiodeck.core.sort.SongSortMode
 import com.ttop.audiodeck.core.sort.SortMode
 import com.ttop.audiodeck.data.mapper.searchFilter
 import com.ttop.audiodeck.data.model.Album
-import com.ttop.audiodeck.data.remote.lastfm.model.LastFmAlbum
 import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.materialSharedAxis
 import com.ttop.audiodeck.extensions.media.displayArtistName
@@ -70,7 +69,6 @@ import com.ttop.audiodeck.ui.theme.SideBTheme
 import com.ttop.audiodeck.util.Preferences
 import org.koin.androidx.viewmodel.ext.android.viewModel
 import org.koin.core.parameter.parametersOf
-import java.util.Locale
 
 /**
  * @author Christians M. A. (mardous)
@@ -86,11 +84,6 @@ class AlbumDetailFragment : AbsMainActivityFragment(), EmbeddedDetailMenuProvide
     private var showAlbumDurationState by mutableStateOf(Preferences.showAlbumDuration)
     private var songSortVersion by mutableIntStateOf(0)
     private var similarAlbumsState by mutableStateOf<List<Album>>(emptyList())
-    private var wikiTitleState by mutableStateOf<String?>(null)
-    private var wikiContentState by mutableStateOf<String?>(null)
-
-    private var lang: String? = null
-    private var biography: String? = null
     private var navigatedAway: Boolean = false
 
     private val isEmbeddedInMasterDetail: Boolean
@@ -148,8 +141,8 @@ class AlbumDetailFragment : AbsMainActivityFragment(), EmbeddedDetailMenuProvide
                         isLoading = albumState == null,
                         similarAlbums = similarAlbumsState,
                         moreAlbumsTitle = moreAlbumsTitle,
-                        wikiTitle = wikiTitleState,
-                        wikiContent = wikiContentState,
+                        wikiTitle = null,
+                        wikiContent = null,
                         compactSongView = compactSongViewState,
                         showAlbumDuration = showAlbumDurationState,
                         songSortKey = songSortKey,
@@ -233,36 +226,11 @@ class AlbumDetailFragment : AbsMainActivityFragment(), EmbeddedDetailMenuProvide
         }
 
         loadSimilarContent(album)
-        loadWiki(album)
     }
 
     private fun loadSimilarContent(album: Album) {
         detailViewModel.getSimilarAlbums(album).observe(viewLifecycleOwner) { albums ->
             similarAlbumsState = albums
-        }
-    }
-
-    private fun loadWiki(album: Album, lang: String? = Locale.getDefault().language) {
-        this.biography = null
-        this.lang = lang
-        detailViewModel.getAlbumWiki(album, lang).observe(viewLifecycleOwner) { lastFmAlbum ->
-            if (lastFmAlbum != null) {
-                aboutAlbum(lastFmAlbum)
-            }
-        }
-    }
-
-    private fun aboutAlbum(lastFmAlbum: LastFmAlbum) {
-        val albumValue = lastFmAlbum.album
-        if (albumValue != null && !albumValue.wiki?.content.isNullOrEmpty()) {
-            biography = albumValue.wiki.content
-            wikiTitleState = getString(R.string.about_x_title, getAlbum().name)
-            wikiContentState = biography
-        }
-
-        // If the "lang" parameter is set and no biography is given, retry with default language
-        if (biography == null && lang != null) {
-            loadWiki(getAlbum(), null)
         }
     }
 

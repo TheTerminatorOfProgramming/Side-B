@@ -75,7 +75,6 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -106,6 +105,7 @@ import com.ttop.audiodeck.ui.component.compose.EmptyViewColors
 import com.ttop.audiodeck.ui.component.compose.InputDialog
 import com.ttop.audiodeck.ui.component.compose.SyncDialogSystemBarsEffect
 import com.ttop.audiodeck.ui.component.compose.TipView
+import com.ttop.audiodeck.ui.component.compose.rememberDeviceBottomCornerRadius
 import com.ttop.audiodeck.ui.component.compose.rememberHostModalBottomSheetProperties
 import com.ttop.audiodeck.util.Preferences
 
@@ -1415,8 +1415,7 @@ private fun EqualizerMenuBottomSheet(
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
-    val isPreview = LocalInspectionMode.current
-    val bottomCorner = if (isPreview || context.isTablet()) 0.dp else Preferences.bottomSheetCornerRadius.dp
+    val bottomCorner = rememberDeviceBottomCornerRadius(context)
     val sheetState = rememberBottomSheetState(
         initialValue = SheetValue.Hidden,
         enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)

@@ -162,14 +162,12 @@ class NowPlayingPlayerHelpersTest {
     }
 
     @Test
-    fun `NowPlayingScreen defines 5 Compose styles with valid defaults and capabilities`() {
+    fun `NowPlayingScreen defines 3 Compose styles with valid defaults and capabilities`() {
         assertEquals(
             listOf(
                 NowPlayingScreen.Card,
                 NowPlayingScreen.Classic,
-                NowPlayingScreen.Fade,
-                NowPlayingScreen.Bento,
-                NowPlayingScreen.Dock
+                NowPlayingScreen.Fade
             ),
             NowPlayingScreen.entries
         )
@@ -177,8 +175,6 @@ class NowPlayingPlayerHelpersTest {
         assertTrue(NowPlayingScreen.Card.isFullBleedArtwork)
         assertFalse(NowPlayingScreen.Classic.isFullBleedArtwork)
         assertTrue(NowPlayingScreen.Fade.isFullBleedArtwork)
-        assertFalse(NowPlayingScreen.Bento.isFullBleedArtwork)
-        assertFalse(NowPlayingScreen.Dock.isFullBleedArtwork)
 
         assertEquals(PlayerColorSchemeMode.VibrantColor, NowPlayingScreen.Card.defaultColorScheme)
         assertEquals(

@@ -156,12 +156,7 @@ class MiniPlayerColorStateTest {
     @Test
     fun circularArtworkMatchesPlayerStyleAndRoundCoverSetting() {
         assertTrue(shouldUseCircularMiniPlayerArtwork(NowPlayingScreen.Classic, roundAlbumCover = true))
-        assertTrue(shouldUseCircularMiniPlayerArtwork(NowPlayingScreen.Bento, roundAlbumCover = true))
-        assertTrue(shouldUseCircularMiniPlayerArtwork(NowPlayingScreen.Dock, roundAlbumCover = true))
-
         assertFalse(shouldUseCircularMiniPlayerArtwork(NowPlayingScreen.Classic, roundAlbumCover = false))
-        assertFalse(shouldUseCircularMiniPlayerArtwork(NowPlayingScreen.Bento, roundAlbumCover = false))
-        assertFalse(shouldUseCircularMiniPlayerArtwork(NowPlayingScreen.Dock, roundAlbumCover = false))
 
         assertFalse(shouldUseCircularMiniPlayerArtwork(NowPlayingScreen.Card, roundAlbumCover = true))
         assertFalse(shouldUseCircularMiniPlayerArtwork(NowPlayingScreen.Fade, roundAlbumCover = true))

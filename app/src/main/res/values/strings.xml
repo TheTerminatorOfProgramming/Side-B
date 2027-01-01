@@ -263,7 +263,6 @@
 
     <!-- Preference headers -->
     <string name="help_header">Help</string>
-    <string name="lastfm_title">Last.fm</string>
 
     <!-- Interface preferences -->
     <string name="album_art_colors_applied_to_custom_theme">Album Art colors applied to Custom Theme</string>
@@ -299,19 +298,6 @@
     <!-- Network preferences -->
     <string name="delete_downloaded_lyrics_summary">Only lyrics downloaded by Side-B. Does not affect lyrics embedded in ID3v2 tags or LRC files</string>
     <string name="delete_downloaded_lyrics_title">Delete Downloaded Lyrics</string>
-    <string name="lastfm_login_summary">Authenticate with your Last.fm account to enable scrobbling &amp; now playing updates</string>
-    <string name="lastfm_login_title">Sign In To Last.fm</string>
-    <string name="lastfm_now_playing_summary">Show the currently playing track on your Last.fm profile in real time</string>
-    <string name="lastfm_now_playing_title">Update Now Playing On Last.fm</string>
-    <string name="lastfm_scrobbling_summary">Automatically submit played tracks to your Last.fm listening history</string>
-    <string name="lastfm_scrobbling_title">Enable Last.fm Scrobbling</string>
-    <string name="listenbrainz_login_summary">Authenticate with your user token to enable scrobbling &amp; now playing updates. You can find your token in your ListenBrainz profile settings</string>
-    <string name="listenbrainz_login_title">Sign In To ListenBrainz</string>
-    <string name="listenbrainz_now_playing_summary">Show the currently playing track on your ListenBrainz profile in real time</string>
-    <string name="listenbrainz_now_playing_title">Update Now Playing On ListenBrainz</string>
-    <string name="listenbrainz_scrobbling_summary">Automatically submit played tracks to your ListenBrainz listening history</string>
-    <string name="listenbrainz_scrobbling_title">Enable ListenBrainz Scrobbling</string>
-    <string name="listenbrainz_title">ListenBrainz</string>
     <string name="lyrics_cleared">Lyrics cleared</string>
     <string name="online_album_covers_summary">Downloaded images aren’t embedded into audio files; they’re only visible within the app. This depends on your metadata download policy</string>
     <string name="online_album_covers_title">Download Missing Album Covers</string>
@@ -467,26 +453,6 @@
     <string name="the_app_is_up_to_date">The app is up-to-date</string>
     <string name="update_available_title">Update available</string>
 
-    <!-- Scrobbling Service -->
-    <string name="connected_account_label">Connected Account:</string>
-    <string name="error_lastfm_auth">Session expired or invalid credentials. Please log in again</string>
-    <string name="error_lastfm_credentials">Your credentials are not valid. Please verify &amp; try again</string>
-    <string name="error_lastfm_generic">An unexpected error occurred with Last.fm. Please try again</string>
-    <string name="error_lastfm_params">Invalid params. This could be due to an error on our part</string>
-    <string name="error_lastfm_rate_limit">Too many requests. Please wait a moment before scrobbling again</string>
-    <string name="error_lastfm_service">Last.fm is currently down or under maintenance. Please try again later</string>
-    <string name="error_listenbrainz_generic">ListenBrainz error occurred</string>
-    <string name="error_listenbrainz_invalid_token">Invalid ListenBrainz token</string>
-    <string name="error_network_timeout">Connection timed out. Check your internet &amp; try again</string>
-    <string name="lastfm_login_password">Password</string>
-    <string name="lastfm_login_toggle_password_visibility">Toggle password visibility</string>
-    <string name="lastfm_login_username">Username</string>
-    <string name="listenbrainz_toggle_token_visibility">Toggle token visibility</string>
-    <string name="listenbrainz_token_label">User Token</string>
-    <string name="login_action">Log In</string>
-    <string name="logout_action">Logout</string>
-    <string name="sign_in_to_x_title">Sign in to %s</string>
-
     <!--App Widgets-->
     <string name="action_queue_header_at_bottom">Queue Header on Bottom</string>
     <string name="action_auto_fill_from_discogs">Auto-Fill from Discogs</string>
@@ -515,8 +481,6 @@
     <string name="discogs_search_title">Search Discogs API</string>
     <string name="enable_discogs_api_summary">Search releases and auto-fill tags using your Discogs personal access token</string>
     <string name="enable_discogs_api_title">Enable Discogs API</string>
-    <string name="hide_nav_labels_summary">Hide library category titles on the floating navigation</string>
-    <string name="hide_nav_labels_title">Hide Navigation Titles</string>
     <string name="menu_queue_settings">Queue Settings</string>
     <string name="preview_sample_song_title">Sample Song Title</string>
     <string name="search_discogs">Search Discogs</string>
@@ -1322,7 +1286,6 @@
     <string name="trivia_fact_counter">%1$d of %2$d</string>
     <string name="trivia_loading">Finding trivia…</string>
     <string name="trivia_next_fact">Another fact</string>
-    <string name="trivia_source_lastfm">Last.fm</string>
     <string name="trivia_source_musicbrainz">MusicBrainz</string>
     <string name="trivia_source_track">Track insight</string>
     <string name="trivia_source_wikipedia">Wikipedia</string>
@@ -1345,4 +1308,180 @@
     <string name="youtube_api_key_summary_custom">Custom YouTube Data API v3 key configured</string>
     <string name="youtube_api_key_summary_unset">Configure a YouTube Data API v3 key to watch music videos in-app</string>
     <string name="youtube_api_key_title">YouTube API key</string>
+
+    <!-- Crossfeed & Fine Pitch/Tempo -->
+    <string name="crossfeed_title">Headphone Crossfeed (BS2B)</string>
+    <string name="crossfeed_mode_off">Off</string>
+    <string name="crossfeed_mode_off_desc">Pure stereo channel separation with zero crossfeed processing</string>
+    <string name="crossfeed_mode_default">Default</string>
+    <string name="crossfeed_mode_default_desc">700 Hz / 4.5 dB — balanced speaker-like imaging for headphones</string>
+    <string name="crossfeed_mode_cmoy">CMoy</string>
+    <string name="crossfeed_mode_cmoy_desc">700 Hz / 6.0 dB — classic Chu Moy gentle crossfeed profile</string>
+    <string name="crossfeed_mode_jmeier">JMeier</string>
+    <string name="crossfeed_mode_jmeier_desc">650 Hz / 9.5 dB — subtle Jan Meier natural crossfeed</string>
+    <string name="pitch_fine_readout">%1$s st • A = %2$s Hz</string>
+
+    <!-- Auto-Switch Output Device Profiles -->
+    <string name="auto_switch_device_profiles_title">Output Device Profiles</string>
+    <string name="auto_switch_device_profiles_toggle">Auto-switch per output device</string>
+    <string name="auto_switch_device_profiles_desc">Automatically restore EQ, volume, safety cap, crossfeed, ReplayGain, and balance when switching headphones, Bluetooth, USB DAC, or speakers</string>
+    <string name="device_profile_active_summary">Saved profile active for %1$s</string>
+    <string name="device_profile_none_saved">No saved profile yet for %1$s</string>
+    <string name="device_volume_cap_label">Safety volume cap</string>
+    <string name="off_label">Off</string>
+    <string name="save_current_profile_to_device">Save current setup</string>
+    <string name="saved_device_profiles_count">Other saved devices (%1$d)</string>
+    <string name="device_profile_saved_toast">Saved audio profile for %1$s</string>
+
+    <!-- Audio Signal Path Inspector -->
+    <string name="signal_path_title">Audio Signal Path</string>
+    <string name="signal_path_quality_bit_perfect">Bit-Perfect</string>
+    <string name="signal_path_quality_lossless">Lossless</string>
+    <string name="signal_path_quality_enhanced">Enhanced</string>
+    <string name="signal_path_quality_standard">Standard</string>
+
+    <!-- Rule-Based Smart Playlists -->
+    <string name="smart_rule_create_title">Create Rule Playlist</string>
+    <string name="smart_rule_edit_title">Edit Rule Playlist</string>
+    <string name="smart_rule_templates_label">Quick templates</string>
+    <string name="smart_rule_name_hint">Playlist name</string>
+    <string name="smart_rule_match_all">Match ALL rules</string>
+    <string name="smart_rule_match_any">Match ANY rule</string>
+    <string name="smart_rule_add_rule">Add rule</string>
+    <string name="smart_rule_limit_none">No limit</string>
+    <string name="smart_rule_limit_count">Max %1$d tracks</string>
+    <string name="smart_rule_preview_matches">%1$d matching tracks</string>
+    <string name="smart_rule_custom_section">Custom Rule Playlists</string>
+    <string name="smart_rule_builtin_section">Built-in Smart Playlists</string>
+    <string name="smart_rule_summary_rules_count">%1$d rules</string>
+    <string name="smart_rule_no_matches">No tracks currently match these rules.</string>
+
+    <!-- Library Maintenance & Duplicate Finder -->
+    <string name="library_maintenance_title">Library Health &amp; Duplicates</string>
+    <string name="library_maintenance_summary">Find duplicate tracks, missing tags, missing album art, and untagged ReplayGain files</string>
+    <string name="library_maintenance_subtitle">%1$d tracks • %2$d duplicates • %3$d missing tags</string>
+    <string name="library_maintenance_deep_scan_progress">Inspecting embedded art &amp; ReplayGain tags… %1$d%%</string>
+    <string name="library_maintenance_tab_duplicates">Duplicates (%1$d)</string>
+    <string name="library_maintenance_tab_missing_tags">Missing Tags (%1$d)</string>
+    <string name="library_maintenance_tab_missing_art">Missing Art (%1$d)</string>
+    <string name="library_maintenance_tab_missing_rg">No ReplayGain (%1$d)</string>
+    <string name="library_maintenance_reclaimable_banner">%1$d duplicate track copies detected (%2$s reclaimable)</string>
+    <string name="library_maintenance_reason_title_artist">Same Title &amp; Artist</string>
+    <string name="library_maintenance_reason_file_size">Identical File Size</string>
+    <string name="library_maintenance_best_copy">Best</string>
+    <string name="library_maintenance_batch_edit_cta">Batch edit %1$d tracks</string>
+    <string name="library_maintenance_open_rg_scanner">Open Equalizer &amp; ReplayGain</string>
+    <string name="library_maintenance_scanning_files_title">Scanning audio files…</string>
+    <string name="library_maintenance_no_duplicates_title">No duplicates found</string>
+    <string name="library_maintenance_no_duplicates_desc">Your library has no matching duplicate tracks.</string>
+    <string name="library_maintenance_no_missing_tags_title">All tags look complete</string>
+    <string name="library_maintenance_no_missing_tags_desc">Every indexed track has artist, album, genre, year, and track number tags.</string>
+    <string name="library_maintenance_no_missing_art_title">All tracks have artwork</string>
+    <string name="library_maintenance_no_missing_art_desc">Every inspected track has embedded or folder artwork.</string>
+    <string name="library_maintenance_no_missing_rg_title">All tracks have ReplayGain</string>
+    <string name="library_maintenance_no_missing_rg_desc">Every inspected track already includes ReplayGain metadata.</string>
+    <string name="library_maintenance_missing_artist">Artist</string>
+    <string name="library_maintenance_missing_album">Album</string>
+    <string name="library_maintenance_missing_genre">Genre</string>
+    <string name="library_maintenance_missing_year">Year</string>
+    <string name="library_maintenance_missing_track_num">Track #</string>
+    <string name="library_maintenance_delete_title">Delete duplicate track?</string>
+    <string name="library_maintenance_delete_message">Permanently delete \"%1$s\"?\n\n%2$s</string>
+    <string name="library_maintenance_deleted_toast">Track deleted</string>
+    <string name="library_maintenance_delete_failed_toast">Unable to delete file</string>
+    <string name="library_maintenance_dismiss_duplicate">Dismiss</string>
+    <string name="library_maintenance_dismiss_all_duplicates">Dismiss all</string>
+    <string name="library_maintenance_dismissed_toast">Duplicate dismissed</string>
+    <string name="library_maintenance_dismissed_all_toast">All duplicates dismissed</string>
+    <string name="library_maintenance_dismissed_banner">%1$d dismissed duplicate group(s) hidden</string>
+    <string name="library_maintenance_restore_dismissed">Restore</string>
+    <string name="library_maintenance_dismissed_restored_toast">Dismissed duplicates restored</string>
+
+    <!-- Mono Downmix & Clip-Guard Limiter -->
+    <string name="mono_downmix_title">Mono downmix</string>
+    <string name="mono_downmix_description">Sum stereo channels to mono for single-earbud listening or mono speakers</string>
+    <string name="clip_guard_title">Clip-guard limiter</string>
+    <string name="clip_guard_description">Transparent soft-knee peak limiter (-0.35 dBFS) to prevent clipping with EQ boost or hot masters</string>
+
+    <!-- Queue Snapshots -->
+    <string name="queue_snapshots_title">Queue snapshots</string>
+    <string name="queue_snapshots_subtitle">Save your current queue &amp; exact playback position to resume anytime</string>
+    <string name="queue_snapshots_name_label">Snapshot name</string>
+    <string name="queue_snapshots_save_button">Save current queue</string>
+    <string name="queue_snapshots_restore_button">Restore</string>
+    <string name="queue_snapshots_delete_desc">Delete snapshot</string>
+    <string name="queue_snapshots_empty">No saved queue snapshots yet</string>
+    <string name="queue_snapshots_saved_toast">Saved queue snapshot \"%1$s\"</string>
+    <string name="queue_snapshots_restored_toast">Restored \"%1$s\"</string>
+    <string name="queue_snapshots_restored_partial_toast">Restored \"%1$s\" (%2$d missing track(s) skipped)</string>
+    <string name="queue_snapshots_unavailable_toast">None of the tracks in this snapshot are still in your library</string>
+    <string name="queue_snapshots_deleted_toast">Deleted snapshot \"%1$s\"</string>
+    <string name="queue_snapshots_track_position">Track %1$d/%2$d • %3$s</string>
+
+    <!-- Album-Aware & Discovery Shuffle Modes -->
+    <string name="shuffle_mode_by_album">Shuffle by album</string>
+    <string name="shuffle_mode_by_album_description">Randomize album order while keeping every album\'s tracks in sequence</string>
+    <string name="shuffle_mode_discovery">Discovery shuffle</string>
+    <string name="shuffle_mode_discovery_description">Prioritize unplayed and rarely played tracks while down-weighting skips</string>
+
+    <!-- Batch File Renamer -->
+    <string name="library_maintenance_tab_batch_rename">Batch Rename</string>
+    <string name="batch_rename_preset_track_title">01 - Title</string>
+    <string name="batch_rename_preset_track_artist_title">01 - Artist - Title</string>
+    <string name="batch_rename_preset_artist_title">Artist - Title</string>
+    <string name="batch_rename_preset_disc_track_title">1-01 - Title</string>
+    <string name="batch_rename_template_label">Filename template</string>
+    <string name="batch_rename_filter_label">Filter by title, artist, album, or folder</string>
+    <string name="batch_rename_summary">%1$d ready • %2$d unchanged • %3$d conflicts</string>
+    <string name="batch_rename_action_button">Rename %1$d file(s)</string>
+    <string name="batch_rename_confirm_title">Rename %1$d audio file(s)?</string>
+    <string name="batch_rename_confirm_message">Files will be renamed on storage using your template. Your playlists, favorites, play counts, and library index will stay updated.</string>
+    <string name="batch_rename_confirm_action">Rename now</string>
+    <string name="batch_rename_progress">Renaming %1$d of %2$d…</string>
+    <string name="batch_rename_result_toast">Renamed %1$d file(s)</string>
+    <string name="batch_rename_result_partial_toast">Renamed %1$d file(s) (%2$d skipped/failed)</string>
+    <string name="batch_rename_status_ready">Ready</string>
+    <string name="batch_rename_status_unchanged">Unchanged</string>
+    <string name="batch_rename_status_conflict">Conflict</string>
+    <string name="batch_rename_status_invalid">Invalid</string>
+    <string name="batch_rename_empty_title">No tracks match filter</string>
+    <string name="batch_rename_empty_subtitle">Clear or adjust your filter to preview file renames.</string>
+
+    <!-- Synced Lyrics Tap-to-Time Studio -->
+    <string name="lyrics_editor_mode_text">Text Editor</string>
+    <string name="lyrics_editor_mode_tap_sync">Tap Sync Studio</string>
+    <string name="lyrics_tap_sync_progress">%1$d / %2$d timed</string>
+    <string name="lyrics_tap_sync_stamp_button">Tap to stamp line</string>
+    <string name="lyrics_tap_sync_stamp_all_done">All lines timed — tap to re-stamp</string>
+    <string name="lyrics_tap_sync_undo">Undo</string>
+    <string name="lyrics_tap_sync_clear_all">Reset all</string>
+    <string name="lyrics_tap_sync_clear_line_desc">Clear line timestamp</string>
+    <string name="lyrics_tap_sync_restart_desc">Restart song from beginning</string>
+    <string name="lyrics_tap_sync_rewind_desc">Rewind 3 seconds</string>
+    <string name="lyrics_tap_sync_forward_desc">Forward 3 seconds</string>
+    <string name="lyrics_tap_sync_nudge_toast">Shifted all timestamps by %1$s ms</string>
+    <string name="lyrics_tap_sync_empty_title">No lyric lines to sync yet</string>
+    <string name="lyrics_tap_sync_empty_subtitle">Switch to Text Editor to paste or download plain lyrics, then return here to tap-sync them in real time.</string>
+    <string name="lyrics_tap_sync_go_to_text_editor">Open Text Editor</string>
+    <string name="lyrics_tap_sync_hint_playing">Tap each line as the vocals begin. Tap any timestamp to jump and preview.</string>
+    <string name="lyrics_tap_sync_hint_start_playback">Press Play to start this track and tap each line in rhythm.</string>
+
+    <!-- Album Grid Layout Switcher -->
+    <string name="album_layout_list">List</string>
+    <string name="album_layout_grid_2">2-Col</string>
+    <string name="album_layout_grid_3">3-Col</string>
+    <string name="album_layout_mosaic">Mosaic</string>
+    <string name="album_layout_count">%1$d albums</string>
+    <string name="artist_layout_count">%1$d artists</string>
+    <string name="playlist_layout_count">%1$d playlists</string>
+    <string name="genre_layout_count">%1$d genres</string>
+    <string name="year_layout_count">%1$d years</string>
+    <string name="song_layout_count">%1$d songs</string>
+
+    <!-- Live Home Screen Widget Customizer Preview -->
+    <string name="widget_preview_title">Live Home Screen Preview</string>
+    <string name="widget_preview_backdrop_dark">Dark</string>
+    <string name="widget_preview_backdrop_light">Light</string>
+    <string name="widget_preview_backdrop_sunset">Sunset</string>
+    <string name="widget_preview_backdrop_ocean">Ocean</string>
 </resources>

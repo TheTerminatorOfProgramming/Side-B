@@ -48,7 +48,6 @@ import com.ttop.audiodeck.core.sort.SortMode
 import com.ttop.audiodeck.data.mapper.searchFilter
 import com.ttop.audiodeck.data.model.Artist
 import com.ttop.audiodeck.data.model.Song
-import com.ttop.audiodeck.data.remote.lastfm.model.LastFmArtist
 import com.ttop.audiodeck.extensions.defaultGridColumns
 import com.ttop.audiodeck.extensions.getCurrentScreenId
 import com.ttop.audiodeck.extensions.isLandscape
@@ -75,7 +74,6 @@ import com.ttop.audiodeck.ui.theme.SideBTheme
 import com.ttop.audiodeck.util.Preferences
 import org.koin.androidx.viewmodel.ext.android.viewModel
 import org.koin.core.parameter.parametersOf
-import java.util.Locale
 
 /**
  * @author Christians M. A. (mardous)
@@ -91,11 +89,6 @@ class ArtistDetailFragment : AbsMainActivityFragment(), EmbeddedDetailMenuProvid
     private var compactSongViewState by mutableStateOf(Preferences.compactArtistSongView)
     private var songSortVersion by mutableIntStateOf(0)
     private var similarArtistsState by mutableStateOf<List<Artist>>(emptyList())
-    private var wikiTitleState by mutableStateOf<String?>(null)
-    private var wikiContentState by mutableStateOf<String?>(null)
-
-    private var lang: String? = null
-    private var biography: String? = null
     private var navigatedAway: Boolean = false
 
     private val isEmbeddedInMasterDetail: Boolean
@@ -161,8 +154,8 @@ class ArtistDetailFragment : AbsMainActivityFragment(), EmbeddedDetailMenuProvid
                         compactSongView = compactSongViewState,
                         songSortKey = songSortKey,
                         similarArtists = similarArtistsState,
-                        wikiTitle = wikiTitleState,
-                        wikiContent = wikiContentState,
+                        wikiTitle = null,
+                        wikiContent = null,
                         albumGridColumns = albumGridColumns,
                         singleGridColumns = singleGridColumns,
                         currentSongId = currentSong.id,
@@ -247,35 +240,10 @@ class ArtistDetailFragment : AbsMainActivityFragment(), EmbeddedDetailMenuProvid
             return
         }
 
-        loadBiography(artist.name)
         if (artist.isAlbumArtist) {
             loadSimilarArtists(artist)
         } else {
             similarArtistsState = emptyList()
-        }
-    }
-
-    private fun loadBiography(name: String, lang: String? = Locale.getDefault().language) {
-        this.biography = null
-        this.lang = lang
-        detailViewModel.getArtistBio(name, lang, null).observe(viewLifecycleOwner) { lastFmArtist ->
-            if (lastFmArtist != null) {
-                artistInfo(lastFmArtist)
-            }
-        }
-    }
-
-    private fun artistInfo(lastFmArtist: LastFmArtist?) {
-        val bioContent = lastFmArtist?.artist?.bio?.content
-        if (!bioContent.isNullOrBlank()) {
-            biography = bioContent
-            wikiTitleState = getString(R.string.about_x_title, getArtist().name)
-            wikiContentState = biography
-        }
-
-        // If the "lang" parameter is set and no biography is given, retry with default language
-        if (biography == null && lang != null) {
-            loadBiography(getArtist().name, null)
         }
     }
 

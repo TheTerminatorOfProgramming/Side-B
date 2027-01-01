@@ -112,23 +112,15 @@ import com.ttop.audiodeck.core.model.player.PlayerTransition
 import com.ttop.audiodeck.core.model.player.SideQueuePosition
 import com.ttop.audiodeck.core.model.theme.NowPlayingScreen
 import com.ttop.audiodeck.data.model.Song
-import com.ttop.audiodeck.data.remote.youtube.model.MusicVideoCandidate
 import com.ttop.audiodeck.extensions.media.durationStr
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
 import com.ttop.audiodeck.playback.AbLoopState
 import com.ttop.audiodeck.playback.WaveformExtractor
-import androidx.compose.ui.graphics.lerp
-import com.ttop.audiodeck.core.model.theme.UiEffect
-import com.ttop.audiodeck.ui.component.compose.UiEffectSurface
 import com.ttop.audiodeck.ui.component.compose.WaveformSeekBar
 import com.ttop.audiodeck.ui.component.compose.rememberMediaPlaceholderPainter
-import com.ttop.audiodeck.ui.component.compose.uiEffectOuterAura
-import com.ttop.audiodeck.ui.theme.LocalUiEffect
 import com.ttop.audiodeck.ui.screen.lyrics.CoverLyricsScreen
 import com.ttop.audiodeck.ui.screen.lyrics.LyricsViewModel
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
-import com.ttop.audiodeck.ui.screen.video.InlineMusicVideoSlot
-import com.ttop.audiodeck.ui.screen.video.MusicVideoUiState
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
@@ -171,13 +163,6 @@ data class PlayerUiState(
     val isCasting: Boolean,
     val hasSideQueue: Boolean,
     val hideQueueButton: Boolean = false,
-    val isExperimentalEnabled: Boolean = false,
-    val isLimitedExperience: Boolean = false,
-    val isMusicVideoEnabled: Boolean = isExperimentalEnabled,
-    val showTriviaButton: Boolean = true,
-    val showMusicVideo: Boolean = false,
-    val autoPlayMusicVideo: Boolean = true,
-    val musicVideoState: MusicVideoUiState = MusicVideoUiState(),
     val isTopArtworkLight: Boolean = false,
     val sideQueueOverlayProgress: Float = 0f,
     val sideQueueOverlayPosition: SideQueuePosition = SideQueuePosition.Left
@@ -197,27 +182,13 @@ data class PlayerActions(
     val onToggleFavorite: () -> Unit,
     val onToggleLyrics: () -> Unit,
     val onOpenQueue: () -> Unit,
-    val onOpenTrivia: () -> Unit = {},
     val onOpenOverflowMenu: () -> Unit,
     val onOpenExtraInfoDialog: () -> Unit,
     val onCollapsePanel: () -> Unit,
     val onQuickAction: (NowPlayingAction) -> Unit,
     val onOpenEqualizer: () -> Unit,
     val onOpenLyricsEditor: () -> Unit,
-    val onOpenTagEditor: () -> Unit,
-    val onSetShowMusicVideo: (Boolean) -> Unit = {},
-    val onMusicVideoPlaying: () -> Unit = {},
-    val onMusicVideoBuffering: () -> Unit = {},
-    val onMusicVideoPaused: () -> Unit = {},
-    val onMusicVideoProgress: (positionMs: Long, durationMs: Long) -> Unit = { _, _ -> },
-    val onMusicVideoError: (Int) -> Unit = {},
-    val onMusicVideoSelectCandidate: (MusicVideoCandidate) -> Unit = {},
-    val onMusicVideoTryNext: () -> Unit = {},
-    val onMusicVideoRefresh: () -> Unit = {},
-    val onMusicVideoSaveApiKey: (String) -> Unit = {},
-    val onMusicVideoSwitchToInnerTube: () -> Unit = {},
-    val onMusicVideoLoadCaptions: (videoId: String) -> Unit = {},
-    val onMusicVideoClose: () -> Unit = {}
+    val onOpenTagEditor: () -> Unit
 )
 
 @Immutable
@@ -650,14 +621,8 @@ fun ComposeAlbumCoverPager(
             }
     }
 
-    val isMusicVideoActive = state.showMusicVideo && !state.isLyricsVisible
-
     val pagerAlpha by animateFloatAsState(
-        targetValue = when {
-            isMusicVideoActive -> 0f
-            state.isLyricsVisible && !state.lyricsOverAlbumArt -> 0f
-            else -> 1f
-        },
+        targetValue = if (state.isLyricsVisible && !state.lyricsOverAlbumArt) 0f else 1f,
         animationSpec = tween(durationMillis = 300),
         label = "coverPagerAlpha"
     )
@@ -681,7 +646,7 @@ fun ComposeAlbumCoverPager(
     ) {
         HorizontalPager(
             state = pagerState,
-            userScrollEnabled = !state.isLyricsVisible && !isMusicVideoActive && queue.size > 1,
+            userScrollEnabled = !state.isLyricsVisible && queue.size > 1,
             beyondViewportPageCount = if (
                 state.transition == PlayerTransition.Carousel ||
                 state.transition == PlayerTransition.CoverFlow
@@ -692,7 +657,7 @@ fun ComposeAlbumCoverPager(
                 .fillMaxSize()
                 .alpha(pagerAlpha)
                 .then(
-                    if (!state.isLyricsVisible && !isMusicVideoActive) {
+                    if (!state.isLyricsVisible) {
                         Modifier.pointerInput(
                             state.lyricsGestureDoubleTap,
                             state.alwaysShowLyrics,
@@ -782,29 +747,6 @@ fun ComposeAlbumCoverPager(
             }
         }
 
-        if (isMusicVideoActive) {
-            InlineMusicVideoSlot(
-                videoState = state.musicVideoState,
-                isPaused = !state.isPlaying && !state.autoPlayMusicVideo,
-                autoPlay = state.autoPlayMusicVideo,
-                surfaceColor = state.colorScheme.surface,
-                primaryColor = state.colorScheme.primary,
-                onPlayerPlaying = actions.onMusicVideoPlaying,
-                onPlayerBuffering = actions.onMusicVideoBuffering,
-                onPlayerPaused = actions.onMusicVideoPaused,
-                onPlayerProgress = actions.onMusicVideoProgress,
-                onPlayerError = actions.onMusicVideoError,
-                onSelectCandidate = actions.onMusicVideoSelectCandidate,
-                onTryNextCandidate = actions.onMusicVideoTryNext,
-                onRefresh = actions.onMusicVideoRefresh,
-                onSaveApiKey = actions.onMusicVideoSaveApiKey,
-                onSwitchToInnerTube = actions.onMusicVideoSwitchToInnerTube,
-                onLoadCaptions = actions.onMusicVideoLoadCaptions,
-                onCloseVideo = actions.onMusicVideoClose,
-                modifier = Modifier.fillMaxWidth()
-            )
-        }
-
         AnimatedVisibility(
             visible = state.isLyricsVisible && state.screen.supportsCoverLyrics,
             enter = fadeIn(tween(300)),
@@ -816,7 +758,6 @@ fun ComposeAlbumCoverPager(
             CoverLyricsScreen(
                 lyricsViewModel = lyricsViewModel,
                 nowPlayingScreen = state.screen,
-                isLimitedExperience = state.isLimitedExperience,
                 bottomOverlayPadding = lyricsBottomPadding,
                 onEditorClick = actions.onOpenLyricsEditor,
                 onTagClick = actions.onOpenTagEditor,
@@ -856,7 +797,6 @@ private fun DefaultPagerArtwork(
             modifier = Modifier.fillMaxSize()
         )
     } else {
-        val uiEffect = LocalUiEffect.current
         val clampedFraction = artworkSizeFraction.coerceIn(0.5f, 1f)
         Box(
             modifier = Modifier
@@ -868,28 +808,11 @@ private fun DefaultPagerArtwork(
                 modifier = Modifier.fillMaxSize(clampedFraction),
                 contentAlignment = Alignment.Center
             ) {
-                val frameBorder = when (uiEffect) {
-                    UiEffect.FrostedGlass -> BorderStroke(1.25.dp, Color.White.copy(alpha = 0.42f))
-                    UiEffect.LiquidGlass -> BorderStroke(1.5.dp, Color.White.copy(alpha = 0.65f))
-                    UiEffect.AmbientGlow -> BorderStroke(1.25.dp, placeholderIconColor.copy(alpha = 0.55f))
-                    UiEffect.SoftDepth -> BorderStroke(1.5.dp, Color.White.copy(alpha = 0.25f))
-                    UiEffect.BrushedMetal -> BorderStroke(1.5.dp, Color.White.copy(alpha = 0.45f))
-                    UiEffect.None -> null
-                }
                 Surface(
                     shape = shape,
-                    shadowElevation = if (uiEffect == UiEffect.SoftDepth) 4.dp else 8.dp,
+                    shadowElevation = 8.dp,
                     color = Color.Transparent,
-                    border = frameBorder,
-                    modifier = Modifier
-                        .aspectRatio(1f)
-                        .uiEffectOuterAura(
-                            effect = uiEffect,
-                            baseColor = placeholderBackgroundColor,
-                            accentColor = placeholderIconColor,
-                            cornerRadius = 24.dp,
-                            spread = 14.dp
-                        )
+                    modifier = Modifier.aspectRatio(1f)
                 ) {
                     AsyncImage(
                         model = song.takeIf { it != Song.emptySong },
@@ -1087,7 +1010,6 @@ fun HoldableSkipIconButton(
 ) {
     val view = LocalView.current
     val scope = rememberCoroutineScope()
-    val uiEffect = LocalUiEffect.current
     val currentEnabled by rememberUpdatedState(enabled)
     val currentOnTap by rememberUpdatedState(onTap)
     val currentOnHoldTick by rememberUpdatedState(onHoldTick)
@@ -1125,47 +1047,19 @@ fun HoldableSkipIconButton(
             }
         }
 
-    if (containerColor == Color.Transparent || !uiEffect.isEnabled) {
-        Surface(
-            shape = shape,
-            color = containerColor,
-            border = border,
-            modifier = gestureModifier.clip(shape)
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    painter = painterResource(iconRes),
-                    contentDescription = contentDescription,
-                    tint = contentColor,
-                    modifier = Modifier.size(iconSize)
-                )
-            }
-        }
-    } else {
-        val isAccentFilled = effectBaseColor == null && containerColor.alpha >= 0.9f
-        val resolvedBase = effectBaseColor ?: if (isAccentFilled) {
-            containerColor
-        } else {
-            lerp(MaterialTheme.colorScheme.surface, contentColor, 0.10f)
-        }
-        UiEffectSurface(
-            shape = shape,
-            baseColor = resolvedBase,
-            accentColor = if (isAccentFilled) containerColor else contentColor,
-            defaultBorder = border,
-            cornerRadiusHintDp = 20.dp,
-            useBackdrop = useBackdrop,
-            isAccentFilled = isAccentFilled,
-            modifier = gestureModifier
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    painter = painterResource(iconRes),
-                    contentDescription = contentDescription,
-                    tint = contentColor,
-                    modifier = Modifier.size(iconSize)
-                )
-            }
+    Surface(
+        shape = shape,
+        color = containerColor,
+        border = border,
+        modifier = gestureModifier.clip(shape)
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                painter = painterResource(iconRes),
+                contentDescription = contentDescription,
+                tint = contentColor,
+                modifier = Modifier.size(iconSize)
+            )
         }
     }
 }
@@ -1186,59 +1080,26 @@ fun PlayerActionCircleButton(
     useBackdrop: Boolean = false
 ) {
     val view = LocalView.current
-    val uiEffect = LocalUiEffect.current
 
-    if (containerColor == Color.Transparent || !uiEffect.isEnabled) {
-        Surface(
-            shape = shape,
-            color = containerColor,
-            border = border,
-            modifier = modifier
-                .size(buttonSize)
-                .clip(shape)
-                .clickable {
-                    view.performHapticFeedback()
-                    onClick()
-                }
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    painter = painterResource(iconRes),
-                    contentDescription = contentDescription,
-                    tint = contentColor,
-                    modifier = Modifier.size(iconSize)
-                )
-            }
-        }
-    } else {
-        val isAccentFilled = effectBaseColor == null && containerColor.alpha >= 0.9f
-        val resolvedBase = effectBaseColor ?: if (isAccentFilled) {
-            containerColor
-        } else {
-            lerp(MaterialTheme.colorScheme.surface, contentColor, 0.10f)
-        }
-        UiEffectSurface(
-            shape = shape,
-            baseColor = resolvedBase,
-            accentColor = if (isAccentFilled) containerColor else contentColor,
-            defaultBorder = border,
-            cornerRadiusHintDp = buttonSize / 2f,
-            useBackdrop = useBackdrop,
-            isAccentFilled = isAccentFilled,
-            onClick = {
+    Surface(
+        shape = shape,
+        color = containerColor,
+        border = border,
+        modifier = modifier
+            .size(buttonSize)
+            .clip(shape)
+            .clickable {
                 view.performHapticFeedback()
                 onClick()
-            },
-            modifier = modifier.size(buttonSize)
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    painter = painterResource(iconRes),
-                    contentDescription = contentDescription,
-                    tint = contentColor,
-                    modifier = Modifier.size(iconSize)
-                )
             }
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                painter = painterResource(iconRes),
+                contentDescription = contentDescription,
+                tint = contentColor,
+                modifier = Modifier.size(iconSize)
+            )
         }
     }
 }
@@ -1304,13 +1165,9 @@ fun PlayerTransportRow(
             useBackdrop = true
         )
 
-        UiEffectSurface(
+        Surface(
             shape = playButtonShape,
-            baseColor = buttonContainerColor,
-            accentColor = buttonContainerColor,
-            cornerRadiusHintDp = playButtonSize / 2f,
-            useBackdrop = true,
-            isAccentFilled = true,
+            color = buttonContainerColor,
             onClick = {
                 view.performHapticFeedback()
                 actions.onTogglePlayPause()
@@ -1368,63 +1225,28 @@ fun PlayerNextSongPill(
     useBackdrop: Boolean = false
 ) {
     val view = LocalView.current
-    val uiEffect = LocalUiEffect.current
 
-    if (!uiEffect.isEnabled) {
-        Surface(
-            shape = CircleShape,
-            color = containerColor,
-            border = border,
-            modifier = modifier
-                .clip(CircleShape)
-                .clickable {
-                    view.performHapticFeedback()
-                    onClick()
-                }
-        ) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
-                color = contentColor,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier
-                    .padding(horizontal = 14.dp, vertical = 5.dp)
-                    .then(if (enableMarquee) Modifier.basicMarquee() else Modifier)
-            )
-        }
-    } else {
-        val isAccentFilled = effectBaseColor == null && containerColor.alpha >= 0.9f
-        val resolvedBase = effectBaseColor ?: if (isAccentFilled) {
-            containerColor
-        } else {
-            lerp(MaterialTheme.colorScheme.surface, contentColor, 0.12f)
-        }
-        UiEffectSurface(
-            shape = CircleShape,
-            baseColor = resolvedBase,
-            accentColor = if (isAccentFilled) containerColor else contentColor,
-            defaultBorder = border,
-            cornerRadiusHintDp = 16.dp,
-            useBackdrop = useBackdrop,
-            isAccentFilled = isAccentFilled,
-            onClick = {
+    Surface(
+        shape = CircleShape,
+        color = containerColor,
+        border = border,
+        modifier = modifier
+            .clip(CircleShape)
+            .clickable {
                 view.performHapticFeedback()
                 onClick()
-            },
-            modifier = modifier
-        ) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
-                color = contentColor,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier
-                    .padding(horizontal = 14.dp, vertical = 5.dp)
-                    .then(if (enableMarquee) Modifier.basicMarquee() else Modifier)
-            )
-        }
+            }
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+            color = contentColor,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+                .padding(horizontal = 14.dp, vertical = 5.dp)
+                .then(if (enableMarquee) Modifier.basicMarquee() else Modifier)
+        )
     }
 }
 
@@ -1480,206 +1302,4 @@ fun PlayerExtraInfoText(
             )
             .then(if (enableMarquee) Modifier.basicMarquee() else Modifier)
     )
-}
-
-/**
- * Top action bar positioned above the album artwork. Displays the centered Song / Video
- * [PlayerMediaModeSelector] when experimental features are enabled, alongside a matching
- * circular Song Trivia button on the trailing edge.
- */
-@Composable
-fun PlayerTopActionBar(
-    showMediaModeSelector: Boolean,
-    showMusicVideo: Boolean,
-    onSelectMusicVideo: (Boolean) -> Unit,
-    onOpenTrivia: () -> Unit,
-    containerColor: Color,
-    activeContainerColor: Color,
-    activeContentColor: Color,
-    inactiveContentColor: Color,
-    modifier: Modifier = Modifier,
-    border: BorderStroke? = null,
-    showTriviaButton: Boolean = true,
-    triviaContainerColor: Color = containerColor,
-    triviaContentColor: Color = activeContainerColor,
-    triviaFilled: Boolean = false
-) {
-    if (!showMediaModeSelector && !showTriviaButton) return
-
-    val view = LocalView.current
-    val resolvedBorder = border ?: BorderStroke(1.dp, activeContainerColor.copy(alpha = 0.25f))
-
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp)
-    ) {
-        if (showMediaModeSelector) {
-            PlayerMediaModeSelector(
-                showMusicVideo = showMusicVideo,
-                onSelectMusicVideo = onSelectMusicVideo,
-                containerColor = containerColor,
-                activeContainerColor = activeContainerColor,
-                activeContentColor = activeContentColor,
-                inactiveContentColor = inactiveContentColor,
-                border = resolvedBorder,
-                modifier = Modifier.align(Alignment.Center)
-            )
-        }
-
-        if (showTriviaButton) {
-            if (triviaFilled) {
-                PlayerActionCircleButton(
-                    iconRes = R.drawable.ic_lightbulb_24dp,
-                    contentDescription = stringResource(R.string.action_song_trivia),
-                    containerColor = triviaContainerColor,
-                    contentColor = triviaContentColor,
-                    onClick = onOpenTrivia,
-                    buttonSize = 36.dp,
-                    iconSize = 18.dp,
-                    useBackdrop = true,
-                    modifier = Modifier.align(Alignment.CenterEnd)
-                )
-            } else {
-                UiEffectSurface(
-                    shape = CircleShape,
-                    baseColor = triviaContainerColor,
-                    accentColor = activeContainerColor,
-                    defaultBorder = resolvedBorder,
-                    shadowElevation = 2.dp,
-                    cornerRadiusHintDp = 18.dp,
-                    useBackdrop = true,
-                    onClick = {
-                        view.performHapticFeedback()
-                        onOpenTrivia()
-                    },
-                    modifier = Modifier
-                        .align(Alignment.CenterEnd)
-                        .size(36.dp)
-                ) {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_lightbulb_24dp),
-                            contentDescription = stringResource(R.string.action_song_trivia),
-                            tint = triviaContentColor,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-/**
- * Compact pill segmented selector positioned above the album artwork allowing the user to switch
- * between Song (album art) and Music Video modes when experimental features are enabled.
- */
-@Composable
-fun PlayerMediaModeSelector(
-    showMusicVideo: Boolean,
-    onSelectMusicVideo: (Boolean) -> Unit,
-    containerColor: Color,
-    activeContainerColor: Color,
-    activeContentColor: Color,
-    inactiveContentColor: Color,
-    modifier: Modifier = Modifier,
-    border: BorderStroke? = null
-) {
-    val view = LocalView.current
-
-    UiEffectSurface(
-        shape = CircleShape,
-        baseColor = containerColor,
-        accentColor = activeContainerColor,
-        defaultBorder = border ?: BorderStroke(1.dp, activeContainerColor.copy(alpha = 0.25f)),
-        shadowElevation = 2.dp,
-        cornerRadiusHintDp = 18.dp,
-        useBackdrop = true,
-        modifier = modifier
-    ) {
-        Row(
-            modifier = Modifier.padding(3.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(2.dp)
-        ) {
-            MediaModeSegment(
-                label = stringResource(R.string.player_mode_song),
-                iconRes = R.drawable.ic_album_24dp,
-                selected = !showMusicVideo,
-                activeContainerColor = activeContainerColor,
-                activeContentColor = activeContentColor,
-                inactiveContentColor = inactiveContentColor,
-                onClick = {
-                    if (showMusicVideo) {
-                        view.performHapticFeedback()
-                        onSelectMusicVideo(false)
-                    }
-                }
-            )
-            MediaModeSegment(
-                label = stringResource(R.string.player_mode_video),
-                iconRes = R.drawable.ic_music_video_24dp,
-                selected = showMusicVideo,
-                activeContainerColor = activeContainerColor,
-                activeContentColor = activeContentColor,
-                inactiveContentColor = inactiveContentColor,
-                onClick = {
-                    if (!showMusicVideo) {
-                        view.performHapticFeedback()
-                        onSelectMusicVideo(true)
-                    }
-                }
-            )
-        }
-    }
-}
-
-@Composable
-private fun MediaModeSegment(
-    label: String,
-    @DrawableRes iconRes: Int,
-    selected: Boolean,
-    activeContainerColor: Color,
-    activeContentColor: Color,
-    inactiveContentColor: Color,
-    onClick: () -> Unit
-) {
-    val bgColor by animateColorAsState(
-        targetValue = if (selected) activeContainerColor else Color.Transparent,
-        animationSpec = tween(200),
-        label = "media_mode_bg"
-    )
-    val fgColor by animateColorAsState(
-        targetValue = if (selected) activeContentColor else inactiveContentColor,
-        animationSpec = tween(200),
-        label = "media_mode_fg"
-    )
-
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(5.dp),
-        modifier = Modifier
-            .clip(CircleShape)
-            .background(bgColor)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 5.dp)
-    ) {
-        Icon(
-            painter = painterResource(iconRes),
-            contentDescription = null,
-            tint = fgColor,
-            modifier = Modifier.size(15.dp)
-        )
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-            color = fgColor,
-            maxLines = 1
-        )
-    }
 }

@@ -1,6 +1,5 @@
 package com.ttop.audiodeck.data.remote
 
-import com.ttop.audiodeck.data.remote.lastfm.LastFmService
 import com.ttop.audiodeck.data.remote.lyrics.api.lrclib.LrcLibApi
 import com.ttop.audiodeck.data.remote.lyrics.api.lyrically.LyricallyApi
 import com.ttop.audiodeck.data.remote.lyrics.model.LRCLibResponse
@@ -9,8 +8,6 @@ import com.ttop.audiodeck.data.remote.lyrics.model.LyricallyLyricsContent
 import com.ttop.audiodeck.data.remote.lyrics.model.LyricallyLyricsResponse
 import io.ktor.client.HttpClient
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LyricsAndRemoteFixesTest {
@@ -61,17 +58,5 @@ class LyricsAndRemoteFixesTest {
 
         val parsed = api.parseLyricallyContent(response)
         assertEquals("[00:03.000] Hello", parsed)
-    }
-
-    @Test
-    fun `lastFmService error detection checks top-level error key rather than substring`() {
-        val service = LastFmService(HttpClient())
-        val validNowPlaying = """
-            {"nowplaying":{"artist":{"#text":"Band","corrected":"0"},"track":{"#text":"error","corrected":"0"}}}
-        """.trimIndent()
-        val apiError = """{"error":6,"message":"Track not found"}"""
-
-        assertFalse(service.isLastFmErrorResponse(validNowPlaying))
-        assertTrue(service.isLastFmErrorResponse(apiError))
     }
 }

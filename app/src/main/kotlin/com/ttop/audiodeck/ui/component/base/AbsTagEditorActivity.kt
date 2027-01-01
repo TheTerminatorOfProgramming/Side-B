@@ -65,10 +65,9 @@ import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.ttop.audiodeck.extensions.isTablet
-import com.ttop.audiodeck.ui.component.compose.ApplyDialogWindowUiEffect
+import androidx.compose.material3.Surface
 import com.ttop.audiodeck.ui.component.compose.DetailFloatingBottomControls
-import com.ttop.audiodeck.ui.component.compose.UiEffectSurface
+import com.ttop.audiodeck.ui.component.compose.rememberDeviceBottomCornerRadius
 import com.ttop.audiodeck.ui.component.compose.rememberHostModalBottomSheetProperties
 import com.ttop.audiodeck.util.Preferences
 import androidx.core.content.IntentCompat
@@ -310,7 +309,7 @@ abstract class AbsTagEditorActivity : AbsBaseActivity() {
         onDismiss: () -> Unit
     ) {
         val context = LocalContext.current
-        val bottomCorner = if (context.isTablet()) 0.dp else Preferences.bottomSheetCornerRadius.dp
+        val bottomCorner = rememberDeviceBottomCornerRadius(context)
         val sheetState = rememberBottomSheetState(
             initialValue = SheetValue.Hidden,
             enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
@@ -324,15 +323,10 @@ abstract class AbsTagEditorActivity : AbsBaseActivity() {
             tonalElevation = 0.dp,
             properties = rememberHostModalBottomSheetProperties()
         ) {
-            ApplyDialogWindowUiEffect()
-
-            UiEffectSurface(
+            Surface(
                 modifier = Modifier.fillMaxWidth(),
-                baseColor = surfaceColor,
-                accentColor = primaryColor,
-                defaultBorder = BorderStroke(4.dp, primaryColor),
-                cornerRadiusHintDp = 28.dp,
-                isBottomSheet = true,
+                color = surfaceColor,
+                border = BorderStroke(4.dp, primaryColor),
                 shape = RoundedCornerShape(
                     topStart = 28.dp,
                     topEnd = 28.dp,

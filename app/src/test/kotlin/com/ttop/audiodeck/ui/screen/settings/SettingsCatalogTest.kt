@@ -88,13 +88,13 @@ class SettingsCatalogTest {
             )
         ),
         SettingsCategorySpec(
-            id = SettingsCategoryId.EXPERIMENTAL,
-            title = "Experimental",
+            id = SettingsCategoryId.ADVANCED,
+            title = "Advanced",
             iconRes = 8,
             sections = listOf(
                 SettingsSectionSpec(
-                    id = SettingsCategoryId.EXPERIMENTAL,
-                    title = "Experimental",
+                    id = SettingsCategoryId.ADVANCED,
+                    title = "Advanced",
                     summary = "These features may be unstable.",
                     isPrimarySection = true,
                     items = listOf(
@@ -229,11 +229,11 @@ class SettingsCatalogTest {
         val allRows = buildSinglePaneItems(categories, query = "")
         assertTrue(allRows.any { it.categoryId == SettingsCategoryId.LIBRARY })
         assertTrue(allRows.any { it.categoryId == SettingsCategoryId.LYRICS })
-        assertTrue(allRows.any { it.categoryId == SettingsCategoryId.EXPERIMENTAL })
+        assertTrue(allRows.any { it.categoryId == SettingsCategoryId.ADVANCED })
 
         val filteredRows = buildSinglePaneItems(categories, query = "crossfade")
         assertEquals(2, filteredRows.size) // SectionHeader + Slider
-        assertTrue(filteredRows.all { it.categoryId == SettingsCategoryId.EXPERIMENTAL })
+        assertTrue(filteredRows.all { it.categoryId == SettingsCategoryId.ADVANCED })
     }
 
     @Test
@@ -254,10 +254,10 @@ class SettingsCatalogTest {
             SettingsCategoryId.LYRICS,
             resolveTwoPaneSelectedCategoryId(categories, SettingsCategoryId.LIBRARY, "lrclib")
         )
-        // Current category (EXPERIMENTAL) already matches "crossfade" -> stays on EXPERIMENTAL
+        // Current category (ADVANCED) already matches "crossfade" -> stays on ADVANCED
         assertEquals(
-            SettingsCategoryId.EXPERIMENTAL,
-            resolveTwoPaneSelectedCategoryId(categories, SettingsCategoryId.EXPERIMENTAL, "crossfade")
+            SettingsCategoryId.ADVANCED,
+            resolveTwoPaneSelectedCategoryId(categories, SettingsCategoryId.ADVANCED, "crossfade")
         )
         // Nothing matches anywhere -> stays on current selection
         assertEquals(

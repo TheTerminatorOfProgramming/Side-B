@@ -1,6 +1,5 @@
 import com.android.build.api.variant.BuildConfigField
 import com.android.build.api.variant.GeneratesApkBuilder
-import com.android.build.api.variant.ResValue
 import java.time.LocalDate
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
@@ -48,7 +47,6 @@ android {
         versionName = "3.5.0"
         buildConfigField("Boolean", "DEFAULT_DISPLAY_EXTRA_INFO", "false")
         buildConfigField("Boolean", "ENABLE_PAUSE_FADE", "true")
-        buildConfigField("Boolean", "ENABLE_INNERTUBE", "true")
     }
 
     val signingProperties = getProperties("keystore.properties")
@@ -112,7 +110,6 @@ android {
             isShrinkResources = true
             buildConfigField("Boolean", "DEFAULT_DISPLAY_EXTRA_INFO", "true")
             buildConfigField("Boolean", "ENABLE_PAUSE_FADE", "false")
-            buildConfigField("Boolean", "ENABLE_INNERTUBE", "false")
         }
         create("githubRelease") {
             initWith(getByName("release"))
@@ -168,25 +165,6 @@ androidComponents {
             flavorProps.forEach { (key, value) ->
                 variant.buildConfigFields?.put(key.toString(), BuildConfigField("String", "\"$value\"", null))
             }
-
-            val lastFmKey = getProperties("local.properties")?.getProperty("LASTFM_API_KEY") ?: System.getenv("LASTFM_API_KEY") ?: ""
-
-            val lastFmSecret = getProperties("local.properties")?.getProperty("LASTFM_SECRET") ?: System.getenv("LASTFM_SECRET") ?: ""
-
-            val youtubeApiKey = getProperties("local.properties")?.getProperty("YOUTUBE_API_KEY") ?: System.getenv("YOUTUBE_API_KEY") ?: ""
-
-            variant.buildConfigFields?.putAll(
-                mapOf(
-                    "LASTFM_API_KEY" to BuildConfigField("String", "\"$lastFmKey\"", "LastFM API Key"),
-                    "LASTFM_SECRET" to BuildConfigField("String", "\"$lastFmSecret\"", "LastFM Secret"),
-                    "YOUTUBE_API_KEY" to BuildConfigField("String", "\"$youtubeApiKey\"", "YouTube Data API v3 Key")
-                )
-            )
-
-            variant.resValues.put(
-                variant.makeResValueKey("bool", "enable_lastfm_integration"),
-                ResValue(lastFmKey.isNotEmpty().toString(), "Enable LastFM integration")
-            )
 
             variant.outputs.forEach { output ->
                 val filter = output.filters.joinToString("-") { it.identifier }

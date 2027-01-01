@@ -31,18 +31,12 @@ import com.ttop.audiodeck.data.local.room.SongEntity
 import com.ttop.audiodeck.data.mapper.toSongEntity
 import com.ttop.audiodeck.data.model.*
 import com.ttop.audiodeck.util.Preferences
-import com.ttop.audiodeck.data.model.network.LoginParams
-import com.ttop.audiodeck.data.model.network.LoginState
-import com.ttop.audiodeck.data.model.network.ScrobblingResult
-import com.ttop.audiodeck.data.model.network.ScrobblingService
 import com.ttop.audiodeck.data.model.search.SearchQuery
 import com.ttop.audiodeck.data.remote.deezer.model.DeezerAlbum
 import com.ttop.audiodeck.data.remote.deezer.model.DeezerArtist
 import com.ttop.audiodeck.data.remote.deezer.model.DeezerTrack
 import com.ttop.audiodeck.data.remote.discogs.model.DiscogsReleaseDetails
 import com.ttop.audiodeck.data.remote.discogs.model.DiscogsSearchResponse
-import com.ttop.audiodeck.data.remote.lastfm.model.LastFmAlbum
-import com.ttop.audiodeck.data.remote.lastfm.model.LastFmArtist
 import com.ttop.audiodeck.data.remote.musicbrainz.model.MusicBrainzRecording
 import com.ttop.audiodeck.data.remote.musicbrainz.model.MusicBrainzSearchResponse
 import kotlinx.coroutines.flow.Flow
@@ -147,11 +141,6 @@ interface Repository {
     suspend fun initializeWhitelist()
     suspend fun search(query: SearchQuery, filter: SearchFilter?): List<Any>
     suspend fun searchSongs(query: String): List<Song>
-    fun getLoginState(service: ScrobblingService): Flow<LoginState>
-    suspend fun loginToService(service: ScrobblingService, params: LoginParams)
-    suspend fun logoutFromService(service: ScrobblingService)
-    suspend fun scrobble(service: ScrobblingService, song: Song, timestamp: Long): ScrobblingResult
-    suspend fun updateNowPlaying(service: ScrobblingService, song: Song): ScrobblingResult
     suspend fun deezerTrack(artist: String, title: String): DeezerTrack?
     suspend fun deezerArtist(name: String, limit: Int, index: Int): DeezerArtist?
     suspend fun deezerAlbum(artist: String, name: String): DeezerAlbum?
@@ -159,8 +148,6 @@ interface Repository {
     suspend fun musicBrainzRecordingDetails(id: String): MusicBrainzRecording?
     suspend fun discogsSearchReleases(query: String): DiscogsSearchResponse?
     suspend fun discogsReleaseDetails(id: Long): DiscogsReleaseDetails?
-    suspend fun artistInfo(name: String, lang: String?, cache: String?): LastFmArtist?
-    suspend fun albumInfo(artist: String, album: String, lang: String?): LastFmAlbum?
 }
 
 class RealRepository(
@@ -526,21 +513,6 @@ class RealRepository(
 
     override suspend fun searchSongs(query: String): List<Song> = songRepository.songs(query)
 
-    override fun getLoginState(service: ScrobblingService): Flow<LoginState> =
-        networkRepository.getLoginState(service)
-
-    override suspend fun loginToService(service: ScrobblingService, params: LoginParams) =
-        networkRepository.loginToService(service, params)
-
-    override suspend fun logoutFromService(service: ScrobblingService) =
-        networkRepository.logoutFromService(service)
-
-    override suspend fun scrobble(service: ScrobblingService, song: Song, timestamp: Long): ScrobblingResult =
-        networkRepository.scrobble(service, song, timestamp)
-
-    override suspend fun updateNowPlaying(service: ScrobblingService, song: Song): ScrobblingResult =
-        networkRepository.updateNowPlaying(service, song)
-
     override suspend fun deezerTrack(artist: String, title: String) =
         networkRepository.deezerTrack(artist, title)
 
@@ -561,10 +533,4 @@ class RealRepository(
 
     override suspend fun discogsReleaseDetails(id: Long) =
         networkRepository.discogsReleaseDetails(id)
-
-    override suspend fun artistInfo(name: String, lang: String?, cache: String?) =
-        networkRepository.artistInfo(name, lang, cache)
-
-    override suspend fun albumInfo(artist: String, album: String, lang: String?) =
-        networkRepository.albumInfo(artist, album, lang)
 }

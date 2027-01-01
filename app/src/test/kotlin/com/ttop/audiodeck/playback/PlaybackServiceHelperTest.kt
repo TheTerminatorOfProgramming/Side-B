@@ -100,8 +100,7 @@ class PlaybackServiceHelperTest {
             isPlayWhenReady = true,
             isFadingOut = false,
             hasMediaItems = true,
-            isOtherAudioActive = false,
-            isMusicVideoActive = false
+            isOtherAudioActive = false
         )
         assertEquals(ZeroVolumePauseController.Action.PAUSE, pauseAction)
         assertTrue(controller.isPausedByZeroVolume)
@@ -121,8 +120,7 @@ class PlaybackServiceHelperTest {
             isPlayWhenReady = false,
             isFadingOut = false,
             hasMediaItems = true,
-            isOtherAudioActive = false,
-            isMusicVideoActive = false
+            isOtherAudioActive = false
         )
         assertEquals(ZeroVolumePauseController.Action.RESUME, resumeAction)
         assertFalse(controller.isPausedByZeroVolume)
@@ -143,8 +141,7 @@ class PlaybackServiceHelperTest {
             isPlayWhenReady = true,
             isFadingOut = false,
             hasMediaItems = true,
-            isOtherAudioActive = false,
-            isMusicVideoActive = false
+            isOtherAudioActive = false
         )
         deviceSwitchController.onPlayWhenReadyChanged(false, Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST)
         val afterSwitch = deviceSwitchController.onVolumeChanged(
@@ -158,8 +155,7 @@ class PlaybackServiceHelperTest {
             isPlayWhenReady = false,
             isFadingOut = false,
             hasMediaItems = true,
-            isOtherAudioActive = false,
-            isMusicVideoActive = false
+            isOtherAudioActive = false
         )
         assertEquals(ZeroVolumePauseController.Action.NONE, afterSwitch)
         assertFalse(deviceSwitchController.isPausedByZeroVolume)
@@ -177,8 +173,7 @@ class PlaybackServiceHelperTest {
             isPlayWhenReady = true,
             isFadingOut = false,
             hasMediaItems = true,
-            isOtherAudioActive = false,
-            isMusicVideoActive = false
+            isOtherAudioActive = false
         )
         otherAppController.onPlayWhenReadyChanged(false, Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST)
         val whileOtherPlays = otherAppController.onVolumeChanged(
@@ -192,8 +187,7 @@ class PlaybackServiceHelperTest {
             isPlayWhenReady = false,
             isFadingOut = false,
             hasMediaItems = true,
-            isOtherAudioActive = true,
-            isMusicVideoActive = false
+            isOtherAudioActive = true
         )
         assertEquals(ZeroVolumePauseController.Action.NONE, whileOtherPlays)
 
@@ -210,8 +204,7 @@ class PlaybackServiceHelperTest {
             isPlayWhenReady = true,
             isFadingOut = false,
             hasMediaItems = true,
-            isOtherAudioActive = false,
-            isMusicVideoActive = false
+            isOtherAudioActive = false
         )
         manualController.onPlayWhenReadyChanged(false, Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST)
         manualController.onPlayWhenReadyChanged(true, Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST)
@@ -231,8 +224,7 @@ class PlaybackServiceHelperTest {
             isPlayWhenReady = true,
             isFadingOut = true,
             hasMediaItems = true,
-            isOtherAudioActive = false,
-            isMusicVideoActive = false
+            isOtherAudioActive = false
         )
         assertEquals(ZeroVolumePauseController.Action.NONE, duringFadeOut)
         assertFalse(fadingController.isPausedByZeroVolume)

@@ -6,11 +6,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
@@ -24,9 +22,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.preference.PreferenceManager
 import com.ttop.audiodeck.App
 import com.ttop.audiodeck.core.model.player.PlayerColorScheme
-import com.ttop.audiodeck.core.model.theme.AppExperienceMode
 import com.ttop.audiodeck.core.model.theme.CustomThemeColorOverlay
-import com.ttop.audiodeck.core.model.theme.UiEffect
 import com.ttop.audiodeck.extensions.observeKeyAsState
 import com.ttop.audiodeck.extensions.resources.isColorLight
 import com.ttop.audiodeck.extensions.resources.resolveHighlightColor
@@ -35,15 +31,10 @@ import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.util.CUSTOM_HIGHLIGHT
 import com.ttop.audiodeck.util.CUSTOM_PRIMARY
 import com.ttop.audiodeck.util.CUSTOM_SURFACE
-import com.ttop.audiodeck.util.ENABLE_EXPERIMENTAL
-import com.ttop.audiodeck.util.EXPERIENCE_MODE
 import com.ttop.audiodeck.util.GENERAL_THEME
 import com.ttop.audiodeck.util.GeneralTheme
 import com.ttop.audiodeck.util.Preferences
-import com.ttop.audiodeck.util.UI_EFFECT
 import com.ttop.audiodeck.util.USE_CUSTOM_FONT
-
-val LocalUiEffect = staticCompositionLocalOf { UiEffect.None }
 
 private val lightScheme = lightColorScheme(
     primary = Color.Black,
@@ -127,20 +118,10 @@ fun SideBTheme(
 ) {
     val preferences = remember { PreferenceManager.getDefaultSharedPreferences(App.appContext) }
     val generalTheme by preferences.observeKeyAsState(GENERAL_THEME, GeneralTheme.MD3)
-    val experienceModeRaw by preferences.observeKeyAsState(EXPERIENCE_MODE, AppExperienceMode.Full.prefValue)
-    val isLimitedExperience = remember(experienceModeRaw) {
-        AppExperienceMode.fromPrefValue(experienceModeRaw).isLimited
-    }
     val isCustomFont by preferences.observeKeyAsState(USE_CUSTOM_FONT, false)
     val customPrimaryRaw by preferences.observeKeyAsState(CUSTOM_PRIMARY, Preferences.customColorPrimary)
     val customSurfaceRaw by preferences.observeKeyAsState(CUSTOM_SURFACE, Preferences.customColorSurface)
     val customHighlightRaw by preferences.observeKeyAsState(CUSTOM_HIGHLIGHT, Preferences.customColorHighlight)
-    val enableExperimental by preferences.observeKeyAsState(ENABLE_EXPERIMENTAL, false)
-    val uiEffectRaw by preferences.observeKeyAsState(UI_EFFECT, UiEffect.None.prefValue)
-
-    val activeUiEffect = remember(isLimitedExperience, enableExperimental, uiEffectRaw) {
-        if (!isLimitedExperience && enableExperimental) UiEffect.fromPrefValue(uiEffectRaw) else UiEffect.None
-    }
 
     val customColorScheme = remember(customPrimaryRaw, customSurfaceRaw, customHighlightRaw) {
         val primaryInt = CustomThemeColorOverlay.resolveStoredColor(App.appContext, customPrimaryRaw)
@@ -222,13 +203,11 @@ fun SideBTheme(
         }
     }
 
-    CompositionLocalProvider(LocalUiEffect provides activeUiEffect) {
-        MaterialTheme(
-            typography = if (!isLimitedExperience && isCustomFont) customTypography else defaultTypography,
-            colorScheme = resolvedColorScheme,
-            content = content
-        )
-    }
+    MaterialTheme(
+        typography = if (isCustomFont) customTypography else defaultTypography,
+        colorScheme = resolvedColorScheme,
+        content = content
+    )
 }
 
 @Composable

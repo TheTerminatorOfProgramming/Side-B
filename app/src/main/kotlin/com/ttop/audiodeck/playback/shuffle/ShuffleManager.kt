@@ -69,6 +69,12 @@ class ShuffleManager : KoinComponent {
                     recentlyAddedWeight(song.dateAdded, now)
                 }
 
+                SpecialShuffleMode.ShuffleByAlbum -> shuffleByAlbum(expandedSongs)
+
+                SpecialShuffleMode.Discovery -> weightedShuffle(expandedSongs) { song ->
+                    discoveryWeight(song, now)
+                }
+
                 SpecialShuffleMode.Combined -> calculateCombinedShuffle(expandedSongs, now)
             }
 
@@ -194,6 +200,44 @@ class ShuffleManager : KoinComponent {
                 ) * favMultiplier
 
             return finalWeight.coerceAtLeast(0.01)
+        }
+
+        internal fun <T : Song> shuffleByAlbum(
+            items: List<T>,
+            random: kotlin.random.Random = kotlin.random.Random.Default
+        ): List<T> {
+            if (items.size <= 1) return items
+            val groups = items
+                .groupBy { song ->
+                    if (song.albumId > 0L) "id:${song.albumId}"
+                    else "name:${song.albumName.trim().lowercase()}"
+                }
+                .values
+                .toMutableList()
+            groups.shuffle(random)
+            return groups.flatMap { albumSongs ->
+                albumSongs.sortedWith(
+                    compareBy<T>(
+                        { if (it.trackNumber > 0) it.trackNumber else Int.MAX_VALUE },
+                        { it.title.lowercase() },
+                        { it.id }
+                    )
+                )
+            }
+        }
+
+        internal fun discoveryWeight(song: ExpandedSong, nowMillis: Long): Double {
+            val playCount = song.playCount.coerceAtLeast(0)
+            val skipCount = song.skipCount.coerceAtLeast(0)
+            val novelty = 6.0 / (playCount.toDouble() + 1.0)
+            val staleness = if (song.lastPlayedAt <= 0L) {
+                3.0
+            } else {
+                val daysSincePlayed = ((nowMillis - song.lastPlayedAt).coerceAtLeast(0L)) / MILLIS_IN_DAY
+                1.0 + (ln(daysSincePlayed + 1.0) * 0.45)
+            }
+            val skipPenalty = 1.0 / (1.0 + (skipCount.toDouble() * 0.35))
+            return (novelty * staleness * skipPenalty).coerceAtLeast(0.05)
         }
     }
 }

@@ -65,7 +65,6 @@ import com.ttop.audiodeck.ui.component.base.promoteDetailToMasterDetailIfNeeded
 import com.ttop.audiodeck.data.local.backup.BackupDirectoryHelper
 import com.ttop.audiodeck.data.local.backup.BackupDirectoryStatus
 import com.ttop.audiodeck.ui.screen.backup.BackupFolderMissingDialog
-import com.ttop.audiodeck.ui.screen.dashboard.DashboardActivity
 import com.ttop.audiodeck.ui.screen.library.search.SearchFragment
 import com.ttop.audiodeck.ui.screen.notice.AppNoticeCheckResult
 import com.ttop.audiodeck.ui.screen.notice.AppNoticeDialog
@@ -402,7 +401,6 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
         return when (intent?.action) {
             ACTION_OPEN_SCREEN,
             ACTION_SHOW_CONTENT,
-            AppShortcutsManager.ACTION_DASHBOARD,
             Intent.ACTION_SEARCH,
             MediaStore.INTENT_ACTION_MEDIA_SEARCH -> false
             else -> true
@@ -473,18 +471,11 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
                 } else false
             }
             KeyboardAction.OpenEqualizer -> {
-                if (Preferences.isLimitedExperience) return false
                 collapsePanel()
                 navController?.navigate(R.id.nav_equalizer)
                 true
             }
-            KeyboardAction.OpenDashboard -> {
-                if (Preferences.isLimitedExperience) return false
-                startActivity(Intent(this, DashboardActivity::class.java))
-                true
-            }
             KeyboardAction.ToggleAbLoop -> {
-                if (Preferences.isLimitedExperience) return false
                 val loop = playerViewModel.toggleAbLoopPoint()
                 when {
                     loop.isActive -> showToast(
@@ -514,9 +505,7 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
             ACTION_OPEN_SCREEN -> {
                 val navController = whichFragment<NavHostFragment>(R.id.fragment_container).navController
                 when (intent.getStringExtra(EXTRA_SCREEN)) {
-                    SCREEN_EQUALIZER -> if (!Preferences.isLimitedExperience) {
-                        navController.navigate(R.id.nav_equalizer)
-                    }
+                    SCREEN_EQUALIZER -> navController.navigate(R.id.nav_equalizer)
                     SCREEN_SLEEP_TIMER -> navController.navigate(R.id.nav_sleep_timer)
                     SCREEN_HOME -> collapsePanel()
                 }
@@ -560,13 +549,6 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
                     playerViewModel.restorePlayback()
                     pendingExpandFromIntent = true
                     expandPlayerIfQueueReady()
-                }
-                setIntent(Intent())
-            }
-            AppShortcutsManager.ACTION_DASHBOARD -> {
-                if (!Preferences.isLimitedExperience) {
-                    ShortcutManagerCompat.reportShortcutUsed(this, AppShortcutsManager.SHORTCUT_ID_DASHBOARD)
-                    startActivity(Intent(this, DashboardActivity::class.java))
                 }
                 setIntent(Intent())
             }

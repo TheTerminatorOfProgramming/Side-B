@@ -103,11 +103,9 @@ import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.launchAndRepeatWithViewLifecycle
 import com.ttop.audiodeck.extensions.media.displayArtistName
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
-import com.ttop.audiodeck.playback.MusicVideoPlaybackBridge
 import com.ttop.audiodeck.ui.component.base.goToDestination
 import com.ttop.audiodeck.ui.component.compose.FLOATING_CHROME_BORDER_ALPHA
 import com.ttop.audiodeck.ui.component.compose.FLOATING_CHROME_BORDER_WIDTH
-import com.ttop.audiodeck.ui.component.compose.UiEffectSurface
 import com.ttop.audiodeck.ui.component.compose.WaveformProgressIndicator
 import com.ttop.audiodeck.ui.component.compose.player.HoldableSkipIconButton
 import com.ttop.audiodeck.ui.component.compose.rememberMediaPlaceholderPainter
@@ -116,7 +114,6 @@ import com.ttop.audiodeck.ui.screen.library.LibraryViewModel
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.ui.screen.queue.QueueFragmentArgs
 import com.ttop.audiodeck.ui.theme.SideBTheme
-import com.ttop.audiodeck.util.EXPERIENCE_MODE
 import com.ttop.audiodeck.util.MINI_PLAYER_ALBUM_COLORS
 import com.ttop.audiodeck.util.NOW_PLAYING_SCREEN
 import com.ttop.audiodeck.util.NOW_PLAYING_SCREEN_FOLDABLE
@@ -182,11 +179,7 @@ open class MiniPlayerFragment : Fragment(),
                         ),
                         onPlayPauseClick = {
                             if (mainActivity.panelState != STATE_COLLAPSED) return@FloatingMiniPlayerContent
-                            if (MusicVideoPlaybackBridge.isActive) {
-                                MusicVideoPlaybackBridge.dispatchCommand(
-                                    MusicVideoPlaybackBridge.Command.TogglePlayPause
-                                )
-                            } else if (playerViewModel.queue.isEmpty()) {
+                            if (playerViewModel.queue.isEmpty()) {
                                 libraryViewModel.allSongs().observe(viewLifecycleOwner) { songs ->
                                     playerViewModel.openAndShuffleQueue(songs)
                                 }
@@ -323,10 +316,6 @@ open class MiniPlayerFragment : Fragment(),
             MINI_PLAYER_ALBUM_COLORS -> {
                 useAlbumColorsState = Preferences.miniPlayerAlbumColors
             }
-            EXPERIENCE_MODE -> {
-                useAlbumColorsState = Preferences.miniPlayerAlbumColors
-                nowPlayingScreenState = Preferences.nowPlayingScreen
-            }
             NOW_PLAYING_SCREEN,
             NOW_PLAYING_SCREEN_FOLDABLE,
             UNIFIED_NPS -> {
@@ -448,19 +437,16 @@ internal fun FloatingMiniPlayerContent(
     val borderColor = if (primaryColor == Color.Transparent) {
         Color.Transparent
     } else {
-        primaryColor.copy(alpha = if (useAlbumColors) 0.48f else FLOATING_CHROME_BORDER_ALPHA)
+        primaryColor.copy(alpha = if (useAlbumColors) 0.30f else FLOATING_CHROME_BORDER_ALPHA)
     }
 
-    UiEffectSurface(
+    Surface(
         shape = cardShape,
-        baseColor = surfaceColor,
-        accentColor = if (primaryColor == Color.Transparent) Color(defaultPrimary) else primaryColor,
-        defaultBorder = BorderStroke(
+        color = surfaceColor,
+        border = BorderStroke(
             width = FLOATING_CHROME_BORDER_WIDTH,
             color = borderColor
         ),
-        cornerRadiusHintDp = 16.dp,
-        isFloatingChrome = true,
         modifier = Modifier
             .fillMaxSize()
             .nestedScroll(nestedScrollInterop)
@@ -483,7 +469,7 @@ internal fun FloatingMiniPlayerContent(
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(horizontal = 16.dp, vertical = 6.dp),
+                        .padding(horizontal = 16.dp, vertical = 4.dp),
                     verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
@@ -505,7 +491,7 @@ internal fun FloatingMiniPlayerContent(
                     Text(
                         text = stringResource(R.string.empty_queue_shuffle),
                         style = MaterialTheme.typography.bodySmall,
-                        color = primaryColor.copy(alpha = 0.72f),
+                        color = primaryColor.copy(alpha = 0.68f),
                         maxLines = 1,
                         softWrap = false,
                         modifier = Modifier.basicMarquee(
@@ -522,16 +508,16 @@ internal fun FloatingMiniPlayerContent(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(
-                            horizontal = if (isTablet) 12.dp else 8.dp,
-                            vertical = if (isTablet) 8.dp else 6.dp
+                            horizontal = if (isTablet) 10.dp else 8.dp,
+                            vertical = if (isTablet) 6.dp else 5.dp
                         ),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    val artworkSize = if (isTablet) 72.dp else 60.dp
+                    val artworkSize = if (isTablet) 56.dp else 44.dp
                     val artworkShape = if (useCircularArtwork) {
                         CircleShape
                     } else {
-                        RoundedCornerShape(if (isTablet) 12.dp else 10.dp)
+                        RoundedCornerShape(if (isTablet) 11.dp else 9.dp)
                     }
 
                     AsyncImage(
@@ -543,24 +529,24 @@ internal fun FloatingMiniPlayerContent(
                         modifier = Modifier
                             .size(artworkSize)
                             .clip(artworkShape)
-                            .border(1.dp, primaryColor.copy(alpha = 0.16f), artworkShape)
+                            .border(0.75.dp, primaryColor.copy(alpha = 0.14f), artworkShape)
                     )
 
-                    Spacer(Modifier.width(if (isTablet) 12.dp else 8.dp))
+                    Spacer(Modifier.width(if (isTablet) 10.dp else 8.dp))
 
                     Column(
                         modifier = Modifier
                             .weight(1f)
-                            .padding(end = if (isTablet) 10.dp else 6.dp),
+                            .padding(end = if (isTablet) 8.dp else 6.dp),
                         verticalArrangement = Arrangement.Center
                     ) {
                         key(currentSong.id) {
                             Text(
                                 text = currentSong.title,
                                 style = if (isTablet) {
-                                    MaterialTheme.typography.titleMedium
+                                    MaterialTheme.typography.titleMedium.copy(lineHeight = 19.sp)
                                 } else {
-                                    MaterialTheme.typography.titleSmall.copy(lineHeight = 18.sp)
+                                    MaterialTheme.typography.titleSmall.copy(lineHeight = 16.sp)
                                 },
                                 fontWeight = FontWeight.SemiBold,
                                 color = primaryColor,
@@ -579,11 +565,11 @@ internal fun FloatingMiniPlayerContent(
                             Text(
                                 text = currentSong.displayArtistName(),
                                 style = if (isTablet) {
-                                    MaterialTheme.typography.bodyMedium
+                                    MaterialTheme.typography.bodyMedium.copy(lineHeight = 16.sp)
                                 } else {
-                                    MaterialTheme.typography.bodySmall.copy(lineHeight = 15.sp)
+                                    MaterialTheme.typography.bodySmall.copy(lineHeight = 14.sp)
                                 },
-                                color = primaryColor.copy(alpha = 0.74f),
+                                color = primaryColor.copy(alpha = 0.68f),
                                 maxLines = 1,
                                 softWrap = false,
                                 modifier = Modifier
@@ -598,24 +584,24 @@ internal fun FloatingMiniPlayerContent(
                             )
                         }
 
-                        Spacer(Modifier.height(if (isTablet) 6.dp else 4.dp))
+                        Spacer(Modifier.height(if (isTablet) 4.dp else 3.dp))
 
                         WaveformProgressIndicator(
                             progress = progressFraction,
                             songId = currentSong.id,
                             progressColor = primaryColor,
-                            waveColor = primaryColor.copy(alpha = 0.30f),
+                            waveColor = primaryColor.copy(alpha = 0.28f),
                             barWidth = 2.dp,
                             barGap = 2.dp,
                             barRadius = 1.dp,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(if (isTablet) 18.dp else 14.dp)
+                                .height(if (isTablet) 14.dp else 10.dp)
                         )
                     }
 
                     Row(
-                        horizontalArrangement = Arrangement.spacedBy(if (isTablet) 8.dp else 6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(if (isTablet) 6.dp else 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.pointerInput(Unit) {
                             awaitEachGesture {
@@ -629,19 +615,19 @@ internal fun FloatingMiniPlayerContent(
                             iconRes = R.drawable.ic_previous_24dp,
                             contentDescription = stringResource(R.string.action_previous),
                             enabled = true,
-                            containerColor = primaryColor.copy(alpha = 0.12f),
+                            containerColor = primaryColor.copy(alpha = 0.11f),
                             contentColor = primaryColor,
                             onTap = onPreviousTap,
                             onHoldTick = onPreviousHold,
-                            buttonSize = if (isTablet) 50.dp else 46.dp,
-                            iconSize = if (isTablet) 28.dp else 26.dp
+                            buttonSize = if (isTablet) 42.dp else 36.dp,
+                            iconSize = if (isTablet) 22.dp else 20.dp
                         )
 
                         Surface(
                             shape = CircleShape,
-                            color = primaryColor.copy(alpha = 0.12f),
+                            color = primaryColor.copy(alpha = 0.11f),
                             modifier = Modifier
-                                .size(if (isTablet) 50.dp else 46.dp)
+                                .size(if (isTablet) 42.dp else 36.dp)
                                 .clip(CircleShape)
                                 .clickable(role = Role.Button) {
                                     view.performHapticFeedback()
@@ -656,7 +642,7 @@ internal fun FloatingMiniPlayerContent(
                                     painter = painterResource(R.drawable.ic_queue_music_24dp),
                                     contentDescription = stringResource(R.string.playing_queue_label),
                                     tint = primaryColor,
-                                    modifier = Modifier.size(if (isTablet) 26.dp else 24.dp)
+                                    modifier = Modifier.size(if (isTablet) 20.dp else 18.dp)
                                 )
                             }
                         }
@@ -665,12 +651,12 @@ internal fun FloatingMiniPlayerContent(
                             iconRes = R.drawable.ic_next_24dp,
                             contentDescription = stringResource(R.string.action_next),
                             enabled = true,
-                            containerColor = primaryColor.copy(alpha = 0.12f),
+                            containerColor = primaryColor.copy(alpha = 0.11f),
                             contentColor = primaryColor,
                             onTap = onNextTap,
                             onHoldTick = onNextHold,
-                            buttonSize = if (isTablet) 50.dp else 46.dp,
-                            iconSize = if (isTablet) 28.dp else 26.dp
+                            buttonSize = if (isTablet) 42.dp else 36.dp,
+                            iconSize = if (isTablet) 22.dp else 20.dp
                         )
                     }
                 }

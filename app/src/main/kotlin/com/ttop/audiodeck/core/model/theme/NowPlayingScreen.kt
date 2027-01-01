@@ -47,25 +47,13 @@ enum class NowPlayingScreen(
         supportsCoverLyrics = true,
         supportsCustomCornerRadius = false,
         isFullBleedArtwork = true
-    ),
-    Bento(
-        titleRes = R.string.bento,
-        supportsCoverLyrics = true,
-        supportsCustomCornerRadius = true
-    ),
-    Dock(
-        titleRes = R.string.dock,
-        supportsCoverLyrics = true,
-        supportsCustomCornerRadius = true
     );
 
     val defaultColorScheme: PlayerColorSchemeMode
         get() = when (this) {
             Card,
             Fade -> PlayerColorSchemeMode.VibrantColor
-            Classic,
-            Bento,
-            Dock -> PlayerColorSchemeMode.AppTheme
+            Classic -> PlayerColorSchemeMode.AppTheme
         }
 
     val supportedColorSchemes: PlayerColorSchemeList
@@ -75,9 +63,7 @@ enum class NowPlayingScreen(
             )
 
             Classic,
-            Fade,
-            Bento,
-            Dock -> listOf(
+            Fade -> listOf(
                 PlayerColorSchemeMode.AppTheme,
                 PlayerColorSchemeMode.VibrantColor,
                 PlayerColorScheme.Mode.VibrantGradient

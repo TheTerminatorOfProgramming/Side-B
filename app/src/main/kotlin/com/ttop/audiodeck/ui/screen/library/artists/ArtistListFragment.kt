@@ -45,6 +45,7 @@ import com.ttop.audiodeck.core.model.sort.SortKey
 import com.ttop.audiodeck.core.sort.ArtistSortMode
 import com.ttop.audiodeck.core.sort.SongSortMode
 import com.ttop.audiodeck.data.model.Artist
+import com.ttop.audiodeck.extensions.isLandscape
 import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.media.albumCountStr
 import com.ttop.audiodeck.extensions.media.asSectionName
@@ -59,7 +60,6 @@ import com.ttop.audiodeck.ui.component.base.AbsLibraryTabFragment
 import com.ttop.audiodeck.ui.component.base.clearMasterDetailHandoff
 import com.ttop.audiodeck.ui.component.base.matchArtistForDetailArgs
 import com.ttop.audiodeck.ui.component.base.peekMasterDetailHandoff
-import com.ttop.audiodeck.ui.component.compose.LibraryItemStyle
 import com.ttop.audiodeck.ui.component.compose.LibraryMediaItem
 import com.ttop.audiodeck.ui.component.compose.LibraryTabScaffold
 import com.ttop.audiodeck.ui.component.menu.onArtistMenu
@@ -67,6 +67,9 @@ import com.ttop.audiodeck.ui.component.menu.onArtistsMenu
 import com.ttop.audiodeck.ui.dialogs.library.ArtistSeparatorsDialog
 import com.ttop.audiodeck.ui.dialogs.library.ArtistSplitExceptionsDialog
 import com.ttop.audiodeck.ui.screen.library.ReloadType
+import com.ttop.audiodeck.ui.screen.library.albums.AlbumLayoutMode
+import com.ttop.audiodeck.ui.screen.library.albums.AlbumLayoutResolver
+import com.ttop.audiodeck.ui.screen.library.albums.LibraryLayoutSwitcherBar
 import com.ttop.audiodeck.ui.theme.SideBTheme
 import com.ttop.audiodeck.util.Preferences
 
@@ -90,6 +93,7 @@ class ArtistListFragment : AbsLibraryTabFragment() {
                 SideBTheme {
                     val context = LocalContext.current
                     val isTablet = LocalResources.current.isTablet
+                    val isLandscape = LocalResources.current.isLandscape
                     val primaryColor = Color(context.primaryColor())
                     val surfaceColor = Color(context.surfaceColor())
 
@@ -102,9 +106,21 @@ class ArtistListFragment : AbsLibraryTabFragment() {
                     val artists = artistsState.orEmpty()
                     val currentSortVersion = sortVersion
 
+                    var artistLayoutMode by remember {
+                        mutableStateOf(AlbumLayoutMode.fromKey(Preferences.artistLayoutMode))
+                    }
+
                     val masterDetailActive = isMasterDetailActive
-                    val gridColumns = currentGridSize
-                    val itemStyle = LibraryItemStyle.ListRow
+                    val layoutSpec = remember(artistLayoutMode, isTablet, masterDetailActive, isLandscape) {
+                        AlbumLayoutResolver.resolve(
+                            mode = artistLayoutMode,
+                            isTablet = isTablet,
+                            isMasterDetailActive = masterDetailActive,
+                            isLandscape = isLandscape
+                        )
+                    }
+                    val gridColumns = layoutSpec.columns
+                    val itemStyle = layoutSpec.itemStyle
 
                     LaunchedEffect(artistsState, masterDetailActive, detailContainerVersion) {
                         if (masterDetailActive && artistsState != null) {
@@ -199,7 +215,23 @@ class ArtistListFragment : AbsLibraryTabFragment() {
                             )
                         },
                         onMenuFabClick = { showTabMenu() },
-                        onDetailContainerAttached = { onDetailContainerAttached(it) }
+                        onDetailContainerAttached = { onDetailContainerAttached(it) },
+                        headerContent = if (hasObserved && artists.isNotEmpty()) {
+                            {
+                                LibraryLayoutSwitcherBar(
+                                    countText = stringResource(R.string.artist_layout_count, artists.size),
+                                    selectedMode = artistLayoutMode,
+                                    primaryColor = primaryColor,
+                                    surfaceColor = surfaceColor,
+                                    onModeSelected = { nextMode ->
+                                        artistLayoutMode = nextMode
+                                        Preferences.artistLayoutMode = nextMode.storageKey
+                                    }
+                                )
+                            }
+                        } else {
+                            null
+                        }
                     ) {
                         items(
                             items = artists,

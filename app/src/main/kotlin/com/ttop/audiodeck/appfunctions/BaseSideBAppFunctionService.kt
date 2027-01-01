@@ -20,7 +20,6 @@ import com.ttop.audiodeck.playback.equalizer.EqualizerManager
 import com.ttop.audiodeck.ui.dialogs.compose.sleeptimer.SleepTimerMode
 import com.ttop.audiodeck.ui.dialogs.compose.sleeptimer.SleepTimerWaitingFor
 import com.ttop.audiodeck.ui.screen.MainActivity
-import com.ttop.audiodeck.ui.screen.dashboard.DashboardActivity
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -233,7 +232,7 @@ abstract class BaseSideBAppFunctionService : AppFunctionService() {
     /**
      * Creates a launch intent to open a screen in Side-B.
      *
-     * @param screen Target screen identifier: "home", "equalizer", "sleep_timer", or "car_mode".
+     * @param screen Target screen identifier: "home", "equalizer", or "sleep_timer".
      * @return Normalized screen identifier and an immutable PendingIntent for launching it.
      */
     @AppFunctionDeclaration(isDescribedByKDoc = true)
@@ -260,12 +259,8 @@ abstract class BaseSideBAppFunctionService : AppFunctionService() {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             } to REQ_CODE_SLEEP_TIMER
 
-            SCREEN_CAR_MODE -> Intent(applicationContext, DashboardActivity::class.java).apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-            } to REQ_CODE_CAR_MODE
-
             else -> throw AppFunctionInvalidArgumentException(
-                "Unsupported screen '$screen'. Valid screens are: home, equalizer, sleep_timer, car_mode."
+                "Unsupported screen '$screen'. Valid screens are: home, equalizer, sleep_timer."
             )
         }
 
@@ -366,11 +361,9 @@ abstract class BaseSideBAppFunctionService : AppFunctionService() {
         private const val SCREEN_HOME = "home"
         private const val SCREEN_EQUALIZER = "equalizer"
         private const val SCREEN_SLEEP_TIMER = "sleep_timer"
-        private const val SCREEN_CAR_MODE = "car_mode"
 
         private const val REQ_CODE_HOME = 4101
         private const val REQ_CODE_EQUALIZER = 4102
         private const val REQ_CODE_SLEEP_TIMER = 4103
-        private const val REQ_CODE_CAR_MODE = 4104
     }
 }

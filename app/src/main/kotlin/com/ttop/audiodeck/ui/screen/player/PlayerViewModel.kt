@@ -466,22 +466,46 @@ class PlayerViewModel(
         position: Int = 0,
         startPlaying: Boolean = true,
         shuffleMode: OpenShuffleMode = OpenShuffleMode.Remember
+    ) = openQueueAtPosition(
+        queue = queue,
+        position = position,
+        positionMs = C.TIME_UNSET,
+        startPlaying = startPlaying,
+        shuffleMode = shuffleMode
+    )
+
+    fun openQueueAtPosition(
+        queue: List<Song>,
+        position: Int = 0,
+        positionMs: Long = C.TIME_UNSET,
+        startPlaying: Boolean = true,
+        shuffleMode: OpenShuffleMode = OpenShuffleMode.Off
     ) = viewModelScope.launch {
         mediaController?.let { controller ->
             val mediaItems = withContext(IO) { queue.toMediaItems() }
-            val shuffleMode = when (shuffleMode) {
+            val resolvedShuffleMode = when (shuffleMode) {
                 OpenShuffleMode.On -> true
                 OpenShuffleMode.Off -> false
                 OpenShuffleMode.Remember -> controller.shuffleModeEnabled
             }
             if (mediaItems.isNotEmpty()) {
                 val safePosition = position.coerceIn(0, mediaItems.lastIndex)
-                controller.shuffleModeEnabled = shuffleMode
-                controller.setMediaItems(mediaItems, safePosition, C.TIME_UNSET)
+                val safeStartPositionMs = if (positionMs >= 0L) positionMs else C.TIME_UNSET
+                controller.shuffleModeEnabled = resolvedShuffleMode
+                controller.setMediaItems(mediaItems, safePosition, safeStartPositionMs)
                 controller.playWhenReady = startPlaying
                 controller.prepare()
             }
         }
+    }
+
+    fun currentPlaybackPositionMs(): Long {
+        val controllerPos = mediaController?.contentPosition
+        if (controllerPos != null && controllerPos != C.TIME_UNSET && controllerPos >= 0L) {
+            return controllerPos
+        }
+        val flowPos = progress
+        return if (flowPos != C.TIME_UNSET && flowPos >= 0L) flowPos else 0L
     }
 
     fun openAndShuffleQueue(queue: List<Song>, startPlaying: Boolean = true) {

@@ -63,6 +63,9 @@ class AudioOutputObserver(private val context: Context) : BroadcastReceiver() {
     private val _availableBitPerfectDevices = MutableStateFlow<List<AudioDeviceInfo>>(emptyList())
     val availableBitPerfectDevices = _availableBitPerfectDevices.asStateFlow()
 
+    private val _activeAudioFormat = MutableStateFlow(ActiveAudioFormat.Empty)
+    val activeAudioFormat = _activeAudioFormat.asStateFlow()
+
     private var mediaRouter: MediaRouter? = try {
         MediaRouter.getInstance(context).apply {
             routerParams = MediaRouterParams.Builder()
@@ -191,7 +194,22 @@ class AudioOutputObserver(private val context: Context) : BroadcastReceiver() {
         }
     }
 
-    fun updatePlaybackFormat(sampleRate: Int, channelCount: Int, pcmEncoding: Int = -1) {
+    fun updatePlaybackFormat(
+        sampleRate: Int,
+        channelCount: Int,
+        pcmEncoding: Int = -1,
+        bitrate: Int = -1,
+        mimeType: String? = null,
+        codecs: String? = null
+    ) {
+        _activeAudioFormat.value = ActiveAudioFormat(
+            sampleRate = sampleRate,
+            channelCount = channelCount,
+            pcmEncoding = pcmEncoding,
+            bitrate = bitrate,
+            mimeType = mimeType,
+            codecs = codecs
+        )
         synchronized(bitPerfectLock) {
             if (activeSampleRate != sampleRate ||
                 activeChannelCount != channelCount ||

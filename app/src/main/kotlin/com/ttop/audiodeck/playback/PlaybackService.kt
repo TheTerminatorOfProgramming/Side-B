@@ -13,7 +13,6 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.Looper
-import android.os.PowerManager
 import android.os.Process
 import android.service.quicksettings.TileService
 import android.util.Log
@@ -74,8 +73,6 @@ import com.ttop.audiodeck.data.repository.LyricsRepository
 import com.ttop.audiodeck.data.repository.findFirstSyncedLyrics
 import com.ttop.audiodeck.data.model.QueueSong
 import com.ttop.audiodeck.data.model.Song
-import com.ttop.audiodeck.data.model.network.NetworkFeature
-import com.ttop.audiodeck.data.model.network.ScrobblingService
 import com.ttop.audiodeck.extensions.showToast
 import com.ttop.audiodeck.playback.cast.LocalCastMediaItemConverter
 import com.ttop.audiodeck.playback.cast.LocalCastMediaServer
@@ -84,12 +81,14 @@ import com.ttop.audiodeck.playback.extractor.SideBExtractorsFactory
 import com.ttop.audiodeck.playback.library.LibraryProvider
 import com.ttop.audiodeck.playback.library.MediaIDs
 import com.ttop.audiodeck.playback.processor.BalanceAudioProcessor
+import com.ttop.audiodeck.playback.processor.ClipGuardAudioProcessor
+import com.ttop.audiodeck.playback.processor.CrossfeedAudioProcessor
+import com.ttop.audiodeck.playback.processor.MonoDownmixAudioProcessor
 import com.ttop.audiodeck.playback.processor.ReplayGainAudioProcessor
 import com.ttop.audiodeck.playback.renderer.AlacWorkaroundCodecSelector
 import com.ttop.audiodeck.playback.renderer.SideBRenderersFactory
 import com.ttop.audiodeck.service.PlaybackQuickSettingsTileService
 import com.ttop.audiodeck.ui.screen.MainActivity
-import com.ttop.audiodeck.ui.screen.dashboard.DashboardMode
 import com.ttop.audiodeck.util.CLEAR_QUEUE_ON_COMPLETION
 import com.ttop.audiodeck.util.MP3_INDEX_SEEKING
 import com.ttop.audiodeck.util.QUEUE_NEXT_MODE
@@ -151,7 +150,6 @@ class PlaybackService :
     /** Ignore the transient unset duration a resumed player reports. */
     private val activePlayer: Player
         get() = when {
-            ::sessionPlayer.isInitialized -> sessionPlayer
             ::castPlayer.isInitialized -> castPlayer
             else -> player
         }
@@ -170,6 +168,9 @@ class PlaybackService :
 
     private val playerThread = HandlerThread("Side-B-ExoPlayer", Process.THREAD_PRIORITY_AUDIO)
     private val balanceProcessor: BalanceAudioProcessor by inject()
+    private val crossfeedProcessor: CrossfeedAudioProcessor by inject()
+    private val monoDownmixProcessor: MonoDownmixAudioProcessor by inject()
+    private val clipGuardProcessor: ClipGuardAudioProcessor by inject()
     private val replayGainProcessor: ReplayGainAudioProcessor by inject()
 
     private lateinit var nm: NotificationManager
@@ -179,7 +180,6 @@ class PlaybackService :
     private lateinit var localCastMediaServer: LocalCastMediaServer
     private lateinit var castMediaItemConverter: LocalCastMediaItemConverter
     private lateinit var castPlayer: CastPlayer
-    private lateinit var sessionPlayer: MusicVideoSessionPlayer
     private var sleepTimerShakeDetector: SleepTimerShakeDetector? = null
     private var mediaSession: MediaLibrarySession? = null
 
@@ -195,22 +195,12 @@ class PlaybackService :
     private var skipToFirstVocalJob: Job? = null
     private var crossfadeManager: CrossfadeManager? = null
     private var fadeManager: FadeManager? = null
-    private var musicVideoWakeLock: PowerManager.WakeLock? = null
-    private var lastMusicVideoState: MusicVideoPlaybackState = MusicVideoPlaybackState()
 
     private var headsetClickCount = 0
     private val headsetClickRunnable = Runnable {
         if (!::player.isInitialized) return@Runnable
         val count = headsetClickCount
         headsetClickCount = 0
-        if (MusicVideoPlaybackBridge.isActive) {
-            when (count) {
-                1 -> MusicVideoPlaybackBridge.dispatchCommand(MusicVideoPlaybackBridge.Command.TogglePlayPause)
-                2 -> activePlayer.seekToNext()
-                3 -> activePlayer.seekToPrevious()
-            }
-            return@Runnable
-        }
         when (count) {
             1 -> if (activePlayer.isPlaying) activePlayer.pause() else resumePlayback()
             2 -> activePlayer.seekToNext()
@@ -220,7 +210,6 @@ class PlaybackService :
 
     // ---- Playback ownership arbitration (Bluetooth vs Android Auto) -------------------------------
     private val sourceArbiter = PlaybackSourceArbiter(Process.myUid())
-    private val dashboardAutoLauncher by lazy { DashboardAutoLauncher(this) }
 
     private fun sourceOf(controller: MediaSession.ControllerInfo): PlaybackSourceArbiter.PlaybackSource =
         sourceArbiter.sourceOf(controller.uid, controller.packageName)
@@ -245,10 +234,6 @@ class PlaybackService :
             playerCommand == Player.COMMAND_PREPARE
         val isStartCommand = playerCommand == Player.COMMAND_SET_MEDIA_ITEM ||
             (playerCommand == Player.COMMAND_PLAY_PAUSE && !player.isPlaying)
-
-        if (!Preferences.showMusicVideo && MusicVideoPlaybackBridge.isActive && isStartCommand) {
-            MusicVideoPlaybackBridge.updatePlayback(isActive = false, isPlaying = false)
-        }
 
         if (!sourceArbiter.handleCommand(src, isPlaybackCommand, isStartCommand)) {
             notifyRejected(controller)
@@ -375,7 +360,14 @@ class PlaybackService :
                         .build(), true
                 )
                 .setRenderersFactory(
-                    SideBRenderersFactory(this, balanceProcessor, replayGainProcessor)
+                    SideBRenderersFactory(
+                        context = this,
+                        balanceProcessor = balanceProcessor,
+                        crossfeedProcessor = crossfeedProcessor,
+                        monoDownmixProcessor = monoDownmixProcessor,
+                        clipGuardProcessor = clipGuardProcessor,
+                        replayGainProcessor = replayGainProcessor
+                    )
                         .setEnableAudioFloatOutput(equalizerManager.soundSettings.value.audioFloatOutput)
                         .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
                         .setMediaCodecSelector(AlacWorkaroundCodecSelector())
@@ -417,9 +409,8 @@ class PlaybackService :
             .setRemotePlayer(remoteCastPlayer)
             .build()
         castPlayer.addListener(this)
-        sessionPlayer = MusicVideoSessionPlayer(castPlayer)
 
-        mediaSession = MediaLibrarySession.Builder(this, sessionPlayer, this)
+        mediaSession = MediaLibrarySession.Builder(this, castPlayer, this)
             .setId(packageName)
             .setSessionActivity(createSessionActivityIntent())
             .setBitmapLoader(CacheBitmapLoader(CoilBitmapLoader(this@PlaybackService)))
@@ -522,19 +513,6 @@ class PlaybackService :
                 uiHandler.removeCallbacks(bluetoothResumeRunnable)
                 uiHandler.postDelayed(bluetoothResumeRunnable, 3000)
             }
-
-            if (Preferences.autoLaunchCarMode) {
-                val carDevice = Preferences.autoLaunchCarBtDevice
-                val matchesCar = carDevice.isBlank() || try {
-                    (device?.name?.contains(carDevice, ignoreCase = true) == true) ||
-                        (device?.address.equals(carDevice, ignoreCase = true))
-                } catch (_: SecurityException) {
-                    device?.address.equals(carDevice, ignoreCase = true)
-                }
-                if (matchesCar) {
-                    dashboardAutoLauncher.triggerLaunch(DashboardMode.Car)
-                }
-            }
         }
         audioOutputObserver.onBluetoothA2dpDisconnected = {
             zeroVolumePauseController.onAudioRouteChanged()
@@ -548,40 +526,16 @@ class PlaybackService :
             }
         }
 
-        dashboardAutoLauncher.register()
         prepareEqualizerAndSoundSettings()
         widgets.start()
-
-        if (!Preferences.showMusicVideo && MusicVideoPlaybackBridge.isActive) {
-            MusicVideoPlaybackBridge.updatePlayback(isActive = false, isPlaying = false)
-        }
-
-        serviceScope.launch {
-            MusicVideoPlaybackBridge.state.collect { videoState ->
-                onMusicVideoStateChanged(videoState)
-            }
-        }
-    }
-
-    override fun onTaskRemoved(rootIntent: Intent?) {
-        if (MusicVideoPlaybackBridge.isActive) {
-            MusicVideoPlaybackBridge.updatePlayback(isActive = false, isPlaying = false)
-            releaseMusicVideoWakeLock()
-        }
-        super.onTaskRemoved(rootIntent)
     }
 
     override fun onDestroy() {
         updateStopTarget(-1, null)
-        if (MusicVideoPlaybackBridge.isActive) {
-            MusicVideoPlaybackBridge.updatePlayback(isActive = false, isPlaying = false)
-        }
-        releaseMusicVideoWakeLock()
         super.onDestroy()
         persistentStorage.saveState(savePlaylist = true, immediate = true)
         widgets.stop()
 
-        dashboardAutoLauncher.unregister()
         cancelSleepTimerFadeOut()
         eqStateHandler.removeCallbacksAndMessages(null)
         uiHandler.removeCallbacks(headsetClickRunnable)
@@ -599,10 +553,6 @@ class PlaybackService :
         mediaSession?.release()
         if (::castPlayer.isInitialized) {
             castPlayer.removeListener(this)
-        }
-        if (::sessionPlayer.isInitialized) {
-            sessionPlayer.release()
-        } else if (::castPlayer.isInitialized) {
             castPlayer.release()
         } else {
             player.release()
@@ -1035,14 +985,6 @@ class PlaybackService :
     }
 
     override fun onIsPlayingChanged(isPlaying: Boolean) {
-        if (isPlaying && MusicVideoPlaybackBridge.isActive) {
-            MusicVideoPlaybackBridge.dispatchCommand(MusicVideoPlaybackBridge.Command.Pause)
-            MusicVideoPlaybackBridge.updatePlayback(
-                isActive = false,
-                isPlaying = false,
-                isBuffering = false
-            )
-        }
         if (!isPlaying) {
             val currentDurationMs = activePlayer.mediaMetadata.durationMs ?: 0
             if (currentDurationMs > 0) {
@@ -1124,27 +1066,14 @@ class PlaybackService :
 
             if (newSong != Song.emptySong && !newSong.resolvedFromFile) {
                 repository.upsertSongInHistory(newSong)
-                if (NetworkFeature.Lastfm.NowPlaying.isAvailable) {
-                    serviceScope.launch(IO) { repository.updateNowPlaying(ScrobblingService.Lastfm, newSong) }
-                }
-                if (NetworkFeature.ListenBrainz.NowPlaying.isAvailable) {
-                    serviceScope.launch(IO) { repository.updateNowPlaying(ScrobblingService.ListenBrainz, newSong) }
-                }
             }
             if (previousSong != Song.emptySong && !previousSong.resolvedFromFile) {
                 val timestampMillis = System.currentTimeMillis()
-                val timestampSeconds = (timestampMillis / 1000)
                 if (shouldBumpPlayCount) {
                     repository.insertOrIncrementPlayCount(
                         song = previousSong,
                         timePlayed = timestampMillis
                     )
-                    if (NetworkFeature.Lastfm.Scrobbling.isAvailable) {
-                        serviceScope.launch(IO) { repository.scrobble(ScrobblingService.Lastfm, previousSong, timestampSeconds) }
-                    }
-                    if (NetworkFeature.ListenBrainz.Scrobbling.isAvailable) {
-                        serviceScope.launch(IO) { repository.scrobble(ScrobblingService.ListenBrainz, previousSong, timestampSeconds) }
-                    }
                 } else if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_SEEK && !isCrossfading) {
                     repository.insertOrIncrementSkipCount(previousSong)
                 }
@@ -1247,6 +1176,9 @@ class PlaybackService :
         var sampleRate = -1
         var channelCount = -1
         var pcmEncoding = -1
+        var bitrate = -1
+        var mimeType: String? = null
+        var codecs: String? = null
         for (group in tracks.groups) {
             if (group.type == C.TRACK_TYPE_AUDIO) {
                 for (i in 0 until group.length) {
@@ -1255,12 +1187,22 @@ class PlaybackService :
                         sampleRate = format.sampleRate
                         channelCount = format.channelCount
                         pcmEncoding = format.pcmEncoding
+                        bitrate = format.bitrate
+                        mimeType = format.sampleMimeType ?: format.containerMimeType
+                        codecs = format.codecs
                         break
                     }
                 }
             }
         }
-        audioOutputObserver.updatePlaybackFormat(sampleRate, channelCount, pcmEncoding)
+        audioOutputObserver.updatePlaybackFormat(
+            sampleRate = sampleRate,
+            channelCount = channelCount,
+            pcmEncoding = pcmEncoding,
+            bitrate = bitrate,
+            mimeType = mimeType,
+            codecs = codecs
+        )
     }
 
     override fun onSharedPreferenceChanged(preferences: SharedPreferences, key: String?) {
@@ -1560,8 +1502,7 @@ class PlaybackService :
                     isPlayWhenReady = player.playWhenReady,
                     isFadingOut = fadeManager?.isFadingOut == true,
                     hasMediaItems = !player.currentTimeline.isEmpty,
-                    isOtherAudioActive = audioOutputObserver.audioManager?.isMusicActive == true,
-                    isMusicVideoActive = MusicVideoPlaybackBridge.isActive
+                    isOtherAudioActive = audioOutputObserver.audioManager?.isMusicActive == true
                 )
                 when (action) {
                     ZeroVolumePauseController.Action.PAUSE -> player.pause()
@@ -1588,58 +1529,6 @@ class PlaybackService :
         } else {
             eqStateHandler.postDelayed(500) {
                 equalizerManager.setSessionIsActive(false)
-            }
-        }
-    }
-
-    private fun onMusicVideoStateChanged(state: MusicVideoPlaybackState) {
-        val previous = lastMusicVideoState
-        lastMusicVideoState = state
-        if (::sessionPlayer.isInitialized) {
-            sessionPlayer.updateMusicVideoState(state)
-        }
-        val statusChanged = previous.isActive != state.isActive ||
-            previous.isPlaying != state.isPlaying ||
-            previous.videoId != state.videoId
-        if (!statusChanged) return
-
-        if (state.isActive) {
-            if (::castPlayer.isInitialized && castPlayer.playWhenReady) {
-                castPlayer.pause()
-            }
-            if (state.isPlaying) {
-                acquireMusicVideoWakeLock()
-            } else {
-                releaseMusicVideoWakeLock()
-            }
-        } else {
-            releaseMusicVideoWakeLock()
-        }
-        widgets.refresh()
-        requestQuickSettingsTileUpdate()
-    }
-
-    private fun acquireMusicVideoWakeLock() {
-        val current = musicVideoWakeLock
-        if (current != null && current.isHeld) return
-        val pm = getSystemService<PowerManager>() ?: return
-        val wakeLock = current ?: pm.newWakeLock(
-            PowerManager.PARTIAL_WAKE_LOCK,
-            "Side-B:MusicVideoWakeLock"
-        ).apply {
-            setReferenceCounted(false)
-            musicVideoWakeLock = this
-        }
-        runCatching {
-            // Re-acquired on each playback transition; 6h safety ceiling avoids permanent leaks.
-            wakeLock.acquire(6 * 60 * 60 * 1000L)
-        }
-    }
-
-    private fun releaseMusicVideoWakeLock() {
-        musicVideoWakeLock?.let { wl ->
-            runCatching {
-                if (wl.isHeld) wl.release()
             }
         }
     }
@@ -1714,8 +1603,7 @@ internal class ZeroVolumePauseController {
         isPlayWhenReady: Boolean,
         isFadingOut: Boolean,
         hasMediaItems: Boolean,
-        isOtherAudioActive: Boolean,
-        isMusicVideoActive: Boolean
+        isOtherAudioActive: Boolean
     ): Action {
         if (!enabled || isCasting) {
             reset()
@@ -1737,8 +1625,7 @@ internal class ZeroVolumePauseController {
                 !isPlaying &&
                 !isPlayWhenReady &&
                 hasMediaItems &&
-                !isOtherAudioActive &&
-                !isMusicVideoActive
+                !isOtherAudioActive
             ) {
                 Action.RESUME
             } else {

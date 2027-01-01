@@ -43,6 +43,7 @@ import com.ttop.audiodeck.R
 import com.ttop.audiodeck.coil.DEFAULT_YEAR_IMAGE
 import com.ttop.audiodeck.core.sort.YearSortMode
 import com.ttop.audiodeck.data.model.ReleaseYear
+import com.ttop.audiodeck.extensions.isLandscape
 import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.media.asNumberOfSongs
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
@@ -50,12 +51,15 @@ import com.ttop.audiodeck.extensions.resources.primaryColor
 import com.ttop.audiodeck.extensions.resources.surfaceColor
 import com.ttop.audiodeck.ui.component.base.AbsLibraryTabFragment
 import com.ttop.audiodeck.ui.component.base.MasterDetailHandoff
-import com.ttop.audiodeck.ui.component.compose.LibraryItemStyle
 import com.ttop.audiodeck.ui.component.compose.LibraryMediaItem
 import com.ttop.audiodeck.ui.component.compose.LibraryTabScaffold
 import com.ttop.audiodeck.ui.component.menu.onSongsMenu
 import com.ttop.audiodeck.ui.screen.library.ReloadType
+import com.ttop.audiodeck.ui.screen.library.albums.AlbumLayoutMode
+import com.ttop.audiodeck.ui.screen.library.albums.AlbumLayoutResolver
+import com.ttop.audiodeck.ui.screen.library.albums.LibraryLayoutSwitcherBar
 import com.ttop.audiodeck.ui.theme.SideBTheme
+import com.ttop.audiodeck.util.Preferences
 
 class YearsListFragment : AbsLibraryTabFragment() {
 
@@ -78,6 +82,7 @@ class YearsListFragment : AbsLibraryTabFragment() {
                 SideBTheme {
                     val context = LocalContext.current
                     val isTablet = LocalResources.current.isTablet
+                    val isLandscape = LocalResources.current.isLandscape
                     val primaryColor = Color(context.primaryColor())
                     val surfaceColor = Color(context.surfaceColor())
 
@@ -90,9 +95,21 @@ class YearsListFragment : AbsLibraryTabFragment() {
                     val years = yearsState.orEmpty()
                     val currentSortVersion = sortVersion
 
+                    var yearLayoutMode by remember {
+                        mutableStateOf(AlbumLayoutMode.fromKey(Preferences.yearLayoutMode))
+                    }
+
                     val masterDetailActive = isMasterDetailActive
-                    val gridColumns = currentGridSize
-                    val itemStyle = LibraryItemStyle.ListRow
+                    val layoutSpec = remember(yearLayoutMode, isTablet, masterDetailActive, isLandscape) {
+                        AlbumLayoutResolver.resolve(
+                            mode = yearLayoutMode,
+                            isTablet = isTablet,
+                            isMasterDetailActive = masterDetailActive,
+                            isLandscape = isLandscape
+                        )
+                    }
+                    val gridColumns = layoutSpec.columns
+                    val itemStyle = layoutSpec.itemStyle
 
                     LaunchedEffect(yearsState, masterDetailActive, detailContainerVersion) {
                         if (masterDetailActive && yearsState != null) {
@@ -174,7 +191,23 @@ class YearsListFragment : AbsLibraryTabFragment() {
                             )
                         },
                         onMenuFabClick = { showTabMenu() },
-                        onDetailContainerAttached = { onDetailContainerAttached(it) }
+                        onDetailContainerAttached = { onDetailContainerAttached(it) },
+                        headerContent = if (hasObserved && years.isNotEmpty()) {
+                            {
+                                LibraryLayoutSwitcherBar(
+                                    countText = stringResource(R.string.year_layout_count, years.size),
+                                    selectedMode = yearLayoutMode,
+                                    primaryColor = primaryColor,
+                                    surfaceColor = surfaceColor,
+                                    onModeSelected = { nextMode ->
+                                        yearLayoutMode = nextMode
+                                        Preferences.yearLayoutMode = nextMode.storageKey
+                                    }
+                                )
+                            }
+                        } else {
+                            null
+                        }
                     ) {
                         items(
                             items = years,

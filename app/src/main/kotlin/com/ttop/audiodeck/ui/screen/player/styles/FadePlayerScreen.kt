@@ -37,15 +37,14 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -53,9 +52,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
@@ -73,22 +74,16 @@ import com.ttop.audiodeck.core.model.player.PlayerColorSchemeMode
 import com.ttop.audiodeck.extensions.isLandscape
 import com.ttop.audiodeck.extensions.isTablet
 import com.ttop.audiodeck.extensions.resources.performHapticFeedback
-import com.ttop.audiodeck.ui.component.compose.LocalUiEffectBackdrop
-import com.ttop.audiodeck.ui.component.compose.UiEffectSurface
 import com.ttop.audiodeck.ui.component.compose.player.ComposeAlbumCoverPager
 import com.ttop.audiodeck.ui.component.compose.player.HoldableSkipIconButton
 import com.ttop.audiodeck.ui.component.compose.player.PlayerActions
 import com.ttop.audiodeck.ui.component.compose.player.PlayerExtraInfoText
 import com.ttop.audiodeck.ui.component.compose.player.PlayerMarqueeText
-import com.ttop.audiodeck.ui.component.compose.player.PlayerTopActionBar
 import com.ttop.audiodeck.ui.component.compose.player.PlayerUiState
 import com.ttop.audiodeck.ui.component.compose.player.PlayerWaveformSection
-import com.ttop.audiodeck.ui.component.compose.player.rememberSkipButtonAvailability
 import com.ttop.audiodeck.ui.component.compose.player.rememberAnimatedSchemeColor
-import com.ttop.audiodeck.ui.component.compose.rememberUiEffectBackdropState
-import com.ttop.audiodeck.ui.component.compose.uiEffectBackdropSource
+import com.ttop.audiodeck.ui.component.compose.player.rememberSkipButtonAvailability
 import com.ttop.audiodeck.ui.screen.lyrics.LyricsViewModel
-import com.ttop.audiodeck.ui.theme.LocalUiEffect
 
 /**
  * Bottom-oriented full-bleed poster player: edge-to-edge artwork dissolves seamlessly into the
@@ -123,9 +118,6 @@ fun FadePlayerScreen(
         Modifier.background(surfaceColor)
     }
 
-    val isMusicVideoActive = state.showMusicVideo && !state.isLyricsVisible
-    val view = LocalView.current
-
     if (isLargeScreen) {
         BoxWithConstraints(
             modifier = modifier
@@ -141,52 +133,95 @@ fun FadePlayerScreen(
             )
             val queueContentPadding = queueOverlayInsets.toPaddingValues()
 
-            if (isMusicVideoActive) {
+            var bottomDeckHeightPx by remember { mutableIntStateOf(0) }
+            val bottomDeckInsetDp = with(density) { bottomDeckHeightPx.toDp() }
+            val sourceLayer = rememberGraphicsLayer()
+            val hasQueueBlurOverlay = state.sideQueueOverlayProgress > 0.001f
+
+            ComposeAlbumCoverPager(
+                state = state,
+                actions = actions,
+                lyricsViewModel = lyricsViewModel,
+                fullBleed = true,
+                lyricsBottomPadding = bottomDeckInsetDp,
+                overlayContentPadding = queueContentPadding,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .then(
+                        if (hasQueueBlurOverlay) {
+                            Modifier.drawWithContent {
+                                sourceLayer.record {
+                                    this@drawWithContent.drawContent()
+                                }
+                                drawLayer(sourceLayer)
+                            }
+                        } else {
+                            Modifier
+                        }
+                    )
+            )
+
+            if (hasQueueBlurOverlay) {
+                CardSideQueueBlurBackdrop(
+                    sourceLayer = sourceLayer,
+                    containerWidthPx = constraints.maxWidth.toFloat(),
+                    containerHeightPx = constraints.maxHeight.toFloat(),
+                    position = state.sideQueueOverlayPosition,
+                    progress = state.sideQueueOverlayProgress,
+                    surfaceColor = surfaceColor,
+                    modifier = Modifier.align(AbsoluteAlignment.TopLeft)
+                )
+            }
+
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(queueContentPadding)
+            ) {
+                if (queueOverlayInsets.topDp <= 0f) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(76.dp)
+                            .align(Alignment.TopCenter)
+                            .background(
+                                Brush.verticalGradient(
+                                    0f to if (state.isTopArtworkLight) {
+                                        Color.White.copy(alpha = 0.28f)
+                                    } else {
+                                        Color.Black.copy(alpha = 0.32f)
+                                    },
+                                    1f to Color.Transparent
+                                )
+                            )
+                    )
+                }
+
                 Column(
                     modifier = Modifier
-                        .fillMaxSize()
-                        .padding(queueContentPadding)
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
                 ) {
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxWidth(),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        PlayerTopActionBar(
-                            showMediaModeSelector = state.isMusicVideoEnabled,
-                            showMusicVideo = state.showMusicVideo,
-                            onSelectMusicVideo = actions.onSetShowMusicVideo,
-                            onOpenTrivia = actions.onOpenTrivia,
-                            containerColor = surfaceColor.copy(alpha = 0.90f),
-                            activeContainerColor = primaryColor,
-                            activeContentColor = surfaceColor,
-                            inactiveContentColor = primaryColor.copy(alpha = 0.80f),
-                            showTriviaButton = state.showTriviaButton,
-                            modifier = Modifier
-                                .windowInsetsPadding(WindowInsets.statusBars)
-                                .windowInsetsPadding(WindowInsets.displayCutout)
-                                .padding(top = 10.dp, bottom = 4.dp)
-                        )
-
+                    if (!state.isLyricsVisible) {
                         Box(
                             modifier = Modifier
-                                .weight(1f)
                                 .fillMaxWidth()
-                        ) {
-                            ComposeAlbumCoverPager(
-                                state = state,
-                                actions = actions,
-                                lyricsViewModel = lyricsViewModel,
-                                fullBleed = true,
-                                modifier = Modifier.fillMaxSize()
-                            )
-                        }
+                                .height(120.dp)
+                                .background(
+                                    Brush.verticalGradient(
+                                        0.0f to Color.Transparent,
+                                        0.45f to surfaceColor.copy(alpha = 0.45f),
+                                        0.80f to surfaceColor.copy(alpha = 0.88f),
+                                        1.0f to surfaceColor
+                                    )
+                                )
+                        )
                     }
 
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .onSizeChanged { bottomDeckHeightPx = it.height }
                             .then(lowerBgModifier)
                             .windowInsetsPadding(WindowInsets.navigationBars)
                             .windowInsetsPadding(
@@ -196,165 +231,13 @@ fun FadePlayerScreen(
                             )
                             .padding(start = 22.dp, end = 22.dp, top = 4.dp, bottom = 12.dp)
                     ) {
-                        val uiEffect = LocalUiEffect.current
-                        val bottomBarHeight = 46.dp
-                        val capsuleFill = contentColor.copy(alpha = 0.12f)
-                        val capsuleBase = if (uiEffect.isEnabled) lerp(onContentColor, contentColor, 0.12f) else capsuleFill
-                        val capsuleBorder = BorderStroke(0.8.dp, contentColor.copy(alpha = 0.22f))
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.End,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            UiEffectSurface(
-                                shape = CircleShape,
-                                baseColor = capsuleBase,
-                                accentColor = contentColor,
-                                defaultBorder = capsuleBorder,
-                                cornerRadiusHintDp = bottomBarHeight / 2f,
-                                onClick = {
-                                    view.performHapticFeedback()
-                                    actions.onOpenOverflowMenu()
-                                },
-                                modifier = Modifier.size(bottomBarHeight)
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(
-                                        painter = painterResource(R.drawable.ic_more_vert_24dp),
-                                        contentDescription = stringResource(R.string.menu_label),
-                                        tint = contentColor,
-                                        modifier = Modifier.size(21.dp)
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            } else {
-                var bottomDeckHeightPx by remember { mutableIntStateOf(0) }
-                val bottomDeckInsetDp = with(density) { bottomDeckHeightPx.toDp() }
-                val backdropState = rememberUiEffectBackdropState()
-                val hasQueueBlurOverlay = state.sideQueueOverlayProgress > 0.001f
-
-                CompositionLocalProvider(LocalUiEffectBackdrop provides backdropState) {
-                    ComposeAlbumCoverPager(
-                        state = state,
-                        actions = actions,
-                        lyricsViewModel = lyricsViewModel,
-                        fullBleed = true,
-                        lyricsBottomPadding = bottomDeckInsetDp,
-                        overlayContentPadding = queueContentPadding,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .uiEffectBackdropSource(
-                                state = backdropState,
-                                forceRecord = hasQueueBlurOverlay
-                            )
-                    )
-
-                    if (hasQueueBlurOverlay) {
-                        CardSideQueueBlurBackdrop(
-                            sourceLayer = backdropState.sourceLayer,
-                            containerWidthPx = constraints.maxWidth.toFloat(),
-                            containerHeightPx = constraints.maxHeight.toFloat(),
-                            position = state.sideQueueOverlayPosition,
-                            progress = state.sideQueueOverlayProgress,
-                            surfaceColor = surfaceColor,
-                            modifier = Modifier.align(AbsoluteAlignment.TopLeft)
+                        FadeBottomDeck(
+                            state = state,
+                            actions = actions,
+                            contentColor = contentColor,
+                            onContentColor = onContentColor,
+                            compact = false
                         )
-                    }
-
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(queueContentPadding)
-                    ) {
-                        if (queueOverlayInsets.topDp <= 0f) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(76.dp)
-                                    .align(Alignment.TopCenter)
-                                    .background(
-                                        Brush.verticalGradient(
-                                            0f to if (state.isTopArtworkLight) {
-                                                Color.White.copy(alpha = 0.28f)
-                                            } else {
-                                                Color.Black.copy(alpha = 0.32f)
-                                            },
-                                            1f to Color.Transparent
-                                        )
-                                    )
-                            )
-                        }
-
-                        if (!state.isLyricsVisible) {
-                            PlayerTopActionBar(
-                                showMediaModeSelector = state.isMusicVideoEnabled,
-                                showMusicVideo = state.showMusicVideo,
-                                onSelectMusicVideo = actions.onSetShowMusicVideo,
-                                onOpenTrivia = actions.onOpenTrivia,
-                                containerColor = surfaceColor.copy(alpha = 0.86f),
-                                activeContainerColor = primaryColor,
-                                activeContentColor = surfaceColor,
-                                inactiveContentColor = primaryColor.copy(alpha = 0.80f),
-                                border = BorderStroke(1.2.dp, primaryColor.copy(alpha = 0.35f)),
-                                showTriviaButton = state.showTriviaButton,
-                                modifier = Modifier
-                                    .align(Alignment.TopCenter)
-                                    .windowInsetsPadding(WindowInsets.statusBars)
-                                    .windowInsetsPadding(
-                                        WindowInsets.displayCutout.only(
-                                            WindowInsetsSides.Horizontal + WindowInsetsSides.Top
-                                        )
-                                    )
-                                    .padding(top = 10.dp)
-                            )
-                        }
-
-                        Column(
-                            modifier = Modifier
-                                .align(Alignment.BottomCenter)
-                                .fillMaxWidth()
-                        ) {
-                            if (!state.isLyricsVisible) {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(120.dp)
-                                        .background(
-                                            Brush.verticalGradient(
-                                                0.0f to Color.Transparent,
-                                                0.45f to surfaceColor.copy(alpha = 0.45f),
-                                                0.80f to surfaceColor.copy(alpha = 0.88f),
-                                                1.0f to surfaceColor
-                                            )
-                                        )
-                                )
-                            }
-
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .onSizeChanged { bottomDeckHeightPx = it.height }
-                                    .then(lowerBgModifier)
-                                    .windowInsetsPadding(WindowInsets.navigationBars)
-                                    .windowInsetsPadding(
-                                        WindowInsets.displayCutout.only(
-                                            WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom
-                                        )
-                                    )
-                                    .padding(start = 22.dp, end = 22.dp, top = 4.dp, bottom = 12.dp)
-                            ) {
-                                FadeBottomDeck(
-                                    state = state,
-                                    actions = actions,
-                                    contentColor = contentColor,
-                                    onContentColor = onContentColor,
-                                    compact = false
-                                )
-                            }
-                        }
                     }
                 }
             }
@@ -368,111 +251,52 @@ fun FadePlayerScreen(
             .background(surfaceColor)
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            if (isMusicVideoActive) {
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    PlayerTopActionBar(
-                        showMediaModeSelector = state.isMusicVideoEnabled,
-                        showMusicVideo = state.showMusicVideo,
-                        onSelectMusicVideo = actions.onSetShowMusicVideo,
-                        onOpenTrivia = actions.onOpenTrivia,
-                        containerColor = surfaceColor.copy(alpha = 0.90f),
-                        activeContainerColor = primaryColor,
-                        activeContentColor = surfaceColor,
-                        inactiveContentColor = primaryColor.copy(alpha = 0.80f),
-                        showTriviaButton = state.showTriviaButton,
-                        modifier = Modifier
-                            .windowInsetsPadding(WindowInsets.statusBars)
-                            .windowInsetsPadding(WindowInsets.displayCutout)
-                            .padding(top = 10.dp, bottom = 4.dp)
-                    )
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+            ) {
+                ComposeAlbumCoverPager(
+                    state = state,
+                    actions = actions,
+                    lyricsViewModel = lyricsViewModel,
+                    fullBleed = true,
+                    modifier = Modifier.fillMaxSize()
+                )
 
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxWidth()
-                    ) {
-                        ComposeAlbumCoverPager(
-                            state = state,
-                            actions = actions,
-                            lyricsViewModel = lyricsViewModel,
-                            fullBleed = true,
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    }
-                }
-            } else {
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                ) {
-                    ComposeAlbumCoverPager(
-                        state = state,
-                        actions = actions,
-                        lyricsViewModel = lyricsViewModel,
-                        fullBleed = true,
-                        modifier = Modifier.fillMaxSize()
-                    )
-
-                    if (!state.isLyricsVisible) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .fillMaxHeight(0.46f)
-                                .align(Alignment.BottomCenter)
-                                .background(
-                                    Brush.verticalGradient(
-                                        0.0f to Color.Transparent,
-                                        0.45f to surfaceColor.copy(alpha = 0.45f),
-                                        0.80f to surfaceColor.copy(alpha = 0.88f),
-                                        1.0f to surfaceColor
-                                    )
-                                )
-                        )
-                    }
-
+                if (!state.isLyricsVisible) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(if (isCompact) 48.dp else 76.dp)
-                            .align(Alignment.TopCenter)
+                            .fillMaxHeight(0.46f)
+                            .align(Alignment.BottomCenter)
                             .background(
                                 Brush.verticalGradient(
-                                    0f to if (state.isTopArtworkLight) {
-                                        Color.White.copy(alpha = 0.28f)
-                                    } else {
-                                        Color.Black.copy(alpha = 0.32f)
-                                    },
-                                    1f to Color.Transparent
+                                    0.0f to Color.Transparent,
+                                    0.45f to surfaceColor.copy(alpha = 0.45f),
+                                    0.80f to surfaceColor.copy(alpha = 0.88f),
+                                    1.0f to surfaceColor
                                 )
                             )
                     )
-
-                    if (!state.isLyricsVisible) {
-                        PlayerTopActionBar(
-                            showMediaModeSelector = state.isMusicVideoEnabled,
-                            showMusicVideo = state.showMusicVideo,
-                            onSelectMusicVideo = actions.onSetShowMusicVideo,
-                            onOpenTrivia = actions.onOpenTrivia,
-                            containerColor = surfaceColor.copy(alpha = 0.86f),
-                            activeContainerColor = primaryColor,
-                            activeContentColor = surfaceColor,
-                            inactiveContentColor = primaryColor.copy(alpha = 0.80f),
-                            border = BorderStroke(1.2.dp, primaryColor.copy(alpha = 0.35f)),
-                            showTriviaButton = state.showTriviaButton,
-                            modifier = Modifier
-                                .align(Alignment.TopCenter)
-                                .windowInsetsPadding(WindowInsets.statusBars)
-                                .windowInsetsPadding(WindowInsets.displayCutout)
-                                .padding(top = 10.dp)
-                        )
-                    }
                 }
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(if (isCompact) 48.dp else 76.dp)
+                        .align(Alignment.TopCenter)
+                        .background(
+                            Brush.verticalGradient(
+                                0f to if (state.isTopArtworkLight) {
+                                    Color.White.copy(alpha = 0.28f)
+                                } else {
+                                    Color.Black.copy(alpha = 0.32f)
+                                },
+                                1f to Color.Transparent
+                            )
+                        )
+                )
             }
 
             Column(
@@ -488,48 +312,13 @@ fun FadePlayerScreen(
                         bottom = if (isCompact) 8.dp else 12.dp
                     )
             ) {
-                if (isMusicVideoActive) {
-                    val uiEffect = LocalUiEffect.current
-                    val bottomBarHeight = if (isCompact) 40.dp else 46.dp
-                    val capsuleFill = contentColor.copy(alpha = 0.12f)
-                    val capsuleBase = if (uiEffect.isEnabled) lerp(onContentColor, contentColor, 0.12f) else capsuleFill
-                    val capsuleBorder = BorderStroke(0.8.dp, contentColor.copy(alpha = 0.22f))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.End,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        UiEffectSurface(
-                            shape = CircleShape,
-                            baseColor = capsuleBase,
-                            accentColor = contentColor,
-                            defaultBorder = capsuleBorder,
-                            cornerRadiusHintDp = bottomBarHeight / 2f,
-                            onClick = {
-                                view.performHapticFeedback()
-                                actions.onOpenOverflowMenu()
-                            },
-                            modifier = Modifier.size(bottomBarHeight)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_more_vert_24dp),
-                                    contentDescription = stringResource(R.string.menu_label),
-                                    tint = contentColor,
-                                    modifier = Modifier.size(if (isCompact) 19.dp else 21.dp)
-                                )
-                            }
-                        }
-                    }
-                } else {
-                    FadeBottomDeck(
-                        state = state,
-                        actions = actions,
-                        contentColor = contentColor,
-                        onContentColor = onContentColor,
-                        compact = isCompact
-                    )
-                }
+                FadeBottomDeck(
+                    state = state,
+                    actions = actions,
+                    contentColor = contentColor,
+                    onContentColor = onContentColor,
+                    compact = isCompact
+                )
             }
         }
     }
@@ -638,12 +427,9 @@ private fun FadeBottomDeck(
                 iconSize = if (compact) 30.dp else 34.dp
             )
 
-            UiEffectSurface(
+            Surface(
                 shape = CircleShape,
-                baseColor = contentColor,
-                accentColor = contentColor,
-                cornerRadiusHintDp = if (compact) 29.dp else 34.dp,
-                isAccentFilled = true,
+                color = contentColor,
                 onClick = {
                     view.performHapticFeedback()
                     actions.onTogglePlayPause()
@@ -690,10 +476,8 @@ private fun FadeBottomDeck(
         Spacer(Modifier.height(if (compact) 10.dp else 16.dp))
 
         // Clean symmetrical editorial bottom bar: circular Favorite, wide Up Next capsule, circular More
-        val uiEffect = LocalUiEffect.current
         val bottomBarHeight = if (compact) 40.dp else 46.dp
         val capsuleFill = contentColor.copy(alpha = 0.12f)
-        val capsuleBase = if (uiEffect.isEnabled) lerp(onContentColor, contentColor, 0.12f) else capsuleFill
         val capsuleBorder = BorderStroke(0.8.dp, contentColor.copy(alpha = 0.22f))
 
         Row(
@@ -701,13 +485,10 @@ private fun FadeBottomDeck(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 10.dp)
         ) {
-            UiEffectSurface(
+            Surface(
                 shape = CircleShape,
-                baseColor = if (state.isFavorite) contentColor else capsuleBase,
-                accentColor = contentColor,
-                defaultBorder = if (state.isFavorite) null else capsuleBorder,
-                cornerRadiusHintDp = bottomBarHeight / 2f,
-                isAccentFilled = state.isFavorite,
+                color = if (state.isFavorite) contentColor else capsuleFill,
+                border = if (state.isFavorite) null else capsuleBorder,
                 onClick = {
                     view.performHapticFeedback()
                     actions.onToggleFavorite()
@@ -737,12 +518,10 @@ private fun FadeBottomDeck(
             }
 
             if (!state.hideQueueButton) {
-                UiEffectSurface(
+                Surface(
                     shape = CircleShape,
-                    baseColor = capsuleBase,
-                    accentColor = contentColor,
-                    defaultBorder = capsuleBorder,
-                    cornerRadiusHintDp = bottomBarHeight / 2f,
+                    color = capsuleFill,
+                    border = capsuleBorder,
                     onClick = {
                         view.performHapticFeedback()
                         actions.onOpenQueue()
@@ -781,12 +560,10 @@ private fun FadeBottomDeck(
                 Spacer(modifier = Modifier.weight(1f))
             }
 
-            UiEffectSurface(
+            Surface(
                 shape = CircleShape,
-                baseColor = capsuleBase,
-                accentColor = contentColor,
-                defaultBorder = capsuleBorder,
-                cornerRadiusHintDp = bottomBarHeight / 2f,
+                color = capsuleFill,
+                border = capsuleBorder,
                 onClick = {
                     view.performHapticFeedback()
                     actions.onOpenOverflowMenu()

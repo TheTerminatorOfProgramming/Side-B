@@ -66,7 +66,11 @@ import com.ttop.audiodeck.extensions.utilities.toEnum
 import com.ttop.audiodeck.playback.equalizer.engine.BasicEQEngine
 import com.ttop.audiodeck.playback.equalizer.engine.DynamicsProcessingEngine
 import com.ttop.audiodeck.playback.equalizer.engine.EQEngine
+import com.ttop.audiodeck.core.model.equalizer.CrossfeedMode
 import com.ttop.audiodeck.playback.processor.BalanceAudioProcessor
+import com.ttop.audiodeck.playback.processor.ClipGuardAudioProcessor
+import com.ttop.audiodeck.playback.processor.CrossfeedAudioProcessor
+import com.ttop.audiodeck.playback.processor.MonoDownmixAudioProcessor
 import com.ttop.audiodeck.playback.processor.ReplayGainAudioProcessor
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -105,9 +109,12 @@ val Context.eqDataStore by preferencesDataStore("equalizer")
 class EqualizerManager(
     private val context: Context,
     private val balanceProcessor: BalanceAudioProcessor,
+    private val crossfeedProcessor: CrossfeedAudioProcessor,
+    private val monoDownmixProcessor: MonoDownmixAudioProcessor,
+    private val clipGuardProcessor: ClipGuardAudioProcessor,
     private val replayGainProcessor: ReplayGainAudioProcessor,
     private val eqRepository: RealAutoEqRepository,
-    audioOutputObserver: AudioOutputObserver,
+    private val audioOutputObserver: AudioOutputObserver,
 ) {
 
     private val eqScope = CoroutineScope(Dispatchers.Main + SupervisorJob())
@@ -150,12 +157,22 @@ class EqualizerManager(
         .map { prefs ->
             prefs[Keys.DEVICE_AUDIO_SETTINGS]?.let { raw ->
                 runCatching {
-                    Json.decodeFromString<List<DeviceAudioProfileSettings>>(raw)
+                    deviceProfileJson.decodeFromString<List<DeviceAudioProfileSettings>>(raw)
                         .associateBy { it.deviceKey }
                 }.getOrNull()
             }.orEmpty()
         }
         .stateIn(eqScope, SharingStarted.Eagerly, emptyMap())
+
+    val autoSwitchDeviceProfiles: StateFlow<Boolean> = context.eqDataStore.data
+        .map { prefs -> prefs[Keys.AUTO_SWITCH_DEVICE_PROFILES] ?: true }
+        .stateIn(eqScope, SharingStarted.Eagerly, true)
+
+    val currentReplayGainDb: Float
+        get() = replayGainProcessor.gain
+
+    val activeCrossfeedMode: CrossfeedMode
+        get() = crossfeedProcessor.mode
 
     /**
      * Sound settings the player must apply right now. While the user is dragging a slider,
@@ -197,6 +214,33 @@ class EqualizerManager(
             } else {
                 balanceProcessor.setBalance(balanceState.left, balanceState.right)
             }
+        }
+            .flowOn(Dispatchers.Main)
+            .launchIn(eqScope)
+
+        combine(
+            soundSettings.map { it.crossfeed }.distinctUntilChanged(),
+            audioOutputObserver.bitPerfectState.map { it.isActive }.distinctUntilChanged()
+        ) { crossfeedMode, bitPerfectActive ->
+            crossfeedProcessor.setMode(if (bitPerfectActive) CrossfeedMode.Off else crossfeedMode)
+        }
+            .flowOn(Dispatchers.Main)
+            .launchIn(eqScope)
+
+        combine(
+            soundSettings.map { it.monoDownmix }.distinctUntilChanged(),
+            audioOutputObserver.bitPerfectState.map { it.isActive }.distinctUntilChanged()
+        ) { monoEnabled, bitPerfectActive ->
+            monoDownmixProcessor.setEnabled(!bitPerfectActive && monoEnabled)
+        }
+            .flowOn(Dispatchers.Main)
+            .launchIn(eqScope)
+
+        combine(
+            soundSettings.map { it.clipGuard }.distinctUntilChanged(),
+            audioOutputObserver.bitPerfectState.map { it.isActive }.distinctUntilChanged()
+        ) { clipGuardEnabled, bitPerfectActive ->
+            clipGuardProcessor.setEnabled(!bitPerfectActive && clipGuardEnabled)
         }
             .flowOn(Dispatchers.Main)
             .launchIn(eqScope)
@@ -480,32 +524,104 @@ class EqualizerManager(
         preferredVolume: Float?,
         bitPerfectEnabled: Boolean?
     ) {
-        val known = device.toKnownDevice(context) ?: return
+        val target = device.toProfileTarget(context) ?: return
+        val existing = deviceAudioSettings.value[target.key]
+        saveDeviceAudioProfile(
+            device = device,
+            settings = DeviceAudioProfileSettings(
+                deviceKey = target.key,
+                deviceName = target.name,
+                deviceType = target.type,
+                preferredVolume = preferredVolume,
+                maxVolumeCap = existing?.maxVolumeCap,
+                bitPerfectEnabled = bitPerfectEnabled,
+                replayGainMode = existing?.replayGainMode,
+                balanceCenter = existing?.balanceCenter,
+                crossfeedMode = existing?.crossfeedMode,
+                skipSilenceEnabled = existing?.skipSilenceEnabled,
+                monoDownmixEnabled = existing?.monoDownmixEnabled,
+                clipGuardEnabled = existing?.clipGuardEnabled
+            )
+        )
+    }
+
+    suspend fun saveDeviceAudioProfile(
+        device: AudioDevice,
+        settings: DeviceAudioProfileSettings
+    ) {
         recordKnownDevice(device)
         val current = deviceAudioSettings.value.toMutableMap()
-        if (preferredVolume == null && bitPerfectEnabled == null) {
-            current.remove(known.key)
+        if (!settings.hasAnySetting) {
+            current.remove(settings.deviceKey)
         } else {
-            current[known.key] = DeviceAudioProfileSettings(
-                deviceKey = known.key,
-                deviceName = known.name,
-                deviceType = known.type,
-                preferredVolume = preferredVolume,
-                bitPerfectEnabled = bitPerfectEnabled
-            )
+            current[settings.deviceKey] = settings
         }
         context.eqDataStore.edit { prefs ->
-            prefs[Keys.DEVICE_AUDIO_SETTINGS] = Json.encodeToString(current.values.toList())
+            prefs[Keys.DEVICE_AUDIO_SETTINGS] = deviceProfileJson.encodeToString(current.values.toList())
         }
+        // Enforce volume cap immediately if editing the currently connected device.
+        if (device.profileKey == audioOutputObserver.audioDevice.value.profileKey) {
+            settings.maxVolumeCap?.let { cap ->
+                if (soundSettings.value.volume.currentVolume > cap) {
+                    setVolume(cap, apply = true)
+                }
+            }
+        }
+    }
+
+    suspend fun captureCurrentSoundProfileForDevice(
+        device: AudioDevice,
+        maxVolumeCap: Float? = null
+    ) {
+        val target = device.toProfileTarget(context) ?: return
+        val sound = soundSettings.value
+        val existing = deviceAudioSettings.value[target.key]
+        val cap = maxVolumeCap ?: existing?.maxVolumeCap
+        val clampedVolume = if (cap != null) {
+            sound.volume.currentVolume.coerceAtMost(cap)
+        } else {
+            sound.volume.currentVolume
+        }
+        saveDeviceAudioProfile(
+            device = device,
+            settings = DeviceAudioProfileSettings(
+                deviceKey = target.key,
+                deviceName = target.name,
+                deviceType = target.type,
+                preferredVolume = clampedVolume,
+                maxVolumeCap = cap,
+                bitPerfectEnabled = if (device.type == AudioDeviceType.UsbDevice ||
+                    device.type == AudioDeviceType.UsbHeadset
+                ) sound.bitPerfect else existing?.bitPerfectEnabled,
+                replayGainMode = sound.replayGain.mode,
+                balanceCenter = sound.balance.center,
+                crossfeedMode = sound.crossfeed,
+                skipSilenceEnabled = sound.skipSilence,
+                monoDownmixEnabled = sound.monoDownmix,
+                clipGuardEnabled = sound.clipGuard
+            )
+        )
     }
 
     suspend fun clearDeviceAudioSettings(deviceKey: String) {
         val current = deviceAudioSettings.value.toMutableMap()
         if (current.remove(deviceKey) != null) {
             context.eqDataStore.edit { prefs ->
-                prefs[Keys.DEVICE_AUDIO_SETTINGS] = Json.encodeToString(current.values.toList())
+                prefs[Keys.DEVICE_AUDIO_SETTINGS] = deviceProfileJson.encodeToString(current.values.toList())
             }
         }
+    }
+
+    suspend fun setAutoSwitchDeviceProfiles(enabled: Boolean) {
+        context.eqDataStore.edit { prefs ->
+            prefs[Keys.AUTO_SWITCH_DEVICE_PROFILES] = enabled
+        }
+    }
+
+    fun activeDeviceVolumeCap(): Float? {
+        if (!autoSwitchDeviceProfiles.value) return null
+        val key = audioOutputObserver.audioDevice.value.profileKey ?: return null
+        return deviceAudioSettings.value[key]?.maxVolumeCap
     }
 
     private suspend fun recordKnownDevice(device: AudioDevice) {
@@ -1112,15 +1228,35 @@ class EqualizerManager(
         }
     }
 
+    suspend fun setCrossfeedMode(mode: CrossfeedMode) {
+        context.eqDataStore.edit { prefs ->
+            prefs[Keys.CROSSFEED_MODE] = mode.name
+        }
+    }
+
+    suspend fun setEnableMonoDownmix(enabled: Boolean) {
+        context.eqDataStore.edit { prefs ->
+            prefs[Keys.MONO_DOWNMIX] = enabled
+        }
+    }
+
+    suspend fun setEnableClipGuard(enabled: Boolean) {
+        context.eqDataStore.edit { prefs ->
+            prefs[Keys.CLIP_GUARD] = enabled
+        }
+    }
+
     suspend fun setVolume(volume: Float, apply: Boolean) {
+        val cap = activeDeviceVolumeCap()
+        val effectiveVolume = if (cap != null) volume.coerceIn(MIN_VOLUME, cap) else volume.coerceIn(MIN_VOLUME, MAX_VOLUME)
         if (apply) {
             context.eqDataStore.edit { prefs ->
-                prefs[Keys.VOLUME] = volume
+                prefs[Keys.VOLUME] = effectiveVolume
             }
             clearLiveSoundPreview()
         } else {
             _liveSoundPreview.value = soundSettings.value.copy(
-                volume = soundSettings.value.volume.copy(currentVolume = volume)
+                volume = soundSettings.value.volume.copy(currentVolume = effectiveVolume)
             )
         }
     }
@@ -1209,17 +1345,38 @@ class EqualizerManager(
         if (device != AudioDevice.Unknown) {
             recordKnownDevice(device)
         }
+        val autoSwitch = autoSwitchDeviceProfiles.value
         val deviceKey = device.specificDeviceKey
-        if (deviceKey != null) {
-            deviceAudioSettings.value[deviceKey]?.let { devicePrefs ->
-                devicePrefs.preferredVolume?.let { volume ->
-                    setVolume(volume, apply = true)
+        val profileKey = device.profileKey
+        if (autoSwitch && profileKey != null) {
+            val devicePrefs = deviceAudioSettings.value[profileKey]
+                ?: deviceKey?.let { deviceAudioSettings.value[it] }
+            if (devicePrefs != null) {
+                val cap = devicePrefs.maxVolumeCap?.coerceIn(MIN_VOLUME, MAX_VOLUME)
+                val targetVolume = when {
+                    devicePrefs.preferredVolume != null && cap != null ->
+                        devicePrefs.preferredVolume.coerceIn(MIN_VOLUME, cap)
+                    devicePrefs.preferredVolume != null ->
+                        devicePrefs.preferredVolume.coerceIn(MIN_VOLUME, MAX_VOLUME)
+                    cap != null && soundSettings.value.volume.currentVolume > cap ->
+                        cap
+                    else -> null
                 }
-                devicePrefs.bitPerfectEnabled?.let { bitPerfect ->
-                    setEnableBitPerfect(bitPerfect)
+                context.eqDataStore.edit { prefs ->
+                    targetVolume?.let { prefs[Keys.VOLUME] = it }
+                    devicePrefs.bitPerfectEnabled?.let { prefs[Keys.BIT_PERFECT] = it }
+                    devicePrefs.replayGainMode?.let { prefs[Keys.REPLAYGAIN_MODE] = it.name }
+                    devicePrefs.balanceCenter?.let { prefs[Keys.CENTER_BALANCE] = it.coerceIn(-MAX_VOLUME, MAX_VOLUME) }
+                    devicePrefs.crossfeedMode?.let { prefs[Keys.CROSSFEED_MODE] = it.name }
+                    devicePrefs.skipSilenceEnabled?.let { prefs[Keys.SKIP_SILENCE] = it }
+                    devicePrefs.monoDownmixEnabled?.let { prefs[Keys.MONO_DOWNMIX] = it }
+                    devicePrefs.clipGuardEnabled?.let { prefs[Keys.CLIP_GUARD] = it }
                 }
+                clearLiveSoundPreview()
             }
         }
+
+        if (!autoSwitch) return
 
         val eqState = equalizerSettings.value.eqState
         if (eqState == EqState.Unspecified || !eqState.supported || device == AudioDevice.Unknown) {
@@ -1671,6 +1828,9 @@ class EqualizerManager(
                 preamp = prefs[Keys.REPLAYGAIN_PREAMP] ?: 0f,
                 preampWithoutGain = prefs[Keys.REPLAYGAIN_PREAMP_WITHOUT_GAIN] ?: 0f
             ),
+            crossfeed = prefs[Keys.CROSSFEED_MODE]?.toEnum<CrossfeedMode>() ?: CrossfeedMode.Off,
+            monoDownmix = prefs[Keys.MONO_DOWNMIX] ?: false,
+            clipGuard = prefs[Keys.CLIP_GUARD] ?: false,
             bitPerfect = prefs[Keys.BIT_PERFECT] ?: false,
             audioOffload = prefs[Keys.BIT_PERFECT] != true && prefs[Keys.AUDIO_OFFLOAD] == true,
             audioFloatOutput = prefs[Keys.AUDIO_FLOAT_OUTPUT] ?: false,
@@ -1750,6 +1910,10 @@ class EqualizerManager(
             val AUDIO_OFFLOAD = booleanPreferencesKey("audio.offload")
             val AUDIO_FLOAT_OUTPUT = booleanPreferencesKey("audio.float_output")
             val SKIP_SILENCE = booleanPreferencesKey("audio.skip_silence")
+            val CROSSFEED_MODE = stringPreferencesKey("audio.crossfeed_mode")
+            val MONO_DOWNMIX = booleanPreferencesKey("audio.mono_downmix")
+            val CLIP_GUARD = booleanPreferencesKey("audio.clip_guard")
+            val AUTO_SWITCH_DEVICE_PROFILES = booleanPreferencesKey("audio.auto_switch_device_profiles")
             val REPLAYGAIN_MODE = stringPreferencesKey("replaygain.mode")
             val REPLAYGAIN_PREAMP = floatPreferencesKey("replaygain.preamp")
             val REPLAYGAIN_PREAMP_WITHOUT_GAIN = floatPreferencesKey("replaygain.preamp.without_gain")
@@ -1784,6 +1948,7 @@ class EqualizerManager(
 
     companion object {
         private const val TAG = "EqualizerManager"
+        private val deviceProfileJson = Json { ignoreUnknownKeys = true }
 
         private const val NO_SESSION_ID = 0
         private const val EXTERNAL_HANDOFF_CHECK_DELAY_MS = 200L

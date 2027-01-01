@@ -17,7 +17,9 @@ import com.ttop.audiodeck.data.local.room.*
         LyricsEntity::class,
         AutoEqEntity::class,
         LibraryFolderEntity::class,
-        IndexedSongEntity::class
+        IndexedSongEntity::class,
+        SmartPlaylistEntity::class,
+        SavedQueueEntity::class
     ],
     version = SideBDatabase.VERSION,
     exportSchema = false
@@ -31,6 +33,8 @@ abstract class SideBDatabase : RoomDatabase() {
     abstract fun lyricsDao(): LyricsDao
     abstract fun autoEqDao(): AutoEqDao
     abstract fun libraryDao(): LibraryDao
+    abstract fun smartPlaylistDao(): SmartPlaylistDao
+    abstract fun savedQueueDao(): SavedQueueDao
 
     companion object {
         /**
@@ -39,7 +43,7 @@ abstract class SideBDatabase : RoomDatabase() {
          * When increasing this value, we must ensure we also make any necessary
          * changes in [com.ttop.audiodeck.data.local.backup.BackupManager].
          */
-        const val VERSION = 7
+        const val VERSION = 9
         val MIGRATION_1_2 = object : Migration(1, 2) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE PlaylistEntity ADD COLUMN custom_cover_uri TEXT")
@@ -169,6 +173,45 @@ abstract class SideBDatabase : RoomDatabase() {
                 db.execSQL("ALTER TABLE SongEntity ADD COLUMN content_uri TEXT")
                 db.execSQL("ALTER TABLE HistoryEntity ADD COLUMN content_uri TEXT")
                 db.execSQL("ALTER TABLE PlayCountEntity ADD COLUMN content_uri TEXT")
+            }
+        }
+
+        val MIGRATION_7_8 = object : Migration(7, 8) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `smart_playlists` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `name` TEXT NOT NULL,
+                        `match_mode` TEXT NOT NULL,
+                        `rules_json` TEXT NOT NULL,
+                        `sort_by` TEXT NOT NULL,
+                        `track_limit` INTEGER NOT NULL,
+                        `created_at` INTEGER NOT NULL,
+                        `updated_at` INTEGER NOT NULL
+                    )
+                    """.trimIndent()
+                )
+            }
+        }
+
+        val MIGRATION_8_9 = object : Migration(8, 9) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `saved_queues` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `name` TEXT NOT NULL,
+                        `song_ids_json` TEXT NOT NULL,
+                        `current_index` INTEGER NOT NULL,
+                        `position_ms` INTEGER NOT NULL,
+                        `track_count` INTEGER NOT NULL,
+                        `total_duration_ms` INTEGER NOT NULL,
+                        `current_song_title` TEXT NOT NULL,
+                        `created_at` INTEGER NOT NULL
+                    )
+                    """.trimIndent()
+                )
             }
         }
     }

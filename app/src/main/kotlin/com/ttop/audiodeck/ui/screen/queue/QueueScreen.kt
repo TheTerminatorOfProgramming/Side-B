@@ -100,6 +100,7 @@ import com.ttop.audiodeck.ui.component.compose.ObserveAsEvent
 import com.ttop.audiodeck.ui.component.compose.menu.MenuDefaults
 import com.ttop.audiodeck.ui.component.compose.menu.MenuItem
 import com.ttop.audiodeck.ui.component.compose.menu.OverflowMenu
+import com.ttop.audiodeck.data.repository.SavedQueueRepository
 import com.ttop.audiodeck.ui.screen.player.PlayerViewModel
 import com.ttop.audiodeck.util.LOCKED_QUEUE
 import com.ttop.audiodeck.util.Preferences
@@ -108,6 +109,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import my.nanihadesuka.compose.LazyColumnScrollbar
 import my.nanihadesuka.compose.ScrollbarSettings
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinActivityViewModel
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
@@ -142,6 +144,10 @@ fun QueueScreen(
     val repeatMode by playerViewModel.repeatModeFlow.collectAsStateWithLifecycle()
     val shuffleMode by playerViewModel.shuffleModeFlow.collectAsStateWithLifecycle()
     val stopPosition by playerViewModel.stopPositionFlow.collectAsStateWithLifecycle()
+
+    val savedQueueRepository: SavedQueueRepository = koinInject()
+    val savedSnapshots by savedQueueRepository.observeSnapshots().collectAsStateWithLifecycle(initialValue = emptyList())
+    var showSnapshotsDialog by remember { mutableStateOf(false) }
 
     val queueLocked by sharedPreferences.observeKeyAsState(LOCKED_QUEUE, true)
     val queueHeaderAtBottom by sharedPreferences.observeKeyAsState(QUEUE_HEADER_AT_BOTTOM, false)
@@ -268,6 +274,18 @@ fun QueueScreen(
                             color = headerContentColor.copy(alpha = 0.85f),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
+                        )
+                    }
+
+                    IconButton(
+                        onClick = { showSnapshotsDialog = true },
+                        modifier = Modifier.size(36.dp)
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_save_24dp),
+                            contentDescription = stringResource(R.string.queue_snapshots_title),
+                            tint = headerContentColor,
+                            modifier = Modifier.size(20.dp)
                         )
                     }
 
@@ -572,6 +590,76 @@ fun QueueScreen(
                 }
             }
         }
+    }
+
+    if (showSnapshotsDialog) {
+        val dialogSurfaceColor = if (isFromPlayer) playerColorScheme.surface else Color(context.surfaceColor())
+        val dialogPrimaryColor = if (isFromPlayer) playerColorScheme.primary else Color(context.primaryColor())
+        val defaultName = remember(currentSong.title, playQueue.size) {
+            if (currentSong.title.isNotBlank()) {
+                currentSong.title
+            } else {
+                playQueue.songCountStr(context)
+            }
+        }
+        QueueSnapshotsDialog(
+            snapshots = savedSnapshots,
+            canSaveCurrentQueue = playQueue.isNotEmpty(),
+            defaultSnapshotName = defaultName,
+            surfaceColor = dialogSurfaceColor,
+            primaryColor = dialogPrimaryColor,
+            onSaveSnapshot = { name ->
+                val currentPosMs = playerViewModel.currentPlaybackPositionMs()
+                val activeIndex = position.current.coerceIn(0, (playQueue.size - 1).coerceAtLeast(0))
+                val snapshotSongs = playQueue.toList()
+                coroutineScope.launch {
+                    val savedId = savedQueueRepository.saveSnapshot(
+                        name = name,
+                        songs = snapshotSongs,
+                        currentIndex = activeIndex,
+                        positionMs = currentPosMs
+                    )
+                    if (savedId > 0L) {
+                        context.showToast(context.getString(R.string.queue_snapshots_saved_toast, name))
+                    }
+                }
+            },
+            onRestoreSnapshot = { snapshot ->
+                coroutineScope.launch {
+                    val resolved = savedQueueRepository.resolveSnapshot(snapshot)
+                    if (resolved.items.isEmpty()) {
+                        context.showToast(R.string.queue_snapshots_unavailable_toast)
+                    } else {
+                        playerViewModel.openQueueAtPosition(
+                            queue = resolved.items,
+                            position = resolved.resolvedIndex,
+                            positionMs = resolved.resolvedPositionMs,
+                            startPlaying = true
+                        )
+                        val toastMessage = if (resolved.missingCount > 0) {
+                            context.getString(
+                                R.string.queue_snapshots_restored_partial_toast,
+                                snapshot.name,
+                                resolved.missingCount
+                            )
+                        } else {
+                            context.getString(R.string.queue_snapshots_restored_toast, snapshot.name)
+                        }
+                        context.showToast(toastMessage)
+                        showSnapshotsDialog = false
+                    }
+                }
+            },
+            onDeleteSnapshot = { snapshot ->
+                coroutineScope.launch {
+                    savedQueueRepository.deleteSnapshot(snapshot.id)
+                    context.showToast(
+                        context.getString(R.string.queue_snapshots_deleted_toast, snapshot.name)
+                    )
+                }
+            },
+            onDismiss = { showSnapshotsDialog = false }
+        )
     }
 }
 

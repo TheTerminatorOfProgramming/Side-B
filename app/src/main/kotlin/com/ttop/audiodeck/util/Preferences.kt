@@ -35,13 +35,9 @@ import com.ttop.audiodeck.ui.screen.other.readLatestCachedMiniPlayerPalette
 import com.ttop.audiodeck.ui.screen.other.writeCachedMiniPlayerPalette
 import com.ttop.audiodeck.core.model.player.MetadataField
 import com.ttop.audiodeck.core.model.shuffle.GroupShuffleMode
-import com.ttop.audiodeck.core.model.theme.AppExperienceMode
 import com.ttop.audiodeck.core.model.theme.NowPlayingScreen
-import com.ttop.audiodeck.core.model.theme.UiEffect
 import com.ttop.audiodeck.extensions.files.getCanonicalPathSafe
 import com.ttop.audiodeck.extensions.utilities.*
-import com.ttop.audiodeck.core.model.player.LocalMusicVideoLocation
-import com.ttop.audiodeck.core.model.player.MusicVideoProvider
 import com.ttop.audiodeck.core.model.player.PlayerColorSchemeMode
 import com.ttop.audiodeck.core.model.player.PlayerTransition
 import com.ttop.audiodeck.core.model.player.SideQueuePosition
@@ -95,13 +91,6 @@ object Preferences : KoinComponent {
     var generalTheme: String
         get() = preferences.requireString(GENERAL_THEME, GeneralTheme.MD3)
         set(value) = preferences.edit { putString(GENERAL_THEME, value) }
-
-    var experienceMode: AppExperienceMode
-        get() = AppExperienceMode.fromPrefValue(preferences.getString(EXPERIENCE_MODE, null))
-        set(value) = preferences.edit { putString(EXPERIENCE_MODE, value.prefValue) }
-
-    val isLimitedExperience: Boolean
-        get() = experienceMode.isLimited
 
     var libraryCategories: List<CategoryInfo>
         get() = normalizeLibraryCategories(
@@ -238,26 +227,48 @@ object Preferences : KoinComponent {
         get() = preferences.getBoolean(COMPACT_ARTIST_SONG_VIEW, false)
         set(value) = preferences.edit { putBoolean(COMPACT_ARTIST_SONG_VIEW, value) }
 
+    var albumLayoutMode: String
+        get() = preferences.getString(ALBUM_LAYOUT_MODE, "list") ?: "list"
+        set(value) = preferences.edit { putString(ALBUM_LAYOUT_MODE, value) }
+
+    var artistLayoutMode: String
+        get() = preferences.getString(ARTIST_LAYOUT_MODE, "list") ?: "list"
+        set(value) = preferences.edit { putString(ARTIST_LAYOUT_MODE, value) }
+
+    var playlistLayoutMode: String
+        get() = preferences.getString(PLAYLIST_LAYOUT_MODE, "list") ?: "list"
+        set(value) = preferences.edit { putString(PLAYLIST_LAYOUT_MODE, value) }
+
+    var genreLayoutMode: String
+        get() = preferences.getString(GENRE_LAYOUT_MODE, "list") ?: "list"
+        set(value) = preferences.edit { putString(GENRE_LAYOUT_MODE, value) }
+
+    var yearLayoutMode: String
+        get() = preferences.getString(YEAR_LAYOUT_MODE, "list") ?: "list"
+        set(value) = preferences.edit { putString(YEAR_LAYOUT_MODE, value) }
+
+    var songLayoutMode: String
+        get() = preferences.getString(SONG_LAYOUT_MODE, "list") ?: "list"
+        set(value) = preferences.edit { putString(SONG_LAYOUT_MODE, value) }
+
     var nowPlayingScreen: NowPlayingScreen
         get() {
-            val stored = if (unifiedNps) {
+            return if (unifiedNps) {
                 preferences.enumValue(NOW_PLAYING_SCREEN, NowPlayingScreen.Card)
             } else if (isTablet()) {
                 preferences.enumValue(NOW_PLAYING_SCREEN_FOLDABLE, NowPlayingScreen.Card)
             } else {
                 preferences.enumValue(NOW_PLAYING_SCREEN, NowPlayingScreen.Card)
             }
-            return experienceMode.resolveNowPlayingScreen(stored)
         }
         set(value) {
-            val effective = experienceMode.resolveNowPlayingScreen(value)
             if (unifiedNps) {
-                preferences.edit { putString(NOW_PLAYING_SCREEN, effective.name) }
+                preferences.edit { putString(NOW_PLAYING_SCREEN, value.name) }
             } else {
                 if (isTablet()) {
-                    preferences.edit { putString(NOW_PLAYING_SCREEN_FOLDABLE, effective.name) }
+                    preferences.edit { putString(NOW_PLAYING_SCREEN_FOLDABLE, value.name) }
                 } else {
-                    preferences.edit { putString(NOW_PLAYING_SCREEN, effective.name) }
+                    preferences.edit { putString(NOW_PLAYING_SCREEN, value.name) }
                 }
             }
         }
@@ -271,7 +282,7 @@ object Preferences : KoinComponent {
         }
 
     var alwaysSkipToFirstVocal: Boolean
-        get() = !isLimitedExperience && preferences.getBoolean(ALWAYS_SKIP_TO_FIRST_VOCAL, false)
+        get() = preferences.getBoolean(ALWAYS_SKIP_TO_FIRST_VOCAL, false)
         set(value) = preferences.edit { putBoolean(ALWAYS_SKIP_TO_FIRST_VOCAL, value) }
 
     var showSyncedLyricsDelayControls: Boolean
@@ -318,34 +329,6 @@ object Preferences : KoinComponent {
             preferences.edit { putString("folder_playlist_mappings", obj.toString()) }
         }
 
-    var dashboardKeepAwake: Boolean
-        get() = preferences.getBoolean(DASHBOARD_KEEP_AWAKE, true)
-        set(value) = preferences.edit { putBoolean(DASHBOARD_KEEP_AWAKE, value) }
-
-    var dashboardMode: String
-        get() = preferences.getString(DASHBOARD_MODE, "car") ?: "car"
-        set(value) = preferences.edit { putString(DASHBOARD_MODE, value) }
-
-    var dashboardDeskNightDim: Boolean
-        get() = preferences.getBoolean(DASHBOARD_DESK_NIGHT_DIM, false)
-        set(value) = preferences.edit { putBoolean(DASHBOARD_DESK_NIGHT_DIM, value) }
-
-    var dashboardDeskShowLyrics: Boolean
-        get() = preferences.getBoolean(DASHBOARD_DESK_SHOW_LYRICS, false)
-        set(value) = preferences.edit { putBoolean(DASHBOARD_DESK_SHOW_LYRICS, value) }
-
-    var autoLaunchCarMode: Boolean
-        get() = !isLimitedExperience && preferences.getBoolean(AUTO_LAUNCH_CAR_MODE, false)
-        set(value) = preferences.edit { putBoolean(AUTO_LAUNCH_CAR_MODE, value) }
-
-    var autoLaunchCarBtDevice: String
-        get() = preferences.getString(AUTO_LAUNCH_CAR_BT_DEVICE, "").orEmpty()
-        set(value) = preferences.edit { putString(AUTO_LAUNCH_CAR_BT_DEVICE, value) }
-
-    var autoLaunchDeskMode: Boolean
-        get() = !isLimitedExperience && preferences.getBoolean(AUTO_LAUNCH_DESK_MODE, false)
-        set(value) = preferences.edit { putBoolean(AUTO_LAUNCH_DESK_MODE, value) }
-
     var playOnQueueSelection: Boolean
         get() = preferences.getBoolean(PLAY_ON_QUEUE_SELECTION, false)
         set(value) = preferences.edit { putBoolean(PLAY_ON_QUEUE_SELECTION, value) }
@@ -372,71 +355,6 @@ object Preferences : KoinComponent {
         get() = preferences.getString(ROTATION_LOCK, "unspecified")
         set(value) = preferences.edit { putString(ROTATION_LOCK, value) }
 
-    var youtubeApiKey: String
-        get() = preferences.getString(YOUTUBE_API_KEY, "").orEmpty()
-        set(value) = preferences.edit { putString(YOUTUBE_API_KEY, value.trim()) }
-
-    var enableMusicVideo: Boolean
-        get() = enableExperimentalSettings && preferences.getBoolean(ENABLE_MUSIC_VIDEO, false)
-        set(value) = preferences.edit { putBoolean(ENABLE_MUSIC_VIDEO, value) }
-
-    var showMusicVideo: Boolean
-        get() = enableMusicVideo && preferences.getBoolean(SHOW_MUSIC_VIDEO, false)
-        set(value) = preferences.edit { putBoolean(SHOW_MUSIC_VIDEO, value) }
-
-    val useLocalMusicVideos: Boolean
-        get() = enableMusicVideo && musicVideoProvider.usesLocalVideos
-
-    val localMusicVideosOnly: Boolean
-        get() = enableMusicVideo && musicVideoProvider.isLocalOnly
-
-    var musicVideoProvider: MusicVideoProvider
-        get() {
-            val defaultProvider = MusicVideoProvider.defaultForBuild(BuildConfig.ENABLE_INNERTUBE)
-            val stored = MusicVideoProvider.fromPrefValue(
-                preferences.getString(MUSIC_VIDEO_PROVIDER, null),
-                default = defaultProvider
-            )
-            // Migrate legacy separate local-video switches if present
-            val resolved = if (preferences.getBoolean(USE_LOCAL_MUSIC_VIDEOS, false)) {
-                when {
-                    preferences.getBoolean(LOCAL_MUSIC_VIDEOS_ONLY, false) ->
-                        MusicVideoProvider.LocalOnly
-                    stored.usesLocalVideos ->
-                        stored
-                    stored.usesInnerTube ->
-                        MusicVideoProvider.LocalOrInnerTube
-                    else ->
-                        MusicVideoProvider.LocalOrOfficial
-                }
-            } else {
-                stored
-            }
-            return resolved.coerceForBuild(BuildConfig.ENABLE_INNERTUBE)
-        }
-        set(value) {
-            val effective = value.coerceForBuild(BuildConfig.ENABLE_INNERTUBE)
-            preferences.edit {
-                putString(MUSIC_VIDEO_PROVIDER, effective.prefValue)
-                remove(USE_LOCAL_MUSIC_VIDEOS)
-                remove(LOCAL_MUSIC_VIDEOS_ONLY)
-            }
-        }
-
-    var localMusicVideoLocation: LocalMusicVideoLocation
-        get() = LocalMusicVideoLocation.fromPrefValue(
-            preferences.getString(LOCAL_MUSIC_VIDEO_LOCATION, null)
-        )
-        set(value) = preferences.edit {
-            putString(LOCAL_MUSIC_VIDEO_LOCATION, value.prefValue)
-        }
-
-    var localMusicVideoFolderUri: String
-        get() = preferences.getString(LOCAL_MUSIC_VIDEO_FOLDER_URI, "").orEmpty()
-        set(value) = preferences.edit {
-            putString(LOCAL_MUSIC_VIDEO_FOLDER_URI, value)
-        }
-
     fun getNowPlayingColorSchemeKey(nps: NowPlayingScreen): String {
         val baseKey = "player_${nps.name.lowercase()}_color_scheme"
         return if (!unifiedNps && isTablet()) {
@@ -450,17 +368,15 @@ object Preferences : KoinComponent {
         val defaultScheme = nps.defaultColorScheme
         val schemeName = preferences.nullString(getNowPlayingColorSchemeKey(nps))
             ?: defaultScheme.name
-        val stored = if (nps.supportedColorSchemes.any { it.name == schemeName }) {
+        return if (nps.supportedColorSchemes.any { it.name == schemeName }) {
             schemeName.toEnum<PlayerColorSchemeMode>() ?: defaultScheme
         } else {
             defaultScheme
         }
-        return experienceMode.resolvePlayerColorScheme(stored)
     }
 
     fun setNowPlayingColorSchemeMode(nps: NowPlayingScreen, schemeMode: PlayerColorSchemeMode) {
-        val effective = experienceMode.resolvePlayerColorScheme(schemeMode)
-        val schemeName = effective.name
+        val schemeName = schemeMode.name
         if (nps.supportedColorSchemes.any { it.name == schemeName }) {
             preferences.edit {
                 putString(getNowPlayingColorSchemeKey(nps), schemeName)
@@ -499,7 +415,7 @@ object Preferences : KoinComponent {
         get() = preferences.getBoolean(ENABLE_SCROLLING_TEXT, false)
 
     val displayExtraInfo: Boolean
-        get() = !isLimitedExperience && preferences.getBoolean(DISPLAY_EXTRA_INFO, BuildConfig.DEFAULT_DISPLAY_EXTRA_INFO)
+        get() = preferences.getBoolean(DISPLAY_EXTRA_INFO, BuildConfig.DEFAULT_DISPLAY_EXTRA_INFO)
 
     var nowPlayingExtraInfoList: List<MetadataField>
         get() = preferences.nullString(EXTRA_INFO).deserialize(getDefaultNowPlayingInfo())
@@ -648,10 +564,6 @@ object Preferences : KoinComponent {
         get() = preferences.getBoolean(INITIALIZED_WHITELIST, false)
         set(value) = preferences.edit { putBoolean(INITIALIZED_WHITELIST, value) }
 
-    var voiceSearchAsDefault: Boolean
-        get() = preferences.getBoolean(VOICE_SEARCH_DEFAULT, false)
-        set(value) = preferences.edit { putBoolean(VOICE_SEARCH_DEFAULT, value) }
-
     var useCompactSearchLayout: Boolean
         get() = preferences.getBoolean(COMPACT_SEARCH_LAYOUT, false)
         set(value) = preferences.edit { putBoolean(COMPACT_SEARCH_LAYOUT, value) }
@@ -661,7 +573,7 @@ object Preferences : KoinComponent {
         set(value) = preferences.edit { putBoolean(HIDE_SEARCH_BAR, value) }
 
     var miniPlayerAlbumColors: Boolean
-        get() = !isLimitedExperience && preferences.getBoolean(MINI_PLAYER_ALBUM_COLORS, false)
+        get() = preferences.getBoolean(MINI_PLAYER_ALBUM_COLORS, false)
         set(value) = preferences.edit { putBoolean(MINI_PLAYER_ALBUM_COLORS, value) }
 
     fun getCachedMiniPlayerPalette(songId: Long): PaletteColor? =
@@ -674,32 +586,12 @@ object Preferences : KoinComponent {
         writeCachedMiniPlayerPalette(preferences, songId, palette)
     }
 
-    var enableExperimentalSettings: Boolean
-        get() = !isLimitedExperience && preferences.getBoolean(ENABLE_EXPERIMENTAL, false)
-        set(value) = preferences.edit { putBoolean(ENABLE_EXPERIMENTAL, value) }
-
-    var enableSongTrivia: Boolean
-        get() = !isLimitedExperience && preferences.getBoolean(ENABLE_SONG_TRIVIA, false)
-        set(value) = preferences.edit { putBoolean(ENABLE_SONG_TRIVIA, value) }
-
-    var showTriviaButton: Boolean
-        get() = enableSongTrivia && preferences.getBoolean(SHOW_TRIVIA_BUTTON, true)
-        set(value) = preferences.edit { putBoolean(SHOW_TRIVIA_BUTTON, value) }
-
-    var uiEffect: UiEffect
-        get() = if (enableExperimentalSettings) {
-            UiEffect.fromPrefValue(preferences.getString(UI_EFFECT, UiEffect.None.prefValue))
-        } else {
-            UiEffect.None
-        }
-        set(value) = preferences.edit { putString(UI_EFFECT, value.prefValue) }
-
     var panelState: Int
         get() = preferences.getInt(PANEL_STATE, STATE_COLLAPSED)
         set(value) = preferences.edit { putInt(PANEL_STATE, value) }
 
     val isCustomFont: Boolean
-        get() = !isLimitedExperience && preferences.getBoolean(USE_CUSTOM_FONT, false)
+        get() = preferences.getBoolean(USE_CUSTOM_FONT, false)
 
     var ignoreArticlesWhenSorting: Boolean
         get() = preferences.getBoolean(IGNORE_ARTICLES_WHEN_SORTING, false)
@@ -708,23 +600,6 @@ object Preferences : KoinComponent {
     var isFromPlayer: Boolean
         get() = preferences.getBoolean(IS_FROM_PLAYER, false)
         set(value) = preferences.edit { putBoolean(IS_FROM_PLAYER, value) }
-
-    var bottomSheetCornerRadius: Int
-        get() = if (isTablet()) {
-            preferences.getInt(BOTTOM_SHEET_CORNER_RADIUS_FOLDABLE, 0)
-        } else {
-            preferences.getInt(BOTTOM_SHEET_CORNER_RADIUS, 0)
-        }
-        set(value) {
-            val clamped = value.coerceIn(0, 30)
-            preferences.edit {
-                if (isTablet()) {
-                    putInt(BOTTOM_SHEET_CORNER_RADIUS_FOLDABLE, clamped)
-                } else {
-                    putInt(BOTTOM_SHEET_CORNER_RADIUS, clamped)
-                }
-            }
-        }
 
     var lastUpdateSearch: Long
         get() = preferences.getLong(LAST_UPDATE_SEARCH, -1)
@@ -748,6 +623,20 @@ object Preferences : KoinComponent {
             updated
         }
         dismissedAppNotices = trimmed
+    }
+
+    var dismissedDuplicateGroups: Set<String>
+        get() = preferences.getStringSet(DISMISSED_DUPLICATE_GROUPS, emptySet())?.toSet().orEmpty()
+        set(value) = preferences.edit { putStringSet(DISMISSED_DUPLICATE_GROUPS, value.toSet()) }
+
+    fun dismissDuplicateGroups(groupKeys: Collection<String>) {
+        val valid = groupKeys.filter { it.isNotBlank() }
+        if (valid.isEmpty()) return
+        dismissedDuplicateGroups = dismissedDuplicateGroups + valid
+    }
+
+    fun clearDismissedDuplicateGroups() {
+        dismissedDuplicateGroups = emptySet()
     }
 
     var cachedTelegramLinksJson: String
@@ -793,10 +682,6 @@ object Preferences : KoinComponent {
     var bottomButtonsOnTop: Boolean
         get() = preferences.getBoolean(BOTTOM_BUTTONS_ON_TOP, false)
         set(value) = preferences.edit { putBoolean(BOTTOM_BUTTONS_ON_TOP, value) }
-
-    var hideNavLabels: Boolean
-        get() = preferences.getBoolean(HIDE_NAV_LABELS, false)
-        set(value) = preferences.edit { putBoolean(HIDE_NAV_LABELS, value) }
 
     var discogsApiEnabled: Boolean
         get() = preferences.getBoolean(DISCOGS_API_ENABLED, false)
@@ -910,6 +795,12 @@ const val LIBRARY_CATEGORIES = "library_categories"
 const val HORIZONTAL_ARTIST_ALBUMS = "horizontal_artist_albums"
 const val COMPACT_ALBUM_SONG_VIEW = "compact_album_song_view"
 const val COMPACT_ARTIST_SONG_VIEW = "compact_artist_song_view"
+const val ALBUM_LAYOUT_MODE = "album_layout_mode"
+const val ARTIST_LAYOUT_MODE = "artist_layout_mode"
+const val PLAYLIST_LAYOUT_MODE = "playlist_layout_mode"
+const val GENRE_LAYOUT_MODE = "genre_layout_mode"
+const val YEAR_LAYOUT_MODE = "year_layout_mode"
+const val SONG_LAYOUT_MODE = "song_layout_mode"
 const val NOW_PLAYING_SCREEN = "now_playing_screen"
 const val NOW_PLAYING_SCREEN_FOLDABLE = "now_playing_screen_foldable"
 const val LYRICS_ON_COVER = "lyrics_on_cover"
@@ -938,27 +829,10 @@ const val LOCKED_QUEUE = "locked_queue"
 const val LOCKED_PLAYLISTS = "locked_playlists"
 const val ROTATION_LOCK = "rotation_lock"
 const val CLEAR_QUEUE_ON_COMPLETION = "clear_queue_on_completion"
-const val VOICE_SEARCH_DEFAULT = "voice_search_default"
-const val LASTFM_LOGIN = "lastfm_login"
-const val LISTENBRAINZ_LOGIN = "listenbrainz_login"
-const val YOUTUBE_API_KEY = "youtube_api_key"
-const val ENABLE_MUSIC_VIDEO = "enable_music_video"
-const val SHOW_MUSIC_VIDEO = "show_music_video"
-const val USE_LOCAL_MUSIC_VIDEOS = "use_local_music_videos"
-const val LOCAL_MUSIC_VIDEOS_ONLY = "local_music_videos_only"
-const val MUSIC_VIDEO_PROVIDER = "music_video_provider"
-const val LOCAL_MUSIC_VIDEO_LOCATION = "local_music_video_location"
-const val LOCAL_MUSIC_VIDEO_FOLDER_URI = "local_music_video_folder_uri"
-const val ENABLE_EXPERIMENTAL = "enable_experimental"
-const val ENABLE_SONG_TRIVIA = "enable_song_trivia"
-const val SHOW_TRIVIA_BUTTON = "show_trivia_button"
-const val UI_EFFECT = "ui_effect"
 const val PANEL_STATE = "panel_state"
 const val USE_CUSTOM_FONT = "use_custom_font"
 const val IGNORE_ARTICLES_WHEN_SORTING = "ignore_articles_when_sorting"
 const val IS_FROM_PLAYER = "is_from_player"
-const val BOTTOM_SHEET_CORNER_RADIUS = "bottom_sheet_corner_radius"
-const val BOTTOM_SHEET_CORNER_RADIUS_FOLDABLE = "bottom_sheet_corner_radius_foldable"
 const val LAST_UPDATE_SEARCH = "last_update_search"
 const val LAST_APP_NOTICE_CHECK = "last_app_notice_check"
 const val DISMISSED_APP_NOTICES = "dismissed_app_notices"
@@ -983,17 +857,12 @@ const val PAUSE_ON_ZERO_VOLUME = "pause_on_zero_volume"
 const val CUSTOM_PRIMARY = "custom_primary"
 const val CUSTOM_SURFACE = "custom_surface"
 const val CUSTOM_HIGHLIGHT = "custom_highlight"
-const val DASHBOARD_KEEP_AWAKE = "dashboard_keep_awake"
-const val DASHBOARD_MODE = "dashboard_mode"
-const val DASHBOARD_DESK_NIGHT_DIM = "dashboard_desk_night_dim"
-const val DASHBOARD_DESK_SHOW_LYRICS = "dashboard_desk_show_lyrics"
-const val AUTO_LAUNCH_CAR_MODE = "auto_launch_car_mode"
-const val AUTO_LAUNCH_CAR_BT_DEVICE = "auto_launch_car_bt_device"
-const val AUTO_LAUNCH_DESK_MODE = "auto_launch_desk_mode"
 const val SIDE_QUEUE_ON_LEFT = "side_queue_on_left"
 const val SIDE_QUEUE_POSITION = "side_queue_position"
 const val HIDE_SEARCH_BAR = "hide_search_bar"
 const val CHOOSE_LIBRARY_FOLDERS = "choose_library_folders"
+const val LIBRARY_MAINTENANCE = "library_maintenance"
+const val DISMISSED_DUPLICATE_GROUPS = "dismissed_duplicate_groups"
 const val MINI_PLAYER_ALBUM_COLORS = "mini_player_album_colors"
 const val MINI_PLAYER_CACHE_SONG_ID = "mini_player_cache_song_id"
 const val MINI_PLAYER_CACHE_BG_COLOR = "mini_player_cache_bg_color"
@@ -1007,7 +876,6 @@ const val LYRICS_OVER_ALBUM_ART = "lyrics_over_album_art"
 const val LYRICS_PINCH_TO_ZOOM = "lyrics_pinch_to_zoom"
 const val ROUND_ALBUM_COVER = "round_album_cover"
 const val BOTTOM_BUTTONS_ON_TOP = "bottom_buttons_on_top"
-const val HIDE_NAV_LABELS = "hide_nav_labels"
 const val QUEUE_HEADER_AT_BOTTOM = "queue_header_at_bottom"
 const val PLAY_ON_QUEUE_SELECTION = "play_on_queue_selection"
 const val DISCOGS_API_ENABLED = "discogs_api_enabled"
@@ -1018,7 +886,6 @@ const val ARTIST_SPLIT_WHITELIST = "artist_split_whitelist"
 const val RECENT_SEARCHES = "recent_searches"
 const val COMPACT_SEARCH_LAYOUT = "compact_search_layout"
 const val STARTUP_PAGE = "startup_page"
-const val EXPERIENCE_MODE = "experience_mode"
 private const val MAX_RECENT_SEARCHES = 10
 
 val DEFAULT_ARTIST_SEPARATORS: Set<String> = setOf(";", "/", ",", "&", "feat", "x", "+", "with")

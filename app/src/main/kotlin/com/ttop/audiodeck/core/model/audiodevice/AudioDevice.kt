@@ -19,6 +19,8 @@ package com.ttop.audiodeck.core.model.audiodevice
 
 import android.content.Context
 import android.os.Build
+import com.ttop.audiodeck.core.model.equalizer.CrossfeedMode
+import com.ttop.audiodeck.data.model.replaygain.ReplayGainMode
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -44,6 +46,13 @@ data class AudioDevice(
             return "${type.name}:$identifier"
         }
 
+    /**
+     * Stable profile identifier for any known output device, including wired headphones, HDMI,
+     * and the built-in speaker (falling back to a device-type key when no product ID exists).
+     */
+    val profileKey: String?
+        get() = specificDeviceKey ?: if (type != AudioDeviceType.Unknown) "TYPE:${type.name}" else null
+
     fun getDeviceName(context: Context, renameDeviceOutput: Boolean = true): String {
         if (type.isProduct && !productName.isNullOrEmpty()) {
             return productName
@@ -56,6 +65,15 @@ data class AudioDevice(
 
     fun toKnownDevice(context: Context): KnownAudioDevice? {
         val key = specificDeviceKey ?: return null
+        return KnownAudioDevice(
+            key = key,
+            name = getDeviceName(context, renameDeviceOutput = false),
+            type = type
+        )
+    }
+
+    fun toProfileTarget(context: Context): KnownAudioDevice? {
+        val key = profileKey ?: return null
         return KnownAudioDevice(
             key = key,
             name = getDeviceName(context, renameDeviceOutput = false),
@@ -91,6 +109,31 @@ data class DeviceAudioProfileSettings(
     val deviceType: AudioDeviceType,
     @SerialName("preferred_volume")
     val preferredVolume: Float? = null,
+    @SerialName("max_volume_cap")
+    val maxVolumeCap: Float? = null,
     @SerialName("bit_perfect_enabled")
-    val bitPerfectEnabled: Boolean? = null
-)
+    val bitPerfectEnabled: Boolean? = null,
+    @SerialName("replay_gain_mode")
+    val replayGainMode: ReplayGainMode? = null,
+    @SerialName("balance_center")
+    val balanceCenter: Float? = null,
+    @SerialName("crossfeed_mode")
+    val crossfeedMode: CrossfeedMode? = null,
+    @SerialName("skip_silence_enabled")
+    val skipSilenceEnabled: Boolean? = null,
+    @SerialName("mono_downmix_enabled")
+    val monoDownmixEnabled: Boolean? = null,
+    @SerialName("clip_guard_enabled")
+    val clipGuardEnabled: Boolean? = null
+) {
+    val hasAnySetting: Boolean
+        get() = preferredVolume != null ||
+            maxVolumeCap != null ||
+            bitPerfectEnabled != null ||
+            replayGainMode != null ||
+            balanceCenter != null ||
+            crossfeedMode != null ||
+            skipSilenceEnabled != null ||
+            monoDownmixEnabled != null ||
+            clipGuardEnabled != null
+}

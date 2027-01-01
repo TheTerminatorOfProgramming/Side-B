@@ -57,6 +57,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
@@ -97,7 +98,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ttop.audiodeck.R
 import com.ttop.audiodeck.core.model.CategoryInfo
-import com.ttop.audiodeck.ui.theme.LocalUiEffect
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -251,14 +251,13 @@ internal fun resolveSwipeTargetTabIndex(
     }
 }
 
-internal val FLOATING_CHROME_BORDER_WIDTH = 2.dp
-internal const val FLOATING_CHROME_BORDER_ALPHA = 0.42f
+internal val FLOATING_CHROME_BORDER_WIDTH = 1.25.dp
+internal const val FLOATING_CHROME_BORDER_ALPHA = 0.24f
 
 internal fun resolveNavigationChromeContainerColor(
     surfaceColor: Color,
-    primaryColor: Color,
-    uiEffectEnabled: Boolean
-): Color = lerp(surfaceColor, primaryColor, if (uiEffectEnabled) 0.08f else 0.11f)
+    primaryColor: Color
+): Color = lerp(surfaceColor, primaryColor, 0.11f)
 
 /**
  * Floating capsule bottom navigation bar for compact (phone) layouts.
@@ -277,7 +276,7 @@ fun FloatingBottomNavigationBar(
     onSelectTab: (CategoryInfo.Category) -> Unit,
     onReselectTab: (CategoryInfo.Category) -> Unit,
     modifier: Modifier = Modifier,
-    hideLabels: Boolean = false,
+    hideLabels: Boolean = true,
     onBarHeightChangedPx: (Int) -> Unit = {}
 ) {
     if (tabs.isEmpty()) return
@@ -286,7 +285,6 @@ fun FloatingBottomNavigationBar(
     val layoutDirection = LocalLayoutDirection.current
     val isRtl = layoutDirection == LayoutDirection.Rtl
     val haptic = LocalHapticFeedback.current
-    val uiEffect = LocalUiEffect.current
 
     val navBarBottomDp = with(density) { WindowInsets.navigationBars.getBottom(density).toDp() }
     val horizInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
@@ -315,18 +313,17 @@ fun FloatingBottomNavigationBar(
     val expandSlidePx = expandSlideFraction * slideDistancePx * 0.85f
     val totalTranslationY = hiddenSlidePx + expandSlidePx
 
-    val barInnerPadding = if (shouldShowNavigationLabel(hideLabels = hideLabels)) 6.dp else 8.dp
+    val barInnerPadding = if (shouldShowNavigationLabel(hideLabels = hideLabels)) 4.dp else 6.dp
     val containerBase = resolveNavigationChromeContainerColor(
         surfaceColor = surfaceColor,
-        primaryColor = primaryColor,
-        uiEffectEnabled = uiEffect.isEnabled
+        primaryColor = primaryColor
     )
     val showLabel = shouldShowNavigationLabel(hideLabels = hideLabels)
     val labelFontSizeSp = computeBottomNavLabelFontSizeSp(tabs.size)
     val tabIconSize = when {
-        !showLabel && tabs.size > 5 -> 24.dp
-        !showLabel -> 26.dp
-        else -> 22.dp
+        !showLabel && tabs.size > 5 -> 22.dp
+        !showLabel -> 24.dp
+        else -> 20.dp
     }
 
     val selectedIndex = tabs.indexOfFirst { it.id == selectedDestinationId }
@@ -403,7 +400,6 @@ fun FloatingBottomNavigationBar(
         val innerWidth = (maxWidth - barInnerPadding * 2).coerceAtLeast(0.dp)
         val innerHeight = (barHeight - barInnerPadding * 2).coerceIn(0.dp, innerWidth)
         val effectiveBarHeight = innerHeight + barInnerPadding * 2
-        val barCornerRadius = effectiveBarHeight / 2
 
         val slotLayout = remember(innerWidth, innerHeight, tabs.size, showLabel) {
             computeBottomNavSlotLayout(
@@ -436,16 +432,13 @@ fun FloatingBottomNavigationBar(
             )
         )
 
-        UiEffectSurface(
+        Surface(
             shape = CircleShape,
-            baseColor = containerBase,
-            accentColor = primaryColor,
-            defaultBorder = BorderStroke(
+            color = containerBase,
+            border = BorderStroke(
                 FLOATING_CHROME_BORDER_WIDTH,
                 primaryColor.copy(alpha = FLOATING_CHROME_BORDER_ALPHA)
             ),
-            cornerRadiusHintDp = barCornerRadius,
-            isFloatingChrome = true,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(effectiveBarHeight)
@@ -774,8 +767,8 @@ fun FloatingBottomNavigationBar(
  * Floating Compose Navigation Rail for tablet / large-screen layouts (`sw600dp`+).
  * Renders as an elevated rounded floating capsule matching [FloatingBottomNavigationBar],
  * supports horizontal swipe gestures to expand/collapse and vertical swipe/scrub gestures
- * (as well as tapping) to switch tabs with a sliding selection pill,
- * respects [LocalUiEffect], and reports its live lane width
+ * (as well as tapping) to switch tabs with a sliding selection pill
+ * and reports its live lane width
  * so the floating mini player stays centered in the content pane.
  */
 @Composable
@@ -806,7 +799,6 @@ fun SideBNavigationRail(
     val density = LocalDensity.current
     val layoutDirection = LocalLayoutDirection.current
     val haptic = LocalHapticFeedback.current
-    val uiEffect = LocalUiEffect.current
 
     val statusBarTopDp = with(density) { WindowInsets.statusBars.getTop(density).toDp() }
     val navBarBottomDp = with(density) { WindowInsets.navigationBars.getBottom(density).toDp() }
@@ -866,8 +858,7 @@ fun SideBNavigationRail(
     val itemShape = CircleShape
     val railBase = resolveNavigationChromeContainerColor(
         surfaceColor = surfaceColor,
-        primaryColor = primaryColor,
-        uiEffectEnabled = uiEffect.isEnabled
+        primaryColor = primaryColor
     )
 
     val scrollState = rememberScrollState()
@@ -961,16 +952,13 @@ fun SideBNavigationRail(
             ),
         contentAlignment = Alignment.Center
     ) {
-        UiEffectSurface(
+        Surface(
             shape = pillShape,
-            baseColor = railBase,
-            accentColor = primaryColor,
-            defaultBorder = BorderStroke(
+            color = railBase,
+            border = BorderStroke(
                 FLOATING_CHROME_BORDER_WIDTH,
                 primaryColor.copy(alpha = FLOATING_CHROME_BORDER_ALPHA)
             ),
-            cornerRadiusHintDp = railCornerRadius,
-            isFloatingChrome = true,
             modifier = Modifier.width(targetWidth)
         ) {
             val currentItemHeightPx by rememberUpdatedState(with(density) { itemHeight.toPx() })
